@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Maximum allowed staged file size: 50 MiB
+LIMIT=$((50 * 1024 * 1024))
+
+git diff --cached --raw --no-abbrev -z \
+    --no-renames --diff-filter=AMT |
+while IFS= read -r -d '' metadata; do
+
+    IFS= read -r -d '' path
+
+    read -r oldmode newmode oldoid newoid status \
+        <<< "$metadata"
+
+    # Check ordinary files only.
+    # Skip submodule references and symbolic links.
+    case "$newmode" in
+        100*) ;;
+        *) continue ;;
+    esac
+
+    size=$(git cat-file -s "$newoid")
+
+    if (( size > LIMIT )); then
+        echo "ERROR: File exceeds 50 MiB:"
+        echo "  File: $path"
+        echo "  Size: $size bytes"
+        echo "Commit rejected."
+        exit 1
+    fi
+done
