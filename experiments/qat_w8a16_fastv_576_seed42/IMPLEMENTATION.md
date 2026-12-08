@@ -2,7 +2,9 @@
 
 **8 December 2026, Asia/Singapore.** Local implementation and CPU evidence;
 the first user-run server diagnostic failed during packing (see the dtype-fix
-follow-up below). A passed pretrained-model/conversion gate remains pending.
+follow-up below). The latest user-supplied smoke traceback has passed v3 gate
+preflight and then failed export-initialization path validation; see the
+[current preflight fix](#export-initialization-preflight-fix--8-december-1805-sgt).
 
 **Current gate, user-approved 8 December:** The active contract is
 `w8_fp32_oracle_v3_dtype_scope`, with **BF16 execution by default** and
@@ -10,6 +12,12 @@ follow-up below). A passed pretrained-model/conversion gate remains pending.
 [current manual packet](#current-bf16-default-v3-packet--8-december).
 Earlier v2/all-logit contracts and attempts below are historical; their failed
 statuses are preserved. No retraining, re-export or new dependencies are required.
+
+**Next action for the latest reported error:** use the
+[CPU export check and smoke retry](#export-initialization-preflight-fix--8-december-1805-sgt).
+The latest trace already passed gate preflight. Keep that existing gate and
+preserve its output directory; do not restart the initial gate command below
+for this path-only validation fix.
 
 ## Current BF16-default v3 packet — 8 December
 
@@ -94,6 +102,88 @@ and synthetic CPU fixtures mock CUDA execution; they are not GPU evidence. See
 the [source-hashed validation record](local_dtype_scope_v3_cpu_validation_20261208.json).
 The known FP16 synthetic failures remain unexplained and unvalidated; no
 threshold or GEMM arithmetic change was made.
+
+## Export initialization preflight fix — 8 December, 18:05 SGT
+
+The user supplied a smoke traceback at 10:05:10 UTC / 18:05:10 SGT. It passed
+the W8 gate/model preflight, dataset and image-fingerprint stages, then stopped
+at `Wrong training initialization`. GPU reservation was released; no matrix
+worker or paired inference result appears in this evidence. The full passed
+v3 report has not been supplied, so its individual metrics are not inferred.
+
+The shared export validator compared the saved recipe's absolute `model_path`
+with the current resolved BF16 initialization path. The curated training
+`w8g128/comparison_recipe.json` records the old account prefix
+`/raid/lvchengtao/Minh/Distillation/`; the current server root is
+`/raid/bgnminh/Distillation/`. This is strong evidence for migration-path drift,
+but the actual server export recipe and current initialization contents still
+need the CPU check below. The traceback alone does not establish their hashes.
+
+**Local correction:** a changed initialization path is accepted only when the
+recipe's `student_weights_sha256` equals the configured released-BF16 pin **and**
+the actual current initialization's `model.safetensors` hashes to the same pin.
+Missing/wrong hashes, unavailable initialization weights, unpinned path changes,
+wrong bits/group/LoRA status and incomplete/profile/wrong-step exports still
+fail. No recipe or model metadata is rewritten; no basename match, symlink or
+guard-disabling workaround is used. The matrix saves recorded/current paths,
+relocation status and the verified hash in `model_provenance.json` and returns
+the same receipt from CPU `check` mode. Reading the pinned initialization for
+SHA256 adds CPU/disk I/O, not a model load or GPU computation. This fallback
+covers the existing unsharded initialization pin; a differently sharded asset
+needs a separately specified identity, not a silent substitution.
+
+After reviewing/transferring the local fix through the established workflow,
+run this **CPU-only** check from the GRACE root first:
+
+```bash
+python - <<'PY'
+import json, sys
+sys.path.insert(0, 'qwen-vl-finetune/scripts')
+from constrained_experiment import Experiment
+experiment = Experiment('experiments/qat_w8a16_fastv_576_seed42/experiment.json')
+print(json.dumps(experiment.validate_export('qat_w8'), indent=2))
+PY
+```
+
+On a relocated initialization, require
+`initialization.verified_current_weights_sha256` to equal
+`4b522cda73d4ebd792e97a89cbca51091287b65c87e705be53f56c035715bfd3`.
+If it fails, retain the detailed error and resolve the actual asset/provenance
+discrepancy before inference. `BASE_MODEL_DIR` may locate the **same pinned**
+initialization when stored externally; do not point it at the old pathname just
+to satisfy a string comparison.
+
+After it passes, retry the earlier paired smoke with a fresh output such as
+`outputs/paired_sdpa_bf16_v3_002` under this experiment. Keep the same matching
+`gate_sdpa_bf16_v3_001/report.json`: this fix changes the shared CPU export
+validator and matrix provenance recording, **none of the eight gate-critical
+sources**, model files, precision policy or attention settings. A gate rerun is
+not needed for these changes alone; the existing source/model/environment
+guards remain authoritative. Matrix source provenance changes, so preserve old
+outputs rather than trying to resume them. Existing 30-minute one-A100 smoke
+bound remains; no new compute scope or automatic retry is authorized here.
+
+The exact retry command (GRACE root, available GPU 0) is:
+
+```bash
+timeout 30m python evaluation/runners/run_token_reduction_matrix.py run \
+  --gpu 0 \
+  --experiment experiments/qat_w8a16_fastv_576_seed42/experiment.json \
+  --models qat_w8 --suites mmstar --methods fastv --retentions 1,.5 \
+  --fastv-score-layer 1 --w8-runtime packed --attn sdpa --smoke 3 \
+  --w8-gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_bf16_v3_001/report.json \
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_bf16_v3_002
+```
+
+Choose another new suffix if `_002` already exists. Local validation: **81 CPU
+tests pass in 25.285 s**, including eight new relocation/provenance regressions
+with file-backed fixtures and the prior 73 regressions. No new model execution
+or GPU check was performed. See the
+[validation record](local_export_provenance_cpu_validation_20261208.json).
+
+The failed controller preflight is not evidence that the static smoke's model
+worker started. Keep local dynamic FastV/DART/SparseVLM implementation behind
+the previously agreed successful shared preflight and reported static start.
 
 **Progress logging follow-up, 8 December:** New launches print readable stages
 and question progress with periodic heartbeats; see

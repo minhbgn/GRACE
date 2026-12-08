@@ -377,11 +377,12 @@ def main():
             print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT image asset fingerprint', flush=True)
             datasets['image_assets']=dataset_fingerprint()
         from constrained_experiment import checkpoint_files
+        export_validation = {}
         for model in models:
             print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT export {model}', flush=True)
             checkpoint_files(exp.paths[model])
             if exp.models[model].get('kind') in ('trained','export'):
-                exp.validate_export(model)
+                export_validation[model] = exp.validate_export(model)
         if args.w8_runtime == 'packed':
             if not (exp.paths['qat_w8'] / 'qat_quantized_weights.bin').is_file():
                 raise FileNotFoundError('W8 learned-scale sidecar is required')
@@ -394,7 +395,8 @@ def main():
         if args.attn=='flash_attention_2' and importlib.util.find_spec('flash_attn') is None:
             raise SystemExit('flash_attn is unavailable; select --attn sdpa in a separate protocol/output')
         if args.action=='check':
-            print(json.dumps(dict(status='CPU checks passed; fused CUDA execution still requires GPU smoke',datasets=datasets),indent=2)); return
+            print(json.dumps(dict(status='CPU checks passed; fused CUDA execution still requires GPU smoke',
+                datasets=datasets, export_validation=export_validation),indent=2)); return
         output.mkdir(parents=True,exist_ok=True)
         from evaluation.workers.video_runtime import gpu_lock, ensure_gpu_idle
         from evaluation.runners.run_lmms_matrix import environment
@@ -424,6 +426,8 @@ def main():
             for model in models:
                 print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT provenance hashes {model}', flush=True)
                 provenance=exp.provenance(model)
+                if model in export_validation:
+                    provenance['export_validation'] = export_validation[model]
                 if model=='qat_w4':
                     sidecar_sha256=sha(exp.paths[model]/'qat_quantized_weights.bin')
                     provenance['qat_sidecar_sha256']=sidecar_sha256

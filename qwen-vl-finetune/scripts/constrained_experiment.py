@@ -43,7 +43,7 @@ class Experiment:
 
     def validate_export(self, name):
         model = self.models[name]
-        validate_export(self.paths[name], bits=model.get('bits'),
+        return validate_export(self.paths[name], bits=model.get('bits'),
                         student=self.paths[self.student],
                         expected_steps=model.get('expected_steps'),
                         expected_student_sha256=self.models[self.student].get('weights_sha256'))
@@ -148,6 +148,7 @@ def validate_export(path, bits=None, student=None, *, expected_steps=None, expec
     config = recipe['comparison']['config']
     if summary['global_step'] != config['max_steps'] or (expected_steps is not None and summary['global_step'] != expected_steps):
         raise ValueError(f'Unexpected completed update count: {path}')
+    validation = dict(export_path=str(path), global_step=summary['global_step'])
     if bits:
         model_config = read(path / 'config.json')
         if config['qat_bits'] != bits or model_config.get('qat', {}).get('bits') != bits:
@@ -156,7 +157,34 @@ def validate_export(path, bits=None, student=None, *, expected_steps=None, expec
             raise ValueError(f'Expected merged G128 LoRA export: {path}')
         if model_config['qat'].get('num_replaced', 0) <= 0:
             raise ValueError(f'No quantized modules: {path}')
-        if Path(config['model_path']).resolve() != student.resolve():
-            raise ValueError(f'Wrong training initialization: {path}')
+        recorded_student = Path(config['model_path']).resolve()
+        current_student = student.resolve()
         if expected_student_sha256 and config.get('student_weights_sha256') != expected_student_sha256:
             raise ValueError(f'Missing released-student provenance: {path}')
+        relocated = recorded_student != current_student
+        verified_hash = None
+        if relocated:
+            # Absolute training paths survive account/asset migrations in the
+            # immutable recipe. Accept relocation only with independent content
+            # evidence, never by basename or an unchecked path alias.
+            if not expected_student_sha256:
+                raise ValueError(f'Wrong training initialization: {path}; recorded={recorded_student}; '
+                                 f'current={current_student}; relocation requires a pinned student SHA256')
+            weights = current_student / 'model.safetensors'
+            if not weights.is_file():
+                raise ValueError(f'Cannot verify relocated training initialization: {path}; '
+                                 f'recorded={recorded_student}; current={current_student}; '
+                                 f'missing pinned initialization weights: {weights}')
+            verified_hash = sha(weights)
+            if verified_hash != expected_student_sha256:
+                raise ValueError(f'Wrong training initialization: {path}; recorded={recorded_student}; '
+                                 f'current={current_student}; initialization weights SHA256 '
+                                 f'expected={expected_student_sha256}, actual={verified_hash}')
+        validation['initialization'] = dict(recorded_path=str(recorded_student),
+            current_path=str(current_student), relocated=relocated,
+            expected_weights_sha256=expected_student_sha256,
+            recorded_weights_sha256=config.get('student_weights_sha256'),
+            verified_current_weights_sha256=verified_hash,
+            verification=('recorded and current pinned weight SHA256' if relocated
+                          else 'matching training path and configured recorded hash check'))
+    return validation
