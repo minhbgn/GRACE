@@ -1,0 +1,39 @@
+{
+  "kind": "local_migration_package_repair_cpu_validation",
+  "status": "passed",
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "recorded_utc": "2026-12-08T10:51:49.817772+00:00",
+  "tests": 92,
+  "elapsed_seconds": 17.242,
+  "new_policy_tests": 11,
+  "source_commits": {
+    "parent": "bb8914ce63b4e27f8dff05b1a099e2cd1f9ed4b6",
+    "grace": "3211ba68d392ee3808bd9830f1251c8b8eb3fea3",
+    "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+  },
+  "source_state": "Uncommitted helper/docs/tests; pre-existing documentation and parent changes preserved; exact Gitlinks unchanged",
+  "code_sha256": {
+    "evaluation/data_tools/repair_migrated_packages.sh": "cefcf6df3e0128886285ae19d4653a2cf7635c4c7538bf081325b5502fb68232",
+    "evaluation/data_tools/repair_migrated_packages.py": "62f8873eb8c02d448b56dafb77869587f590ab59e8463ce3fbf98aa3476b5f91",
+    "evaluation/tests/test_migration_packages.py": "ca2e071e9a2ef68ac78b660558edb74812de69c44f9ed0b5e4c9dd3c4b758fa7"
+  },
+  "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_migration_packages evaluation.tests.test_export_provenance evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+  "installations_mocked_in_tests": true,
+  "agent_installed_packages": false,
+  "agent_downloaded_assets": false,
+  "agent_executed_on_server": false,
+  "cuda_executed": false,
+  "bash_syntax_and_help_passed": true,
+  "local_read_only_sweep": {
+    "status": "failed as expected for absent local server dependencies",
+    "missing_metadata": 8,
+    "failed_imports": 8,
+    "repair_errors": 1,
+    "all_installation_actions_planned": true,
+    "changed_existing_versions": {},
+    "note": "Read-only sweep preceded final report/console formatting additions; full final-source regression suite passed afterward"
+  },
+  "gate_critical_sources_changed": false,
+  "limitation": "No real installation or server environment tested; package imports do not validate assets, optional dependencies, GPU arithmetic or benchmarks"
+}

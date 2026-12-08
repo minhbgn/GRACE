@@ -13,11 +13,20 @@ preflight and then failed export-initialization path validation; see the
 Earlier v2/all-logit contracts and attempts below are historical; their failed
 statuses are preserved. No retraining, re-export or new dependencies are required.
 
-**Next action for the latest reported error:** use the
-[CPU export check and smoke retry](#export-initialization-preflight-fix--8-december-1805-sgt).
-The latest trace already passed gate preflight. Keep that existing gate and
-preserve its output directory; do not restart the initial gate command below
-for this path-only validation fix.
+**Next action for repeated missing-package errors:** run the
+[automatic package sweep](../../evaluation/docs/README_migration_packages.md)
+in the same activated server environment:
+
+```bash
+bash evaluation/data_tools/repair_migrated_packages.sh \
+  --gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_bf16_v3_001/report.json
+```
+
+It automatically repairs missing registrations/packages, preserves registered
+versions, and produces a single report of unresolved items. Add `--check` for
+a preview. This supersedes the manual one-package-at-a-time commands below.
+Keep the existing matching gate and preserve its output directory; the helper
+changes no gate-critical source. No server repair was performed by the agent.
 
 ## Current BF16-default v3 packet — 8 December
 
@@ -102,6 +111,74 @@ and synthetic CPU fixtures mock CUDA execution; they are not GPU evidence. See
 the [source-hashed validation record](local_dtype_scope_v3_cpu_validation_20261208.json).
 The known FP16 synthetic failures remain unexplained and unvalidated; no
 threshold or GEMM arithmetic change was made.
+
+## lmms-eval metadata repair after migration — 8 December
+
+The latest user-supplied traceback reaches `environment()` while freezing the
+matrix protocol, then raises `PackageNotFoundError: lmms-eval`. No worker or
+paired inference result is shown. `source_check()` runs before that point and
+has already verified the clean pinned checkout and its actual import path.
+Importable source and installed distribution metadata are distinct: this runner
+can import the checkout by adding it to `sys.path` while `importlib.metadata`
+still cannot find its installation metadata in the active Python environment.
+Lost/missing editable registration is consistent with migration; the precise
+old environment state is not available from this traceback.
+
+Run manually from the GRACE root, using the **same activated grace environment
+and interpreter as the successful W8 gate**. This restores the existing pinned
+package, not a new harness version or dependency set:
+
+```bash
+CUDA_VISIBLE_DEVICES='' python -c \
+  'from evaluation.runners.run_lmms_matrix import source_check; print(source_check())'
+python -m pip install --no-index --no-deps --no-build-isolation \
+  -e ./third_party/lmms-eval-v0.7.1
+```
+
+The source-check command must succeed first and report
+`88b23e2bfa16a1edbc16e9e238ed82130b3a4f56`. The editable install recreates the
+registration for the current source location. `--no-deps` prevents dependency
+installation; `--no-index` and `--no-build-isolation` use the existing environment
+and local checkout. The pinned project declares `setuptools` and `wheel` as
+build prerequisites. If those are unavailable/incompatible, retain the build
+error for targeted repair rather than installing a broad new dependency set.
+The historical setup script creates a separate venv and defaults to an old
+`/home/air/...` interpreter; rerunning it wholesale is unnecessary for this
+specific metadata error.
+
+Then verify **all** package metadata required by this runner and the source
+import in a CPU-only process:
+
+```bash
+CUDA_VISIBLE_DEVICES='' python - <<'PY'
+import json, sys
+from importlib.metadata import version
+from evaluation.runners.run_lmms_matrix import source_check, environment
+print('Python:', sys.executable)
+print('Harness commit:', source_check())
+assert version('lmms-eval') == '0.7.1'
+print(json.dumps(environment(), indent=2))
+PY
+```
+
+If another package's metadata is missing, retain its name/error; this check
+does not establish that all task-specific imports are healthy. Existing runner
+source, dependency and offline-scoring guards remain active. This repair was
+not performed by the local agent: the harness checkout and migrated environment
+are absent locally. No runtime code, gate rules, source pins or dependencies
+were changed by this documentation update.
+
+After the check passes, retry the same bounded smoke command with a fresh output
+suffix, for example `outputs/paired_sdpa_bf16_v3_003` under this experiment.
+Keep the existing matching `gate_sdpa_bf16_v3_001/report.json`; no gate-critical
+source or numerical-runtime version changes are proposed. Preserve failed
+outputs and do not install a different lmms-eval release to fill the metadata
+field. The earlier export-path CPU check and retry packet below remain relevant
+if that separate preflight has not yet passed.
+
+References: [Python distribution metadata](https://docs.python.org/3.11/library/importlib.metadata.html),
+[pip editable/dependency/build options](https://pip.pypa.io/en/stable/cli/pip_install/),
+[pinned harness build configuration](https://github.com/EvolvingLMMs-Lab/lmms-eval/blob/88b23e2bfa16a1edbc16e9e238ed82130b3a4f56/pyproject.toml).
 
 ## Export initialization preflight fix — 8 December, 18:05 SGT
 
