@@ -43,11 +43,14 @@ def environment():
         capability=torch.cuda.get_device_capability(0))
 
 
-def compare(actual, expected, *, rtol, atol):
+def compare(actual, expected, *, rtol, atol, records=None, name=None):
     import torch
+    from evaluation.protocols.w8_parity_diagnostics import comparison_stats
+    record = comparison_stats(actual, expected, rtol=rtol, atol=atol)
+    if records is not None:
+        records[name] = record  # Preserve statistics even when assert_close raises.
     torch.testing.assert_close(actual, expected, rtol=rtol, atol=atol)
-    diff = actual.float() - expected.float()
-    return dict(max_abs=float(diff.abs().max()), rms=float(diff.square().mean().sqrt()))
+    return record
 
 
 def kernel_check():
@@ -86,10 +89,13 @@ def run(args, report, output, progress):
     from evaluation.protocols.token_reduction_runtime import prepare_features, decoder_greedy
     from evaluation.protocols.qat_w8_runtime import (load_w8, convert_w8, file_sha256,
         w8_source_identity, w8_model_identity)
+    from evaluation.protocols.w8_parity_diagnostics import (capture_decoder_samples,
+        compact_failure_summary, diagnose_failure, full_precision_reduction, logits_stats,
+        native_logits_from_features, precision_settings)
     torch.manual_seed(42)
     torch.set_grad_enabled(False)
     progress.event('inventory_and_hashes')
-    report.update(environment=environment(), seed=42, attention=args.attn,
+    report.update(environment=environment(), precision_settings=precision_settings(), seed=42, attention=args.attn,
         score_layer=args.score_layer, runtime='packed', image_sha256=file_sha256(args.image),
         model_identity=w8_model_identity(args.model), source_identity=w8_source_identity(),
         prompt=args.prompt, max_new_tokens=8,
@@ -124,8 +130,18 @@ def run(args, report, output, progress):
     progress.event('reference_parity_checks')
     original_logits = model(**inputs, use_cache=False).logits[:, -1:].clone()
     state = StaticFastV(model, features, FastVConfig(1., args.score_layer))
-    report['reference_no_pruning_logits'] = compare(state.forward(), original_logits, rtol=.01, atol=.01)
+    compare(state.forward(), original_logits, rtol=.01, atol=.01,
+        records=report, name='reference_no_pruning_logits')
     del state
+    # Keep identical vision/position inputs and native decoder samples, so a
+    # later failure can separate packing from adapter and image recomputation.
+    reference_features = features
+    with capture_decoder_samples(model) as reference_samples:
+        reference_native_logits = native_logits_from_features(model, reference_features)
+    report['reference_native_same_features'] = logits_stats(reference_native_logits, original_logits)
+    with full_precision_reduction():
+        reference_full_accumulation = native_logits_from_features(model, reference_features)
+    report['reference_default_vs_full_accumulation'] = logits_stats(reference_native_logits, reference_full_accumulation)
     reference_tokens, _ = decoder_greedy(model, features, 8, set(), fixed=True)
     reference_fastv, _ = fastv_greedy(model, features, 8, set(), FastVConfig(1., args.score_layer), fixed=True)
     if not torch.equal(reference_tokens, reference_fastv):
@@ -135,15 +151,36 @@ def run(args, report, output, progress):
     progress.event('loading_sidecar')
     sidecar = torch.load(args.model / 'qat_quantized_weights.bin', map_location='cpu', weights_only=True)
     audit = convert_w8(model, sidecar, sidecar_sha256=file_sha256(args.model / 'qat_quantized_weights.bin'), progress=progress)
-    del sidecar
+    report['runtime_audit'] = audit
+    write(output / 'report.json', report)
     progress.event('packed_parity_checks')
     model.cuda()
-    report['real_linear_checks'] = {name: compare(model.get_submodule(name)(x), expected,
-        rtol=.03, atol=.03) for name, (x, expected) in layer_probes.items()}
+    report['real_linear_checks'] = {}
+    for name, (x, expected) in layer_probes.items():
+        compare(model.get_submodule(name)(x), expected, rtol=.03, atol=.03,
+            records=report['real_linear_checks'], name=name)
     del layer_probes
     features = prepare_features(model, inputs)
     packed_logits = StaticFastV(model, features, FastVConfig(1., args.score_layer)).forward()
-    report['packed_vs_reference_logits'] = compare(packed_logits, original_logits, rtol=.03, atol=.03)
+    report['packed_vs_reference_logits'] = logits_stats(packed_logits, original_logits)
+    write(output / 'report.json', report)
+    if not report['packed_vs_reference_logits']['passed']:
+        # Diagnose without promoting a failed attempt or modifying its threshold.
+        # Preserve the original failure even if a secondary diagnostic fails.
+        try:
+            report['parity_diagnostics'] = diagnose_failure(model, sidecar,
+                reference_features, features, reference_native_logits,
+                reference_full_accumulation, reference_samples, packed_logits,
+                reference_tokens, FastVConfig(1., args.score_layer), progress)
+        except Exception as diagnostic_error:
+            report['parity_diagnostics'] = dict(status='diagnostic_error',
+                error_type=type(diagnostic_error).__name__, error=str(diagnostic_error),
+                traceback=traceback.format_exc(), gate_remains_failed=True)
+        write(output / 'report.json', report)
+        write(output / 'diagnostic_summary.json', compact_failure_summary(report))
+    compare(packed_logits, original_logits, rtol=.03, atol=.03,
+        records=report, name='packed_vs_reference_logits_assertion')
+    del sidecar
     packed_tokens, packed_timing = fastv_greedy(model, features, 8, set(), FastVConfig(1., args.score_layer), fixed=True)
     if not torch.equal(packed_tokens, reference_tokens):
         raise ValueError('Packed/reference full-retention greedy mismatch')

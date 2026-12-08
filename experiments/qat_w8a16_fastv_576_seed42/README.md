@@ -6,6 +6,12 @@
 **Target:** `Qwen3-VL-2B-LoRA-QAT-W8A16`, frozen CE-only LoRA-QAT checkpoint.  
 **Method order:** fresh W8 controls → static FastV → dynamic FastV, DART and SparseVLM local development after user-reported server start.
 
+**Latest user-run evidence, 8 December 13:35 SGT:** The W8 SDPA diagnostic passes
+synthetic kernel/sampled-linear checks but fails full-model no-pruning logit parity. This is
+before FastV selection. The [failure investigation and retry](IMPLEMENTATION.md#full-model-sdpa-parity-failure--8-december-1335-sgt)
+preserve the original gate and add numerical isolation; no passed W8 gate or
+confirmed root cause is claimed.
+
 **Monitoring:** New launches print readable progress, warnings/errors and 30-second
 heartbeats to per-attempt `progress.log` under this experiment's ignored
 `outputs/`. See the [manual health workflow](IMPLEMENTATION.md#logging-and-health-checks-without-agent-server-access)

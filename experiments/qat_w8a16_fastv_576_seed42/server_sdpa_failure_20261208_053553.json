@@ -1,0 +1,78 @@
+{
+  "kind": "curated_user_supplied_server_failure",
+  "date": "2026-12-08",
+  "source": "Progress log and report.json pasted by user in chat; agent did not access the server",
+  "status": "failed",
+  "failure_time_utc": "2026-12-08T05:35:53.853134+00:00",
+  "failure_time_sgt": "2026-12-08T13:35:53.853134+08:00",
+  "pid": 726440,
+  "source_commit": "8fcadd411e8166a80e120d05be950625e853c7c2",
+  "dirty_state": "",
+  "environment": {
+    "python": "3.11.18",
+    "torch": "2.5.1+cu121",
+    "transformers": "5.9.0",
+    "triton": "3.1.0",
+    "cuda": "12.1",
+    "cudnn": 90100,
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "capability": [
+      8,
+      0
+    ]
+  },
+  "identities": {
+    "model.safetensors": "c92254b89cc5100be253dd9d40a5aa7e307dc8d19f143576e1866e72ed5fe366",
+    "qat_quantized_weights.bin": "8299e8becf7999ac30c827265c58d63b1af357620a374c64023f63487d757819",
+    "image_sha256": "2833fc744dc919338dc5fab2ec326b8e0b09fef858060feb7707b26ce31a6305"
+  },
+  "seed": 42,
+  "attention": "sdpa",
+  "score_layer": 1,
+  "image_grid_thw": [
+    [
+      1,
+      18,
+      20
+    ]
+  ],
+  "passed_checks": {
+    "synthetic_kernel_cases": 18,
+    "sampled_real_linear_cases": 14,
+    "sampled_real_linear_max_rms": 0.0008614189573563635,
+    "sampled_real_linear_max_abs": 0.0625,
+    "reference_no_pruning_logits": {
+      "max_abs": 0.0625,
+      "rms": 0.0003381883434485644
+    }
+  },
+  "failed_check": {
+    "name": "packed_vs_reference_logits",
+    "pruning_active": false,
+    "rtol": 0.03,
+    "atol": 0.03,
+    "mismatched_elements": 25660,
+    "elements": 151936,
+    "max_abs": 0.34375,
+    "greatest_relative_difference": 1160.0,
+    "rms": null,
+    "note": "Old compare() asserted before computing/saving failed-comparison RMS or greedy output agreement."
+  },
+  "interpretation": "The no-pruning packed full-model gate failed. Local kernel checks and sampled linears passed, but neither establishes whole-model parity. Root cause remains unconfirmed.",
+  "unavailable_evidence": [
+    "Packed full-model RMS and top-token margins",
+    "Packed/reference greedy agreement",
+    "Actual-activation checks for all 196 linears",
+    "Same-feature native-versus-static packed comparison",
+    "Default-versus-full-accumulation precision controls"
+  ],
+  "source_identity": {
+    "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+    "evaluation/protocols/qat_w8_runtime.py": "fba07bfc3d2fc0caee79d3a6bdeadc639d098e687c1f787e167d3412593fc5a2",
+    "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+    "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+    "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+    "evaluation/tests/check_fastv_w8.py": "4c9e01b4eb37fe7deda8a20077e5fe25c3f1f4b86cac0c7b13aa0fa533745b5d"
+  },
+  "source_identity_verified_against_local_commit": "8fcadd411e8166a80e120d05be950625e853c7c2"
+}

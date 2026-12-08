@@ -26,6 +26,7 @@ def w8_source_identity():
     root = Path(__file__).resolve().parents[2]
     files = ('evaluation/protocols/fastv_runtime.py', 'evaluation/protocols/qat_w8_runtime.py',
              'evaluation/protocols/int8_gemm.py', 'evaluation/protocols/token_reduction_runtime.py',
+             'evaluation/protocols/w8_parity_diagnostics.py',
              'evaluation/protocols/evaluation_progress.py',
              'evaluation/tests/check_fastv_w8.py')
     return {name: file_sha256(root / name) for name in files}

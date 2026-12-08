@@ -433,3 +433,100 @@ The parent plan was already modified and this experiment README was untracked.
 These implementation changes are uncommitted local work. LLMC and Gitlinks were
 not changed. No weights, datasets, GPU jobs, benchmark scores or latency gains
 were produced by this session.
+
+## Full-model SDPA parity failure — 8 December, 13:35 SGT
+
+The user supplied a failed report from clean GRACE `8fcadd4` on one
+A100-SXM4-40GB, Torch 2.5.1+cu121, Transformers 5.9.0 and Triton 3.1.0. See the
+[curated record](server_sdpa_failure_20261208_053553.json); the agent did not
+access the server. The first dtype problem is past the failing stage in this
+attempt: conversion returned after validating all 196 modules.
+
+The **18 synthetic kernel checks and 14 first/last-layer linear probes passed**.
+Reference no-pruning logits also pass (RMS .000338, max absolute .0625). However,
+the packed full-model no-pruning comparison fails on **25,660/151,936 logits**,
+max absolute difference **.34375**, at the original `.03/.03` tolerances.
+FastV selection is inactive at this stage. Packed generation agreement was not
+checked because the old gate stopped first; it cannot be inferred from the log.
+
+The completed W4 experiment does not contradict this failure. Its
+[CUDA gate](../../evaluation/tests/check_int4_kernel.py) compares a small FP16
+packed GEMM with a dequantized FP16 reference and verifies integer codes.
+The [historical report](../qat_int4_token_reduction_576_seed42/reports/history/documents/experiment_report_20261116.md)
+explicitly limits that result to tested arithmetic, not identical model answers.
+Its FP16 tiles/scales and test contract differ from the W8 BF16 full-model check.
+
+Small linear errors can accumulate, but **this is a hypothesis, not a confirmed
+diagnosis**. PyTorch documents both shape-dependent floating-point differences
+and BF16 reduced-precision GEMM reductions in its
+[2.5.1 numerical-accuracy notes](https://github.com/pytorch/pytorch/blob/v2.5.1/docs/source/notes/numerical_accuracy.rst).
+The existing report does not distinguish those effects from a kernel issue on
+real activations, device-roundtrip feature changes or a packed adapter issue.
+
+The local change fixes an evaluation-code defect: `compare()` previously raised
+before saving failed-comparison metrics, and a later dictionary-comprehension
+failure could also lose earlier linear results. Metrics are now recorded first.
+The new failure diagnosis collects:
+
+- Full-model RMS/normalized RMS, mismatch fraction, top-token logits/margins,
+  and eight greedy tokens even when the numerical gate fails. Equal tokens
+  alone never waive a failed gate.
+- Native versus static decoder logits on **identical prepared image features**,
+  with the same one-query head shape. Three positions per decoder layer are
+  sampled transiently to show where differences emerge.
+- All 196 packed linears versus native `F.linear` using the **same actual
+  activations** and original saved sidecar weights, plus bitwise CUDA weight
+  reconstruction. This is one extra unpruned forward after failure, not a new
+  benchmark or a replacement inference backend.
+- Default versus full-accumulation native controls. The diagnostic temporarily
+  disables BF16/FP16 reduced-precision GEMM reductions, then restores the flags,
+  including on exceptions. It does **not** change the accepted baseline.
+- Feature/DeepStack changes after CPU/GPU roundtrip and re-encoding, precision
+  settings and a compact next-action recommendation.
+
+No kernel, training/export asset, scale, acceptance tolerance or default runtime
+precision was changed. Diagnostic dense weights are transient, one module at a
+time; the sidecar stays in CPU RAM for the failed-gate diagnosis. These extra
+operations are excluded from deployment timing. The original failed comparison
+is raised after the diagnostics and the attempt remains **failed**. A secondary
+diagnostic error is saved without concealing the original gate failure. A
+timeout remains incomplete. Do not run the accuracy/runtime matrix yet.
+
+**Local validation:** 59 CPU tests pass in 13.822 seconds, including seven new
+diagnostic regressions. They cover failed-metric persistence, same-feature
+native/static parity, scoped hooks, precision-flag restoration, same-input shadow
+comparisons and a complete synthetic failed-diagnosis path that remains failed.
+This does not validate the real checkpoint or CUDA execution. The unchanged W8
+kernel was not recompiled or executed locally in this follow-up.
+
+After adding the compact failure summary, the final regression run passes the
+same **59 tests in 13.101 seconds**; the earlier 13.822-second check is preserved.
+See the [final CPU record](local_parity_diagnostics_summary_cpu_validation_20261208.json)
+for checked-source hashes and the exact command.
+
+After reviewing/synchronizing the exact fix through the normal authorized
+workflow, manually retry the same one-image diagnostic within the existing
+**one idle A100 / 20-minute / one-attempt** bound. From `reproduction/GRACE`:
+
+```bash
+# Pick an owned idle GPU. Keep all earlier attempt directories unchanged.
+timeout 20m python -u evaluation/tests/check_fastv_w8.py \
+  --gpu 0 --model "${QAT_W8_MODEL_DIR:-models/Qwen3-VL-2B-LoRA-QAT-W8A16}" \
+  --image qwen-vl-finetune/demo/images/10149.png --attn sdpa --score-layer 1 \
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_attempt_003
+```
+
+Use another new name if `attempt_003` exists. Return the new compact
+`diagnostic_summary.json` plus the final progress-log lines. It retains the
+full-model/native/static/precision comparisons, decoder samples and five worst
+shadow linears. Full details for all 196 linears stay in `report.json` on the
+server. No repeated full-suite evaluation is needed for this diagnosis.
+
+Interpretation: nonexact CUDA weights points to reconstruction; failed
+same-input shadow linears points to arithmetic/local kernels; native/static
+packed disagreement points to the adapter; small local errors with progressively
+diverging decoder samples supports accumulated numerical differences. Agreement
+only with the full-accumulation control identifies a precision-contract
+dependency; adopting that as a new reference would require an explicit recorded
+baseline decision and matched measurements. None of these branches permits
+silently relaxing the original threshold.
