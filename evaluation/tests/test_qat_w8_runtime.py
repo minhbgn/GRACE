@@ -12,10 +12,63 @@ from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'qwen-vl-finetune'))
-from evaluation.protocols.qat_w8_runtime import recover_codes, QATW8Linear, convert_w8, validate_w8_gate, load_w8
+from evaluation.protocols.qat_w8_runtime import (recover_codes, QATW8Linear, convert_w8,
+    validate_w8_gate, load_w8, check_activation_precision)
 
 
 class W8Tests(unittest.TestCase):
+    def test_fp16_dispatch_and_autocast_require_explicit_opt_in(self):
+        codes = torch.zeros((2, 128), dtype=torch.int8)
+        scales = torch.ones((2, 1))
+        x = torch.ones((1, 128), dtype=torch.float16)
+        denied = QATW8Linear(codes, scales, None, {'fused_calls': 0})
+        with self.assertRaisesRegex(RuntimeError, '--allow-fp16'):
+            denied(x)  # Must reject before kernel import or dispatch.
+        self.assertEqual(denied.audit['fused_calls'], 0)
+        check_activation_precision(x, True)
+        permitted = QATW8Linear(codes, scales, None, {'fused_calls': 0}, allow_fp16=True)
+        with self.assertRaisesRegex(RuntimeError, 'no fallback'):
+            permitted(x)  # Opt-in permits dtype, not CPU execution.
+        with torch.autocast('cpu', dtype=torch.float16):
+            with self.assertRaisesRegex(RuntimeError, '--allow-fp16'):
+                denied(x.bfloat16())
+            check_activation_precision(x.bfloat16(), True)
+
+    def test_fp16_export_is_rejected_atomically_by_default(self):
+        model, sidecar = self.fake_export()
+        model.half()
+        sidecar = {name: tensor.half() for name, tensor in sidecar.items()}
+        # Use exact scales after the dtype change so opt-in has a valid grid.
+        for name in [key[:-7] for key in sidecar if key.endswith('.weight')]:
+            weight = (torch.ones_like(sidecar[name + '.weight']) *
+                      sidecar[name + '.log_scale'].float().exp()[:, None]).half()
+            sidecar[name + '.weight'] = weight
+            model.get_submodule(name).weight.data.copy_(weight)
+        original = model.get_submodule('model.language_model.layers.0.self_attn.q_proj')
+        with self.assertRaisesRegex(ValueError, 'FP16 export disabled'):
+            convert_w8(model, sidecar, sidecar_sha256='fixture')
+        self.assertIs(model.get_submodule('model.language_model.layers.0.self_attn.q_proj'), original)
+        audit = convert_w8(model, sidecar, sidecar_sha256='fixture', allow_fp16=True)
+        self.assertTrue(audit['precision_policy']['allow_fp16'])
+        self.assertTrue(model.get_submodule('model.language_model.layers.0.self_attn.q_proj').allow_fp16)
+
+    def test_direct_kernel_entry_cannot_bypass_precision_guard(self):
+        from evaluation.protocols.int8_gemm import int8_matmul
+        # Host fixture only: the fake kernel never runs any CUDA operations.
+        x = SimpleNamespace(dtype=torch.float16, device=torch.device('cpu'),
+            is_cuda=True, is_contiguous=lambda: True, shape=(1, 128))
+        module = SimpleNamespace(allow_fp16=False, in_features=128, out_features=2,
+            group_size=128, qweight=torch.zeros((128, 2), dtype=torch.int8),
+            scales=torch.ones((1, 2)))
+        with patch('evaluation.protocols.int8_gemm._w8_gemm') as kernel:
+            with self.assertRaisesRegex(RuntimeError, '--allow-fp16'):
+                int8_matmul(x, module)
+            kernel.__getitem__.assert_not_called()
+            module.allow_fp16 = True
+            output = int8_matmul(x, module)
+            self.assertEqual(output.dtype, torch.float16)
+            kernel.__getitem__.return_value.assert_called_once()
+
     def test_all_signed_codes_and_learned_scales_reconstruct_bitwise(self):
         for dtype in (torch.float16, torch.bfloat16, torch.float32):
             codes = torch.arange(-128, 128).repeat(64, 1)
@@ -30,7 +83,7 @@ class W8Tests(unittest.TestCase):
             self.assertEqual(packed.qweight.element_size(), 1)
             self.assertEqual(packed.scales.dtype, torch.float32)
             self.assertFalse(any(p.is_floating_point() and p.shape == weight.shape for p in packed.buffers()))
-            with self.assertRaisesRegex(RuntimeError, 'no fallback'):
+            with self.assertRaisesRegex(RuntimeError, 'disabled' if dtype == torch.float16 else 'no fallback'):
                 packed(torch.ones(1, 256, dtype=dtype))
 
     def test_off_grid_nonfinite_out_of_range_and_scale_contracts_rejected(self):
@@ -150,8 +203,8 @@ class W8Tests(unittest.TestCase):
             attention='sdpa', score_layer=1, source_identity={'old': 'hash'})
         with self.assertRaisesRegex(ValueError, 'contract missing/obsolete'):
             validate_w8_gate(report, '/unused', 'sdpa', 'packed', 1)
-        from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT
-        report.update(contract=W8_GATE_CONTRACT, quality_status='not_evaluated', deployment_validated=False,
+        from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT, precision_policy
+        report.update(contract=W8_GATE_CONTRACT, precision_policy=precision_policy(), quality_status='not_evaluated', deployment_validated=False,
             checks={name: {'status': 'passed'} for name in ('arithmetic', 'adapter')})
         with self.assertRaisesRegex(ValueError, 'source changed'):
             validate_w8_gate(report, '/unused', 'sdpa', 'packed', 1)
@@ -171,6 +224,14 @@ class W8Tests(unittest.TestCase):
                 self.assertIs(loaded, model)
                 self.assertEqual(audit['converted_modules'], 0)
                 self.assertIn('floating-point linears', audit['runtime'])
+                reference_linear = model.get_submodule('model.language_model.layers.0.self_attn.q_proj')
+                with self.assertRaisesRegex(RuntimeError, '--allow-fp16'):
+                    reference_linear(torch.ones(1, 128, dtype=torch.float16))
+                with self.assertRaisesRegex(RuntimeError, '--allow-fp16'):
+                    reference_linear(input=torch.ones(1, 128, dtype=torch.float16))
+                with torch.autocast('cpu', dtype=torch.float16):
+                    with self.assertRaisesRegex(RuntimeError, '--allow-fp16'):
+                        reference_linear(torch.ones(1, 128, dtype=torch.bfloat16))
                 model.config.qat_lora['merged'] = False
                 with self.assertRaisesRegex(ValueError, 'completed W8'):
                     load_w8(path)

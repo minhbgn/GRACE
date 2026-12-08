@@ -4,11 +4,96 @@
 the first user-run server diagnostic failed during packing (see the dtype-fix
 follow-up below). A passed pretrained-model/conversion gate remains pending.
 
-**Current gate, user-approved 8 December:** The numerical contract is now
-`w8_fp32_oracle_v2`; see the [implementation and fresh manual packet](#approved-fp32-oracle-v2-implementation).
-All 66 local CPU tests pass. No retraining, re-export or new dependencies are
-required. The previous all-logit acceptance contract and failed attempts below
-remain historical evidence; their statuses are not changed.
+**Current gate, user-approved 8 December:** The active contract is
+`w8_fp32_oracle_v3_dtype_scope`, with **BF16 execution by default** and
+`--allow-fp16` **false** unless supplied. Use the
+[current manual packet](#current-bf16-default-v3-packet--8-december).
+Earlier v2/all-logit contracts and attempts below are historical; their failed
+statuses are preserved. No retraining, re-export or new dependencies are required.
+
+## Current BF16-default v3 packet — 8 December
+
+The user approved restricting the current deployment validation to BF16 while
+retaining an explicit FP16 permission flag. Both `check_fastv_w8.py` and
+`run_token_reduction_matrix.py` accept `--allow-fp16` (`store_true`, default
+false). Python loading/conversion/packed-linear APIs have the same false default.
+
+- Without the flag, synthetic execution runs only BF16 (29 cases for the real
+  checkpoint's four decoder shapes plus the original small shapes). FP16
+  activations, FP16 autocast, FP16 converted exports and unexpected FP16 loader
+  parameters are rejected. Dense reference linears also guard their inputs and
+  weights; the direct packed-kernel entry cannot bypass the precision guard.
+  Recovering codes from historical FP16 data on CPU remains permitted; that is
+  data inspection, not FP16 model/kernel execution.
+- With the flag, packed FP16 execution is permitted and **both** FP16 and BF16
+  synthetic suites must pass (58 cases). The matrix requires a fresh gate with
+  the same permission. The flag cannot waive failed FP16 cases. This is a
+  permission flag, not a model dtype selector: this checkpoint still loads in
+  BF16, and real-model arithmetic/adapter evidence is BF16. It does not certify
+  a complete FP16 model conversion or FP16 benchmark quality.
+- Reports/compact summaries/runtime audits persist `precision_policy`, including
+  the boolean permission, BF16 model dtype and required synthetic dtypes. The
+  matrix freezes it in the protocol and forwards it to every W8 worker.
+  Missing/mismatched policies and all old contracts are rejected. Arithmetic
+  requires actual BF16 model-call evidence. All applicable synthetic checks,
+  real-linears/weight reconstruction, native/static parity, generation/cache/
+  feature checks remain mandatory with the original tolerances.
+- The earlier 17:24 SGT report stays **failed**. Its 29 passing BF16 cases and
+  real-model/adapter passes support this scope decision, but cannot be relabeled
+  into a v3 pass. A fresh run also covers the new runtime guards and source
+  hashes. Skipping FP16 changes random-number consumption, so fresh BF16 random
+  cases are not assumed identical to the old run. FP16 support remains unvalidated.
+
+**Readiness:** local code is ready for a fresh user-operated BF16 gate. A passed
+matching v3 gate is required before the static FastV paired smoke. Dynamic
+FastV, DART and SparseVLM implementation follows shared correctness **and the
+user reporting that the static smoke has started**, as already agreed in the
+plan. Independent source review and CPU preparation may continue meanwhile.
+Dynamic FastV starts with uncached-prefix reranking; a static pruned cache cannot
+restore discarded candidates. Pin DART/SparseVLM source/license and validate
+reference semantics before their GPU evaluation. These later methods are not
+implemented by this precision change. Do not synchronize edits into a checkout
+used by an active GPU job.
+
+From the GRACE root, in the existing server environment and on a manually
+confirmed available GPU, use a **new** attempt directory. Existing bound:
+one A100, 20 minutes; stop on any gate failure, OOM or timeout.
+
+```bash
+timeout 20m python evaluation/tests/check_fastv_w8.py \
+  --gpu 0 --model "${QAT_W8_MODEL_DIR:-models/Qwen3-VL-2B-LoRA-QAT-W8A16}" \
+  --image qwen-vl-finetune/demo/images/10149.png --attn sdpa --score-layer 1 \
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_bf16_v3_001
+```
+
+Omit `--allow-fp16` for this study. Return the fresh `diagnostic_summary.json`
+and final `progress.log` lines. Only after it passes, inspect the paired smoke:
+
+```bash
+python evaluation/runners/run_token_reduction_matrix.py plan \
+  --experiment experiments/qat_w8a16_fastv_576_seed42/experiment.json \
+  --models qat_w8 --suites mmstar --methods fastv --retentions 1,.5 \
+  --fastv-score-layer 1 --w8-runtime packed --attn sdpa --smoke 3 \
+  --w8-gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_bf16_v3_001/report.json \
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_bf16_v3_001
+```
+
+Then use that exact smoke command with `plan` replaced by `run --gpu 0`, prefixed
+by `timeout 30m`. Existing bound: one A100, 30 minutes, three paired development
+questions with no pruning and FastV r50. Stop at a correctness, completion,
+scoring, OOM or timeout failure. It is a functional smoke, not quality acceptance
+or a speedup estimate. The seven-suite W8 controls and bounded representative
+video protocol remain separate work. No server execution, commit or push is
+performed by the local agent. Earlier v2 manual commands below are superseded
+by this packet.
+
+**Local validation:** **73 CPU tests pass in 27.728 s**, covering default denial,
+FP16/autocast/direct-entry guards, explicit opt-in, dtype coverage, gate/matrix
+scope matching and the existing FastV/cache/scoring regressions. The tiny-model
+and synthetic CPU fixtures mock CUDA execution; they are not GPU evidence. See
+the [source-hashed validation record](local_dtype_scope_v3_cpu_validation_20261208.json).
+The known FP16 synthetic failures remain unexplained and unvalidated; no
+threshold or GEMM arithmetic change was made.
 
 **Progress logging follow-up, 8 December:** New launches print readable stages
 and question progress with periodic heartbeats; see
@@ -733,3 +818,74 @@ metrics and the five worst invocation details; all invocation records remain in
 the server's `report.json`. A timeout/OOM is incomplete/failed, never accepted.
 Only a passed matching v2 report can unlock the already bounded matrix smoke.
 No GPU command, commit or push was executed by the local agent.
+
+## V2 synthetic-kernel failure review — 8 December, 17:24 SGT
+
+The user supplied updated summary/logs from GRACE
+`7bbf1c05ef42fb025acfc7f0d0d0069f40421668`, PID 893274, failure at
+09:24:24 UTC / 17:24:24 SGT. All eight source hashes match that commit. The
+[curated record](server_v2_synthetic_failure_20261208_092424.json) retains model,
+image, source and supplied-artifact identities. No agent server access occurred.
+
+This failure is **only synthetic kernel acceptance**:
+
+- All **196 modules / 1,764 actual prefill/decode linear invocations** pass the
+  FP32-reference and exact reconstructed-weight checks.
+- `checks.adapter.status=passed`: packed native/static logits match bitwise;
+  all eight greedy tokens agree with the dense reference; all three pruned
+  cached/uncached replay comparisons match bitwise; repeat requests and feature
+  roundtrip pass. Static FastV actually retained 45 of 90 visual tokens after
+  layer 1 (layers 0/1 retain 90). This is functional evidence for one image,
+  not a passed deployment or quality evaluation.
+- The sole arithmetic failure message is `Synthetic kernel checks missing or
+  failed`. The supplied compact summary has **no synthetic case records**. It
+  cannot identify the failing dtype, dimensions, pattern, error or count. The
+  exact root cause therefore remains unclassified; do not assume cancellation,
+  FP16-only failure or a kernel defect without those entries.
+
+The final assertion aggregates mandatory checks; it is not the numerical
+operation that failed. It prevents a synthetically incorrect or unexplained
+packed backend being accepted just because one real image passes. A real kernel
+error could change answers or visual-token rankings on other inputs and confound
+the pruning comparison. Conversely, a demonstrably unsuitable stress-test
+reference/tolerance should be corrected with evidence, rather than forcing a
+model change. Existing successful checks remain evidence in either case.
+
+**Disposition:** classify this failure before packed benchmark evaluation or
+claims. Independent local method development, CPU tests and saved-output subset
+analysis can continue; no blanket halt of preparation is needed. If the issue
+is confined to an unused precision mode, a separately documented validation
+scope may be possible after inspecting the cases. Do not disable the global
+assertion, edit a failed report into a pass or silently change tolerances.
+No retraining is indicated by this evidence.
+
+**Reporting correction:** `gate_summary()` now retains every failed synthetic
+case, including dtype, shape, pattern, tolerances and observed errors, plus total
+and passing counts. Missing case evidence is explicitly distinguished from zero
+cases. Failed reports also now say `accepted_for=none; correctness gate failed`,
+instead of the misleading unconditional bounded-measurement description. This
+does not change any acceptance rule, threshold or kernel. **25 targeted CPU tests
+pass in 15.269 s**, including a new regression with seven synthetic failures
+that must all survive compaction. The earlier 66-test full-suite record remains
+historical. See the [reporting-fix validation record](local_synthetic_summary_cpu_validation_20261208.json).
+
+No new GPU run is required to get the missing evidence. On the machine holding
+the existing full failed report, this reads JSON only and does not import Torch:
+
+```bash
+python - /exact/existing/failed/attempt/report.json <<'PY'
+import json, sys
+from pathlib import Path
+r = json.loads(Path(sys.argv[1]).read_text())
+cases = r['kernel_checks']
+print(json.dumps({
+    'source_commit': r.get('source_commit'),
+    'total_cases': len(cases),
+    'failed_cases': [dict(case_index=i, **case) for i, case in enumerate(cases)
+                     if case.get('passed') is not True],
+}, indent=2))
+PY
+```
+
+Return those entries before deciding on a kernel/test fix or another GPU
+attempt. The current user-supplied failed report and raw logs remain unchanged.

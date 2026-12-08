@@ -42,7 +42,7 @@ def w8_model_identity(path):
     return {name: file_sha256(path / name) for name in names}
 
 
-def validate_w8_gate(report, model_path, attention, runtime, score_layer=None):
+def validate_w8_gate(report, model_path, attention, runtime, score_layer=None, *, allow_fp16=False):
     import importlib.metadata
     import transformers
     if report.get('status') != 'passed' or report.get('kind') != 'bounded_w8_fastv_correctness_gate':
@@ -51,9 +51,11 @@ def validate_w8_gate(report, model_path, attention, runtime, score_layer=None):
         raise ValueError('Gate must cover reference and packed conversion')
     if report.get('attention') != attention or (score_layer is not None and report.get('score_layer') != score_layer):
         raise ValueError('W8 gate attention/layer differs; run a fresh diagnostic gate')
-    from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT
+    from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT, precision_policy
     if report.get('contract') != W8_GATE_CONTRACT:
-        raise ValueError('W8 gate contract missing/obsolete; run the FP32-oracle v2 gate')
+        raise ValueError('W8 gate contract missing/obsolete; run the dtype-scoped v3 gate')
+    if report.get('precision_policy') != precision_policy(allow_fp16):
+        raise ValueError('W8 gate precision scope differs; --allow-fp16 requires a matching fresh gate')
     if any(report.get('checks', {}).get(name, {}).get('status') != 'passed'
            for name in ('arithmetic', 'adapter')):
         raise ValueError('W8 arithmetic and adapter checks must both pass')
@@ -106,9 +108,26 @@ def recover_codes(weight, log_scale, group_size=128):
     return codes.reshape_as(weight).to(torch.int8), scale
 
 
+def check_activation_precision(x, allow_fp16=False):
+    """Reject FP16 before dispatch, including an enclosing FP16 autocast."""
+    if not allow_fp16 and (x.dtype == torch.float16 or
+            (torch.is_autocast_enabled(x.device.type) and
+             torch.get_autocast_dtype(x.device.type) == torch.float16)):
+        raise RuntimeError('W8 FP16 execution disabled; explicitly pass --allow-fp16')
+
+
+def _guard_linear_precision(module, args, kwargs):
+    check_activation_precision(args[0] if args else kwargs['input'], module._w8_allow_fp16)
+    if module.weight.dtype == torch.float16 and not module._w8_allow_fp16:
+        raise RuntimeError('W8 FP16 execution disabled; explicitly pass --allow-fp16')
+
+
 class QATW8Linear(nn.Module):
-    def __init__(self, codes, scales, bias, audit, group_size=128):
+    def __init__(self, codes, scales, bias, audit, group_size=128, *, allow_fp16=False):
         super().__init__()
+        from evaluation.protocols.w8_gate_contract import precision_policy
+        precision_policy(allow_fp16)
+        self.allow_fp16 = allow_fp16
         self.out_features, self.in_features = codes.shape
         self.group_size, self.audit = group_size, audit
         # K-major for coalesced output-channel tiles. No zero-point is needed.
@@ -117,6 +136,7 @@ class QATW8Linear(nn.Module):
         self.register_buffer('bias', bias.detach().clone() if bias is not None else None)
 
     def forward(self, x):
+        check_activation_precision(x, self.allow_fp16)
         if x.shape[-1] != self.in_features:
             raise ValueError('Packed W8 input feature dimension mismatch')
         if not x.is_cuda or x.dtype not in (torch.float16, torch.bfloat16):
@@ -129,8 +149,10 @@ class QATW8Linear(nn.Module):
         return output.reshape(*x.shape[:-1], self.out_features)
 
 
-def convert_w8(model, sidecar, *, sidecar_sha256, progress=None):
+def convert_w8(model, sidecar, *, sidecar_sha256, progress=None, allow_fp16=False):
     """Validate every module before replacing any; original disk export is read-only."""
+    from evaluation.protocols.w8_gate_contract import precision_policy
+    policy = precision_policy(allow_fp16)
     config = getattr(model.config, 'qat', {})
     lora = getattr(model.config, 'qat_lora', {})
     if config.get('bits') != 8 or config.get('group_size') != 128:
@@ -147,7 +169,8 @@ def convert_w8(model, sidecar, *, sidecar_sha256, progress=None):
     audit = dict(runtime='packed signed W8A16 Triton; tile-local dequantization',
         deployment_validated=False, fused_calls=0, converted_modules=0,
         integer_storage='int8', scale_storage='FP32 learned exp(saved log_scale.float())',
-        activation_dtype='unchanged FP16/BF16', accumulation_dtype='FP32',
+        activation_dtype='FP16/BF16 opt-in' if allow_fp16 else 'BF16 only',
+        precision_policy=policy, accumulation_dtype='FP32',
         sidecar_sha256=sidecar_sha256, exact_export_reconstruction=True, modules=[])
     replacements = []
     for index, name in enumerate(names):
@@ -157,6 +180,8 @@ def convert_w8(model, sidecar, *, sidecar_sha256, progress=None):
         if not isinstance(original, nn.Linear):
             raise ValueError(f'Expected ordinary merged linear: {name}')
         weight = sidecar[name + '.weight']
+        if weight.dtype == torch.float16 and not allow_fp16:
+            raise ValueError(f'{name}: FP16 export disabled; explicitly pass --allow-fp16')
         if weight.shape != original.weight.shape or weight.dtype != original.weight.dtype or not torch.equal(weight, original.weight.detach().cpu()):
             raise ValueError(f'Sidecar/export weight mismatch: {name}')
         bias = sidecar.get(name + '.bias')
@@ -168,7 +193,7 @@ def convert_w8(model, sidecar, *, sidecar_sha256, progress=None):
         except ValueError as error:
             raise ValueError(f'{name}: {error}; weight_shape={tuple(weight.shape)}, '
                              f'log_scale_dtype={log_scale.dtype}, log_scale_shape={tuple(log_scale.shape)}') from error
-        packed = QATW8Linear(codes, scales, bias, audit)
+        packed = QATW8Linear(codes, scales, bias, audit, allow_fp16=allow_fp16)
         replacements.append((name, packed))
         audit['modules'].append(dict(name=name, shape=list(weight.shape),
             source_log_scale_dtype=str(log_scale.dtype), source_log_scale_shape=list(log_scale.shape),
@@ -180,7 +205,9 @@ def convert_w8(model, sidecar, *, sidecar_sha256, progress=None):
     return audit
 
 
-def load_w8(path, attention='sdpa', *, packed=False, before_device=None, progress=None):
+def load_w8(path, attention='sdpa', *, packed=False, before_device=None, progress=None, allow_fp16=False):
+    from evaluation.protocols.w8_gate_contract import precision_policy
+    policy = precision_policy(allow_fp16)
     from transformers import Qwen3VLForConditionalGeneration
     path = Path(path)
     if not (path / 'EXPORT_COMPLETE').is_file():
@@ -190,12 +217,18 @@ def load_w8(path, attention='sdpa', *, packed=False, before_device=None, progres
         raise ValueError('Expected completed CE-only QAT control with 256 updates')
     model = Qwen3VLForConditionalGeneration.from_pretrained(str(path), local_files_only=True,
         dtype=torch.bfloat16, attn_implementation=attention).eval()
+    if not allow_fp16 and any(p.dtype == torch.float16 for p in model.parameters()):
+        raise ValueError('Loader returned FP16 parameters despite BF16 policy')
+    for module in model.modules():
+        if isinstance(module, nn.Linear):
+            module._w8_allow_fp16 = allow_fp16
+            module.register_forward_pre_hook(_guard_linear_precision, with_kwargs=True)
     qat = getattr(model.config, 'qat', {})
     lora = getattr(model.config, 'qat_lora', {})
     if qat.get('bits') != 8 or qat.get('group_size') != 128 or not lora.get('enabled') or not lora.get('merged'):
         raise ValueError('Expected the completed W8 QAT export')
     audit = dict(runtime='BF16-storage W8 numerical reference; floating-point linears',
-                 deployment_validated=False, fused_calls=0, converted_modules=0)
+                 deployment_validated=False, fused_calls=0, converted_modules=0, precision_policy=policy)
     if packed:
         sidecar_path = path / 'qat_quantized_weights.bin'
         if progress:
@@ -204,7 +237,7 @@ def load_w8(path, attention='sdpa', *, packed=False, before_device=None, progres
         if progress:
             progress.event('loading_sidecar')
         sidecar = torch.load(sidecar_path, map_location='cpu', weights_only=True)
-        audit = convert_w8(model, sidecar, sidecar_sha256=sidecar_hash, progress=progress)
+        audit = convert_w8(model, sidecar, sidecar_sha256=sidecar_hash, progress=progress, allow_fp16=allow_fp16)
         del sidecar
     if before_device is not None:
         if progress:

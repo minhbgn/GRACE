@@ -99,7 +99,8 @@ def worker_body(job_path, progress):
     if job.get('w8_runtime'):
         from evaluation.protocols.qat_w8_runtime import load_w8
         model, audit = load_w8(job['model_path'], job['policy']['attention'],
-            packed=job['w8_runtime'] == 'packed', before_device=before_device, progress=progress)
+            packed=job['w8_runtime'] == 'packed', before_device=before_device, progress=progress,
+            allow_fp16=job['policy']['w8_precision_policy']['allow_fp16'])
     else:
         model, audit = load_model(job['model_path'], job['model'] == 'qat_w4', job['policy']['attention'],
             job.get('packed_cache'), job.get('sidecar_sha256'), before_device=before_device)
@@ -252,6 +253,8 @@ def main():
     p.add_argument('--fastv-score-layer', type=int, help='Zero-based scoring layer; prune before the next layer')
     p.add_argument('--w8-runtime', choices=['reference', 'packed'], help='Explicit W8 storage/execution path')
     p.add_argument('--w8-gate', type=Path, help='Passed check_fastv_w8.py report for this exact model/code/backend')
+    p.add_argument('--allow-fp16', action='store_true', default=False,
+        help='Permit W8 FP16 execution; requires a matching gate with FP16 synthetic checks')
     p.add_argument('--retentions',default='1,.5,.25,.1')
     p.add_argument('--smoke',type=int)
     gpu_options=p.add_mutually_exclusive_group()
@@ -280,6 +283,8 @@ def main():
             p.error('FastV requires --w8-runtime reference or packed')
     if args.w8_runtime and models != ['qat_w8']:
         p.error('--w8-runtime requires only --models qat_w8')
+    if args.allow_fp16 and not args.w8_runtime:
+        p.error('--allow-fp16 requires --w8-runtime')
     ratios=[float(x) for x in args.retentions.split(',')]
     if len(set(ratios))!=len(ratios) or any(r not in (1.,.75,.5,.25,.1) for r in ratios):
         p.error('Choose unique retentions from 1,.75,.5,.25,.1')
@@ -288,8 +293,9 @@ def main():
     policy=dict(exp.spec['design'], attention=args.attn)
     if args.w8_runtime:
         policy['w8_runtime'] = args.w8_runtime
-        from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT
+        from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT, precision_policy
         policy.update(w8_gate_contract=W8_GATE_CONTRACT,
+            w8_precision_policy=precision_policy(args.allow_fp16),
             w8_quality_status='requires separate paired dense/packed evaluation',
             deployment_validated=False)
     if args.w8_gate is not None:
@@ -341,7 +347,8 @@ def main():
         from evaluation.protocols.qat_w8_runtime import validate_w8_gate
         print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT validating W8 gate/model hashes', flush=True)
         validate_w8_gate(read(args.w8_gate), exp.paths['qat_w8'], args.attn,
-            args.w8_runtime, args.fastv_score_layer if 'fastv' in methods else None)
+            args.w8_runtime, args.fastv_score_layer if 'fastv' in methods else None,
+            allow_fp16=args.allow_fp16)
     with ExitStack() as resources:
         reservations=None
         if args.action=='run':

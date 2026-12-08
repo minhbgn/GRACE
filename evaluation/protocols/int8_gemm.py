@@ -31,6 +31,8 @@ def _w8_gemm(X, Q, S, Y, M, N: tl.constexpr, K: tl.constexpr, G: tl.constexpr,
 
 
 def int8_matmul(x, module):
+    from evaluation.protocols.qat_w8_runtime import check_activation_precision
+    check_activation_precision(x, module.allow_fp16)
     if not x.is_cuda or not x.is_contiguous() or x.dtype not in (torch.float16, torch.bfloat16):
         raise ValueError('W8 GEMM requires contiguous CUDA FP16/BF16 activations')
     m, k = x.shape

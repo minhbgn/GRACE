@@ -2,7 +2,7 @@
 
 **Created:** 2026-12-08 (Asia/Singapore).  
 **Updated:** 2026-12-08 — static implementation, W4/W8 correction and manual handoff.  
-**Status:** Static FastV and experimental packed W8 implemented locally; CPU checks recorded in [IMPLEMENTATION.md](IMPLEMENTATION.md). GPU validation pending.  
+**Status:** Static FastV and experimental packed W8 implemented locally; BF16-default v3 validation with opt-in `--allow-fp16` is implemented. Fresh GPU validation pending; use the [current manual packet](IMPLEMENTATION.md#current-bf16-default-v3-packet--8-december).
 **Target:** `Qwen3-VL-2B-LoRA-QAT-W8A16`, frozen CE-only LoRA-QAT checkpoint.  
 **Method order:** fresh W8 controls → static FastV → dynamic FastV, DART and SparseVLM local development after user-reported server start.
 
@@ -16,6 +16,14 @@ The original failed status remains. The user approved the numerical contract
 revision; [FP32-oracle v2 is implemented](IMPLEMENTATION.md#approved-fp32-oracle-v2-implementation)
 and **66 CPU tests pass**. Fresh real-checkpoint GPU validation remains pending.
 This validation change requires **no retraining, re-export or new dependencies**.
+
+**Update, 17:24 SGT:** The user-run v2 gate passes all 196 real modules / 1,764
+linear invocations and the complete static FastV adapter/cache checks. Only
+synthetic kernel checks block acceptance. The old compact summary omitted the
+failed cases; this reporting defect is fixed locally (25 targeted CPU tests
+pass). Read the [new diagnosis and JSON-only extraction](IMPLEMENTATION.md#v2-synthetic-kernel-failure-review--8-december-1724-sgt)
+before requesting any further GPU run. The synthetic root cause remains unknown
+until those existing report entries are inspected; acceptance remains failed.
 
 **Monitoring:** New launches print readable progress, warnings/errors and 30-second
 heartbeats to per-attempt `progress.log` under this experiment's ignored

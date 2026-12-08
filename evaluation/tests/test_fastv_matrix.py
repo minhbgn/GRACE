@@ -22,9 +22,17 @@ class MatrixPlanTests(unittest.TestCase):
         self.assertEqual(plan['configurations'], [['baseline', 1.], ['fastv', .5]])
         self.assertEqual(plan['policy']['w8_runtime'], 'packed')
         self.assertEqual(plan['policy']['fastv_score_layer'], 1)
-        self.assertEqual(plan['policy']['w8_gate_contract'], 'w8_fp32_oracle_v2')
+        self.assertEqual(plan['policy']['w8_gate_contract'], 'w8_fp32_oracle_v3_dtype_scope')
         self.assertFalse(plan['policy']['deployment_validated'])
+        self.assertFalse(plan['policy']['w8_precision_policy']['allow_fp16'])
         self.assertTrue(plan['models']['qat_w8'].endswith('Qwen3-VL-2B-LoRA-QAT-W8A16'))
+
+    def test_fp16_opt_in_is_frozen_in_matrix_policy(self):
+        result = self.command('--fastv-score-layer', '1', '--w8-runtime', 'packed', '--allow-fp16')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        policy = json.loads(result.stdout)['policy']['w8_precision_policy']
+        self.assertTrue(policy['allow_fp16'])
+        self.assertEqual(policy['synthetic_dtypes'], ['torch.float16', 'torch.bfloat16'])
 
     def test_unsupported_or_implicit_fastv_configuration_fails(self):
         for extra in ([], ['--fastv-score-layer', '1'],

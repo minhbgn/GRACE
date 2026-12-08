@@ -1,0 +1,248 @@
+{
+  "kind": "curated_user_supplied_w8_v2_failure",
+  "status": "failed",
+  "contract": "w8_fp32_oracle_v2",
+  "date": "2026-12-08",
+  "source": "User supplied logs/diagnostic_summary.json and logs/progress.log; no agent server access",
+  "failure_time_utc": "2026-12-08T09:24:24.584902+00:00",
+  "failure_time_sgt": "2026-12-08T17:24:24.584902+08:00",
+  "pid": 893274,
+  "source_commit": "7bbf1c05ef42fb025acfc7f0d0d0069f40421668",
+  "source_identity": {
+    "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+    "evaluation/protocols/qat_w8_runtime.py": "98544db841978d753109dbeff7a314f8e50fea038ed8e68defc8a1d6c70cbe5a",
+    "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+    "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+    "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+    "evaluation/protocols/w8_gate_contract.py": "2f0124847bba63564bd32ee253e036d1c93f7ef379654f27a783c24115a18195",
+    "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+    "evaluation/tests/check_fastv_w8.py": "0181fa4e7066ca77caa3dc949762b85f47293cfa2238bb9b86b052dbb7f54f3d"
+  },
+  "source_hashes_verified_against_commit": true,
+  "environment": {
+    "python": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+    "torch": "2.5.1+cu121",
+    "transformers": "5.9.0",
+    "triton": "3.1.0",
+    "cuda": "12.1",
+    "cudnn": 90100,
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "capability": [
+      8,
+      0
+    ]
+  },
+  "precision_settings": {
+    "allow_tf32": false,
+    "allow_bf16_reduced_precision_reduction": true,
+    "allow_fp16_reduced_precision_reduction": true,
+    "float32_matmul_precision": "highest",
+    "deterministic_algorithms": false
+  },
+  "model_identity": {
+    "EXPORT_COMPLETE": "79cbe861df37205166c4caef495e503c49315002f1db3492b536f3efa667c87f",
+    "chat_template.jinja": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+    "config.json": "06f9bff87b3230678fdf07c316bd755654f7385716262fac456b3aa9f5b19408",
+    "generation_config.json": "f8b689677eaf828e409db5b063a055c92c17c58b12a4338f872858fb31c491c2",
+    "launch_recipe.json": "f00a81a5db5f197515e3addb99e461f50b6a46b2c36b4753997a07141ac2355c",
+    "model.safetensors": "c92254b89cc5100be253dd9d40a5aa7e307dc8d19f143576e1866e72ed5fe366",
+    "processor_config.json": "6940b26e0bd531d790c0c95d0028f92004bd5c0b727b1a3711a55c4bd8bef631",
+    "qat_quantized_weights.bin": "8299e8becf7999ac30c827265c58d63b1af357620a374c64023f63487d757819",
+    "run_summary.json": "e24832979b4b15a9c0583dbf6efd86979112597e3c3962f93e7fb9dc370a8e0e",
+    "tokenizer.json": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+    "tokenizer_config.json": "dc1e3bc77a3383536994ea3bd823ebe6337922f9e864a3b86150f8bfe5d22f39"
+  },
+  "image_sha256": "2833fc744dc919338dc5fab2ec326b8e0b09fef858060feb7707b26ce31a6305",
+  "attention": "sdpa",
+  "score_layer": 1,
+  "evidence_files": {
+    "diagnostic_summary.json": {
+      "bytes": 36736,
+      "sha256": "d8a923df5f675889336e9c6d22f0651f1bcac8571f0d6adbc9585a05a2965940"
+    },
+    "progress.log": {
+      "bytes": 11490,
+      "sha256": "856f535ddb22fb09212e17cbf25a1c8f738e3e6a0a6f9c6cce7be6385478aaf0"
+    }
+  },
+  "arithmetic": {
+    "status": "failed",
+    "failures": [
+      "Synthetic kernel checks missing or failed"
+    ],
+    "checked_modules": 196,
+    "expected_modules": 196,
+    "checked_calls": 1764
+  },
+  "failed_fp32_linears": [],
+  "nonexact_cuda_weights": [],
+  "adapter": {
+    "status": "passed",
+    "failures": [],
+    "packed_native_vs_static": {
+      "actual_shape": [
+        1,
+        1,
+        151936
+      ],
+      "expected_shape": [
+        1,
+        1,
+        151936
+      ],
+      "actual_dtype": "torch.bfloat16",
+      "expected_dtype": "torch.bfloat16",
+      "rtol": 0.01,
+      "atol": 0.01,
+      "passed": true,
+      "finite": true,
+      "max_abs": 0.0,
+      "rms": 0.0,
+      "reference_rms": 3.807805061340332,
+      "normalized_rms": 0.0,
+      "mismatched_elements": 0,
+      "elements": 151936,
+      "mismatch_fraction": 0.0
+    },
+    "packed_native_vs_static_greedy": true,
+    "dense_vs_packed_greedy": true,
+    "reference_tokens": [
+      785,
+      2168,
+      18404,
+      264,
+      1555,
+      4771,
+      504,
+      279
+    ],
+    "packed_tokens": [
+      785,
+      2168,
+      18404,
+      264,
+      1555,
+      4771,
+      504,
+      279
+    ],
+    "cached_replay_checks": [
+      {
+        "actual_shape": [
+          1,
+          1,
+          151936
+        ],
+        "expected_shape": [
+          1,
+          1,
+          151936
+        ],
+        "actual_dtype": "torch.bfloat16",
+        "expected_dtype": "torch.bfloat16",
+        "rtol": 0.03,
+        "atol": 0.03,
+        "passed": true,
+        "finite": true,
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "reference_rms": 4.209639549255371,
+        "normalized_rms": 0.0,
+        "mismatched_elements": 0,
+        "elements": 151936,
+        "mismatch_fraction": 0.0
+      },
+      {
+        "actual_shape": [
+          1,
+          1,
+          151936
+        ],
+        "expected_shape": [
+          1,
+          1,
+          151936
+        ],
+        "actual_dtype": "torch.bfloat16",
+        "expected_dtype": "torch.bfloat16",
+        "rtol": 0.03,
+        "atol": 0.03,
+        "passed": true,
+        "finite": true,
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "reference_rms": 4.443984508514404,
+        "normalized_rms": 0.0,
+        "mismatched_elements": 0,
+        "elements": 151936,
+        "mismatch_fraction": 0.0
+      },
+      {
+        "actual_shape": [
+          1,
+          1,
+          151936
+        ],
+        "expected_shape": [
+          1,
+          1,
+          151936
+        ],
+        "actual_dtype": "torch.bfloat16",
+        "expected_dtype": "torch.bfloat16",
+        "rtol": 0.03,
+        "atol": 0.03,
+        "passed": true,
+        "finite": true,
+        "max_abs": 0.0,
+        "rms": 0.0,
+        "reference_rms": 3.841493606567383,
+        "normalized_rms": 0.0,
+        "mismatched_elements": 0,
+        "elements": 151936,
+        "mismatch_fraction": 0.0
+      }
+    ],
+    "repeat_request_exact": true,
+    "features_after_device_roundtrip_exact": true,
+    "pruned_prefill_finite": true,
+    "visual_tokens_by_layer": [
+      90,
+      90,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+    ]
+  },
+  "missing_evidence": [
+    "Synthetic kernel_checks entries are absent from compact summary; total, failing dtype, pattern, dimensions and error magnitude are unavailable locally. Existing server report.json contains them; no new GPU inference is needed."
+  ],
+  "interpretation": "All 196 real modules / 1764 invocations passed FP32-reference and exact weight checks. Adapter, exact eight tokens, all three pruned cache replay steps and repeat state passed. Only synthetic kernel acceptance blocks v2. No evidence yet distinguishes a kernel defect from a stress-test/reference issue; keep failed status.",
+  "quality_status": "not_evaluated",
+  "deployment_validated": false,
+  "acceptance_or_kernel_changed": false,
+  "recommendation": "Classify failed synthetic entries before packed evaluation/claims. Independent local preparation can continue. No retraining indicated."
+}

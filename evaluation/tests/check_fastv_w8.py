@@ -21,12 +21,12 @@ def write(path, payload):
     path.write_text(json.dumps(payload, indent=2, default=str) + '\n')
 
 
-def compile_only():
+def compile_only(allow_fp16=False):
     import triton
     from triton.compiler import ASTSource
     from triton.backends.compiler import GPUTarget
     from evaluation.protocols.int8_gemm import _w8_gemm
-    for dtype in ('fp16', 'bf16'):
+    for dtype in (('fp16', 'bf16') if allow_fp16 else ('bf16',)):
         source = ASTSource(_w8_gemm, signature={'X': '*' + dtype, 'Q': '*i8',
             'S': '*fp32', 'Y': '*' + dtype, 'M': 'i32'}, constants={
             'N': 160, 'K': 256, 'G': 128, 'BM': 32, 'BN': 64, 'BK': 32})
@@ -53,7 +53,7 @@ def compare(actual, expected, *, rtol, atol, records=None, name=None):
     return record
 
 
-def kernel_check(shapes=((128, 64), (256, 160), (384, 65)), *, stress=False, records=None, progress=None):
+def kernel_check(shapes=((128, 64), (256, 160), (384, 65)), *, stress=False, records=None, progress=None, allow_fp16=False):
     import torch
     from evaluation.protocols.qat_w8_runtime import recover_codes, QATW8Linear
     from evaluation.protocols.w8_parity_diagnostics import comparison_stats, fp32_linear_reference
@@ -61,7 +61,7 @@ def kernel_check(shapes=((128, 64), (256, 160), (384, 65)), *, stress=False, rec
     cases = [(1, 'random'), (33, 'random'), (577, 'random')]
     if stress:
         cases += [(33, 'zero'), (33, 'cancellation')]
-    for dtype in (torch.float16, torch.bfloat16):
+    for dtype in ((torch.float16, torch.bfloat16) if allow_fp16 else (torch.bfloat16,)):
         for k, n in shapes:
             log_scale = torch.linspace(-7., -3., n * k // 128)
             codes = torch.randint(-128, 128, (n, k))
@@ -76,7 +76,7 @@ def kernel_check(shapes=((128, 64), (256, 160), (384, 65)), *, stress=False, rec
                 weight = (candidate * scale).to(dtype)
                 recovered, scales = recover_codes(weight, log_scale)
                 torch.testing.assert_close(recovered, candidate.to(torch.int8), rtol=0, atol=0)
-                linear = QATW8Linear(recovered, scales, None, audit).cuda()
+                linear = QATW8Linear(recovered, scales, None, audit, allow_fp16=allow_fp16).cuda()
                 x = torch.randn(m, k, device='cuda:0', dtype=dtype)
                 if pattern == 'zero':
                     x.zero_()
@@ -163,11 +163,12 @@ def run(args, report, output, progress):
         w8_source_identity, w8_model_identity)
     from evaluation.protocols.w8_parity_diagnostics import (audit_packed_linears,
         full_precision_reduction, logits_stats, native_logits_from_features, precision_settings)
-    from evaluation.protocols.w8_gate_contract import arithmetic_status, finalize_gate
+    from evaluation.protocols.w8_gate_contract import arithmetic_status, finalize_gate, precision_policy
     torch.manual_seed(42)
     torch.set_grad_enabled(False)
     progress.event('inventory_and_hashes')
-    report.update(environment=environment(), precision_settings=precision_settings(), seed=42, attention=args.attn,
+    report.update(precision_policy=precision_policy(args.allow_fp16),
+        environment=environment(), precision_settings=precision_settings(), seed=42, attention=args.attn,
         score_layer=args.score_layer, runtime='packed', image_sha256=file_sha256(args.image),
         model_identity=w8_model_identity(args.model), source_identity=w8_source_identity(),
         prompt=args.prompt, max_new_tokens=8,
@@ -179,14 +180,14 @@ def run(args, report, output, progress):
         arithmetic_reference='FP32 F.linear on stored 16-bit weights; TF32 and autocast disabled; output rounded to input dtype')
     report['kernel_checks'] = []
     report['checks']['arithmetic'] = dict(status='running')
-    kernel_check(records=report['kernel_checks'], progress=progress)
+    kernel_check(records=report['kernel_checks'], progress=progress, allow_fp16=args.allow_fp16)
     write(output / 'report.json', report)
     progress.event('loading_reference_model')
-    model, _ = load_w8(args.model, args.attn, progress=progress)
+    model, _ = load_w8(args.model, args.attn, progress=progress, allow_fp16=args.allow_fp16)
     shapes = sorted({(module.in_features, module.out_features) for name, module in model.named_modules()
         if isinstance(module, torch.nn.Linear) and name.startswith('model.language_model.layers.')})
     report['real_kernel_shapes'] = shapes
-    kernel_check(shapes, stress=True, records=report['kernel_checks'], progress=progress)
+    kernel_check(shapes, stress=True, records=report['kernel_checks'], progress=progress, allow_fp16=args.allow_fp16)
     progress.event('preparing_diagnostic_image')
     processor = AutoProcessor.from_pretrained(args.model, local_files_only=True)
     processor.image_processor.size = dict(shortest_edge=4096, longest_edge=589824)
@@ -216,7 +217,8 @@ def run(args, report, output, progress):
     torch.cuda.empty_cache()
     progress.event('loading_sidecar')
     sidecar = torch.load(args.model / 'qat_quantized_weights.bin', map_location='cpu', weights_only=True)
-    audit = convert_w8(model, sidecar, sidecar_sha256=file_sha256(args.model / 'qat_quantized_weights.bin'), progress=progress)
+    audit = convert_w8(model, sidecar, sidecar_sha256=file_sha256(args.model / 'qat_quantized_weights.bin'),
+        progress=progress, allow_fp16=args.allow_fp16)
     report['runtime_audit'] = audit
     write(output / 'report.json', report)
     model.cuda()
@@ -229,7 +231,7 @@ def run(args, report, output, progress):
         packed_native_tokens, _ = decoder_greedy(model, features, 8, set(), fixed=True)
     report['real_linear_checks'] = linear_records
     report['checks']['arithmetic'] = arithmetic_status(linear_records,
-        [item['name'] for item in audit['modules']], report['kernel_checks'])
+        [item['name'] for item in audit['modules']], report['kernel_checks'], allow_fp16=args.allow_fp16)
     del sidecar
     report['packed_vs_reference_logits'] = logits_stats(packed_native_logits, original_logits)
     report['packed_native_vs_reference_full_accumulation'] = logits_stats(packed_native_logits, reference_full_accumulation)
@@ -263,12 +265,14 @@ def run(args, report, output, progress):
         limitation='One diagnostic image; arithmetic and adapter checks only, not benchmark quality, throughput or worst-case memory. Dense oracles are excluded from deployment measurements.')
     if not finalize_gate(report):
         write(output / 'report.json', report)
-        raise AssertionError('W8 FP32-oracle v2 failed: inspect checks.arithmetic and checks.adapter')
+        raise AssertionError('W8 dtype-scoped FP32-oracle v3 failed: inspect checks.arithmetic and checks.adapter')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compile-only', action='store_true')
+    parser.add_argument('--allow-fp16', action='store_true', default=False,
+        help='Opt in to FP16 execution and require FP16 synthetic checks; model loading remains BF16')
     parser.add_argument('--model', type=Path)
     parser.add_argument('--image', type=Path)
     parser.add_argument('--output', type=Path)
@@ -278,7 +282,7 @@ def main():
     parser.add_argument('--prompt', default='Describe the image briefly.')
     args = parser.parse_args()
     if args.compile_only:
-        compile_only()
+        compile_only(args.allow_fp16)
         return
     if args.gpu is None or not args.gpu.isdecimal() or any(x is None for x in (args.model, args.image, args.output)):
         parser.error('CUDA gate requires --gpu N --model PATH --image FILE --output NEW_DIRECTORY')
