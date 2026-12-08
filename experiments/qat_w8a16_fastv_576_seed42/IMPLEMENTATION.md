@@ -4,6 +4,12 @@
 the first user-run server diagnostic failed during packing (see the dtype-fix
 follow-up below). A passed pretrained-model/conversion gate remains pending.
 
+**Current gate, user-approved 8 December:** The numerical contract is now
+`w8_fp32_oracle_v2`; see the [implementation and fresh manual packet](#approved-fp32-oracle-v2-implementation).
+All 66 local CPU tests pass. No retraining, re-export or new dependencies are
+required. The previous all-logit acceptance contract and failed attempts below
+remain historical evidence; their statuses are not changed.
+
 **Progress logging follow-up, 8 December:** New launches print readable stages
 and question progress with periodic heartbeats; see
 [logging and health checks](#logging-and-health-checks-without-agent-server-access).
@@ -243,27 +249,31 @@ timeout 20m python -u evaluation/tests/check_fastv_w8.py \
   --gpu 0 --model "${QAT_W8_MODEL_DIR:-models/Qwen3-VL-2B-LoRA-QAT-W8A16}" \
   --image qwen-vl-finetune/demo/images/10149.png \
   --attn sdpa --score-layer 1 \
-  --output experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_attempt_001
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_fp32_oracle_v2_001
 ```
 
-The gate checks 18 synthetic CUDA kernel cases (two activation dtypes, three
-matrix shapes, three token counts including one-token decode and ragged tiles),
-native/reference no-pruning logits, bitwise weight conversion, first/last decoder
-linear outputs, packed/reference
-logits, exact eight-token greedy agreement, three cached-versus-uncached replay
-steps and repeat-request determinism. It saves a failed report on exceptions
+The v2 gate retains the original 18 synthetic CUDA kernel cases and adds each
+unique real decoder matrix shape in both activation dtypes, at M=1/33/577 plus
+zero/cancellation inputs. It checks every converted linear on actual prefill
+and decode inputs against independent FP32 arithmetic, native/static no-pruning
+logits, bitwise weight conversion, exact eight-token greedy agreement, three
+cached-versus-uncached replay steps and repeat-request determinism. Dense/packed
+whole-model logit differences remain recorded separately. It saves failed reports on exceptions
 and does not alter the export. A timeout/OOM kill can leave `status=running`;
 that is incomplete, never passed. Preserve the terminal log too.
 
 Predeclared tolerances: kernel FP16 `rtol=atol=.002`, BF16 `.02`; native versus
-static no-pruning logits `.01`; packed/reference and cached/replay logits `.03`.
+static no-pruning logits `.01`; real-linear FP32-reference and cached/replay
+logits `.03`. The original dense/packed whole-model `.03` comparison is recorded
+with `blocking=false`, under the explicitly approved v2 contract.
 Record maximum absolute/RMS errors. Generation comparison is exact; weight
 reconstruction is bitwise in stored dtype. These are provisional correctness
 tolerances, not acceptance of quality changes. Do not loosen them after seeing
 results without a diagnosed, recorded decision.
 
 The passed gate binds source hashes, all export/sidecar/processor hashes,
-Torch/Transformers/Triton/CUDA versions, attention backend and scoring layer.
+Torch/Transformers/Triton/CUDA versions, precision settings, attention backend,
+scoring layer and the v2 contract. Arithmetic and adapter statuses must both pass.
 Changes require a fresh report. Hashing large weights is CPU I/O on the server.
 A pass is one-image correctness evidence, not benchmark validation or evidence
 of useful acceleration. Longest-image memory and real benchmark behavior still
@@ -283,7 +293,7 @@ python evaluation/runners/run_token_reduction_matrix.py plan \
   --experiment experiments/qat_w8a16_fastv_576_seed42/experiment.json \
   --models qat_w8 --suites mmstar --methods fastv --retentions 1,.5 \
   --fastv-score-layer 1 --w8-runtime packed --attn sdpa --smoke 3 \
-  --w8-gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_attempt_001/report.json \
+  --w8-gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_fp32_oracle_v2_001/report.json \
   --output experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_attempt_001
 ```
 
@@ -530,3 +540,196 @@ only with the full-accumulation control identifies a precision-contract
 dependency; adopting that as a new reference would require an explicit recorded
 baseline decision and matched measurements. None of these branches permits
 silently relaxing the original threshold.
+
+## Diagnostic review — 8 December, 16:18 SGT
+
+The user supplied `logs/diagnostic_summary.json` and `logs/progress.log` from
+GRACE `e59a12737e65bc82fe3206d3232b4d614571710b`, PID 852927. All seven source
+hashes match the local files. The attempt failed at 08:18:43 UTC / 16:18:43 SGT
+on A100, Torch 2.5.1+cu121, Transformers 5.9.0, Triton 3.1.0. The
+[curated diagnosis](server_sdpa_diagnosis_20261208_081843.json) preserves selected
+metrics, source identities and SHA-256 hashes of both user-supplied artifacts.
+Raw files remain untouched and ignored. Model/data hashes and dirty state are
+absent from this compact summary; identities from the previous attempt are not
+silently attributed to this one.
+
+| Comparison | Max absolute error | RMS | Original threshold |
+| --- | ---: | ---: | --- |
+| Packed vs dense default logits | .34375 | .067270 | Fail: 25,660 / 151,936 |
+| Dense default vs dense full-accumulation logits | .3984375 | .076689 | Fail: 31,535 / 151,936 |
+| Packed vs dense full-accumulation logits | .328125 | .071093 | Fail: 27,427 / 151,936 |
+| Packed static vs packed native, identical features | 0 | 0 | Bitwise exact |
+| Packed re-encoded vs original prepared features, logits | 0 | 0 | Bitwise exact |
+
+All **196 CUDA weight reconstructions are bitwise exact**. Embeddings, positions,
+visual masks and all three DeepStack tensors also match exactly after device
+roundtrip/re-encoding. The eight forced greedy tokens match exactly:
+`[785, 2168, 18404, 264, 1555, 4771, 504, 279]`. The initial top-five token IDs
+match and both top-one margins are 4.625. This is evidence for one diagnostic
+image/prompt, not benchmark accuracy equivalence.
+
+Nine same-input linears fail against default dense arithmetic: `mlp.down_proj`
+in layers 19–27. All five real-activation probes retained in the compact summary
+pass against dense arithmetic with reduced-precision reductions disabled. For
+layer 27, packed/default RMS is **.0362007**, packed/full-accumulation RMS is
+**.0017613**, and default/full-accumulation RMS is **.0362166**. Layer 2 has
+packed/default max absolute error 64 and RMS .138046, versus
+packed/full-accumulation max .00390625 and RMS .00006068. Its large absolute
+difference passes the relative tolerance because the corresponding outputs are
+large. Only five full-accumulation records are available locally: do not infer
+that all 196 pass from this summary.
+
+**Interpretation:** the evidence identifies default dense BF16 GEMM reduction
+as a large local numerical contributor. The packed kernel accumulates in FP32;
+the dense reference permits BF16 reduced-precision reductions. This is documented
+in the [pinned PyTorch 2.5.1 accuracy notes](https://github.com/pytorch/pytorch/blob/v2.5.1/docs/source/notes/numerical_accuracy.rst).
+The same-backend adapter and reconstruction checks give no indication that FastV
+or recovered codes caused this failure. However, residual full-model differences
+persist against full accumulation. Different accumulation order and BF16 rounding
+through the decoder are a plausible remaining explanation, not proof that every
+kernel case is correct. This is not evidence that SDPA itself failed.
+
+**Do not repeat the unchanged GPU gate.** The failed status is correct under its
+current definition; the definition confounds implementation correctness with
+cross-backend numerical drift. Neither a larger arbitrary all-logit tolerance,
+eight matching tokens, nor disabling reduced-precision reductions alone is a
+demonstrated fix. Pruned cached replay and request-state checks are after the
+failing assertion and remain unexecuted in this attempt.
+
+### Proposed correction — reviewable protocol, not active code
+
+**Historical proposal:** the user subsequently approved implementation in chat;
+the [v2 implementation below](#approved-fp32-oracle-v2-implementation) supersedes
+this proposal's pending status. At the time of this review, no kernel,
+precision default, tolerance, runtime guard or passed marker changes in this
+review. The proposed implementation is:
+
+1. Keep exact export/sidecar coverage, signed-code recovery and CPU/CUDA weight
+   reconstruction mandatory. Compare all 196 packed linears on identical actual
+   activations with an independent FP32 `F.linear` reference using the stored
+   16-bit weights promoted to FP32, TF32 disabled, and output rounded back to the
+   activation dtype. Retain the existing real-linear `.03/.03` tolerance; persist
+   every failure. Extend synthetic coverage to actual decoder dimensions and
+   include decode, prefill, cancellation and tail cases. This tests arithmetic
+   against a specified computation rather than the default dense reduction mode.
+2. Keep strict same-backend native/static no-pruning logits (`.01/.01`), exact
+   eight-token greedy agreement, the three-step cached/uncached fixed-subset
+   replay, finite-output checks and repeated-request state checks. Run structural
+   diagnostics even when the legacy dense/packed comparison fails, while keeping
+   the old report failed. Do not make a legacy failed report valid for the matrix.
+3. Record dense-default, dense-full-accumulation and packed whole-model drift
+   separately. Preserve their original `.03/.03` results as metrics; they would
+   cease to be the arithmetic gate under the proposed contract. Add an explicit
+   contract/version and separate arithmetic, adapter and quality statuses so an
+   arithmetic pass cannot claim benchmark parity or deployment validation.
+4. Before accepting quality or speed claims, review paired dense-export and
+   packed no-pruning quality evidence on the agreed populations. Reducer effects
+   use fresh matched packed W8 controls; historical W4 results remain ineligible.
+   GPU packets and any extension beyond the existing bounded smoke require
+   separate user-operated execution and the normal compute approval.
+
+If exact dense-export behavior remains a hard scientific requirement, retain
+the current failed gate and use the dense export for method diagnostics only;
+do not describe those as packed deployment results. Emulating unspecified cuBLAS
+reduction rounding inside Triton would not be a portable correctness contract.
+
+The existing full server `report.json` already contains the missing 191
+full-accumulation comparisons. They can be extracted without inference or GPU
+allocation, replacing the placeholder with the actual existing attempt path:
+
+```bash
+python - /exact/existing/attempt/report.json <<'PY'
+import json, sys
+from pathlib import Path
+r = json.loads(Path(sys.argv[1]).read_text())
+linears = r['parity_diagnostics']['linears']
+print(json.dumps({
+    'source_commit': r.get('source_commit'),
+    'model_identity': r.get('model_identity'),
+    'image_sha256': r.get('image_sha256'),
+    'checked_linears': len(linears),
+    'failed_full_accumulation': {
+        name: value['packed_vs_full_accumulation']
+        for name, value in linears.items()
+        if not value['packed_vs_full_accumulation']['passed']
+    },
+}, indent=2))
+PY
+```
+
+**Local validation of this review:** JSON parses with finite metrics; all seven
+reported source hashes match; all 196 CUDA weight checks are represented and
+none fail; the five retained full-accumulation probes pass; exact-path and greedy
+claims were checked against the supplied summary. Only documentation and a
+curated evidence record changed. No CPU inference suite or GPU work was rerun,
+and the earlier 59-test CPU result remains the latest implementation validation.
+
+## Approved FP32-oracle v2 implementation
+
+The user approved the proposed numerical contract revision. This requires
+**no retraining or re-export**: the checkpoint, quantized numerical values,
+recovered codes, learned scales, activation precision and Triton kernel are
+unchanged. No package changes are required. Fresh validation and matched W8
+measurements are needed because validation evidence cannot be transferred from
+the old contract or from historical W4 evaluations.
+
+The active `check_fastv_w8.py` report declares `contract=w8_fp32_oracle_v2`:
+
+- `checks.arithmetic` requires complete converted-module coverage (196 for this
+  checkpoint), bitwise CUDA weight reconstruction, all synthetic kernel cases,
+  and independent FP32 references on **every invocation** during a native
+  packed prefill and eight-token cached generation. Both prefill and decode
+  must be present for every module. Dense reference weights are loaded one
+  module at a time and never replace packed outputs. FP32 references disable
+  TF32 and autocast locally, cast stored weights to FP32, compute `F.linear`,
+  and round the output to the activation dtype. All precision settings and
+  hooks are restored, including on exceptions. Every call's result is retained.
+- `checks.adapter` requires reference and packed native/static no-pruning
+  logits at `.01/.01`, exact eight greedy tokens for both paths and the dense
+  reference, three pruned cached/uncached fixed-subset comparisons at `.03/.03`,
+  finite logits and repeat-request determinism. It also verifies exact feature
+  roundtrip and parity through re-encoded deployment features. A failed legacy
+  dense/packed logit comparison no longer prevents these checks from executing.
+- Whole-model dense-default/full-accumulation/packed comparisons retain their
+  original `.03/.03` statistics. They are **nonblocking drift measurements**,
+  explicitly distinct from the unchanged local arithmetic tolerances.
+- `status=passed` means both arithmetic and adapter checks passed under v2.
+  `quality_status=not_evaluated` and `deployment_validated=false` remain explicit.
+  The matrix requires this contract, both passing check statuses, matching
+  source/model/software/backend/layer/precision identities, and records the
+  quality limitation in its policy and comparison output. Older reports,
+  including all earlier failed attempts, are ineligible and remain untouched.
+
+Dense-oracle work and its peak memory are diagnostic costs, excluded from
+deployment timing claims. The uninstrumented adapter timings are also only one
+diagnostic image, not a benchmark. Paired dense-export versus packed no-pruning
+quality evidence remains necessary before accepting equivalence or deployment
+claims. The existing bounded three-question matrix is a functional smoke only;
+full quality/accuracy/runtime packets retain the current compute boundaries.
+
+**CPU validation:** all **66 tests pass in 19.866 s**, including seven new
+contract/precision/gate-integration regressions. The complete CPU fixture uses
+a tiny randomly initialized Qwen3-VL, quantizes its decoder weights and mocks
+CUDA placement/packed execution explicitly. It verifies that injected legacy
+logit drift permits all structural checks, while an arithmetic failure still
+runs cache/repeat checks and leaves final status failed. This is not execution
+of the real CUDA kernel. See the [source-hashed validation record](local_fp32_oracle_v2_cpu_validation_20261208.json).
+The previous 59-test and failed server records are preserved.
+
+After the normal reviewed synchronization, use the existing one-owned-idle-A100,
+20-minute, one-attempt bound for the revised gate. From the GRACE root:
+
+```bash
+timeout 20m python -u evaluation/tests/check_fastv_w8.py \
+  --gpu 0 --model "${QAT_W8_MODEL_DIR:-models/Qwen3-VL-2B-LoRA-QAT-W8A16}" \
+  --image qwen-vl-finetune/demo/images/10149.png --attn sdpa --score-layer 1 \
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_fp32_oracle_v2_001
+```
+
+Choose another new name if it exists. Return `diagnostic_summary.json` and the
+final progress lines whether the attempt passes or fails. This compact summary
+includes **all failed FP32 module names**, both check statuses, separate drift
+metrics and the five worst invocation details; all invocation records remain in
+the server's `report.json`. A timeout/OOM is incomplete/failed, never accepted.
+Only a passed matching v2 report can unlock the already bounded matrix smoke.
+No GPU command, commit or push was executed by the local agent.

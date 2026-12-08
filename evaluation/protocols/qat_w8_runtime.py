@@ -27,6 +27,7 @@ def w8_source_identity():
     files = ('evaluation/protocols/fastv_runtime.py', 'evaluation/protocols/qat_w8_runtime.py',
              'evaluation/protocols/int8_gemm.py', 'evaluation/protocols/token_reduction_runtime.py',
              'evaluation/protocols/w8_parity_diagnostics.py',
+             'evaluation/protocols/w8_gate_contract.py',
              'evaluation/protocols/evaluation_progress.py',
              'evaluation/tests/check_fastv_w8.py')
     return {name: file_sha256(root / name) for name in files}
@@ -50,6 +51,14 @@ def validate_w8_gate(report, model_path, attention, runtime, score_layer=None):
         raise ValueError('Gate must cover reference and packed conversion')
     if report.get('attention') != attention or (score_layer is not None and report.get('score_layer') != score_layer):
         raise ValueError('W8 gate attention/layer differs; run a fresh diagnostic gate')
+    from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT
+    if report.get('contract') != W8_GATE_CONTRACT:
+        raise ValueError('W8 gate contract missing/obsolete; run the FP32-oracle v2 gate')
+    if any(report.get('checks', {}).get(name, {}).get('status') != 'passed'
+           for name in ('arithmetic', 'adapter')):
+        raise ValueError('W8 arithmetic and adapter checks must both pass')
+    if report.get('quality_status') != 'not_evaluated' or report.get('deployment_validated') is not False:
+        raise ValueError('A bounded arithmetic gate cannot certify quality or deployment')
     if report.get('source_identity') != w8_source_identity():
         raise ValueError('W8 gate-critical source changed')
     if report.get('model_identity') != w8_model_identity(model_path):
@@ -59,6 +68,9 @@ def validate_w8_gate(report, model_path, attention, runtime, score_layer=None):
         transformers=transformers.__version__, triton=importlib.metadata.version('triton'),
         cuda=torch.version.cuda).items()):
         raise ValueError('W8 runtime environment differs from passed gate')
+    from evaluation.protocols.w8_parity_diagnostics import precision_settings
+    if report.get('precision_settings') != precision_settings():
+        raise ValueError('W8 matmul precision settings differ from passed gate')
     return report
 
 

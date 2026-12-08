@@ -1,0 +1,70 @@
+{
+  "kind": "local_w8_fp32_oracle_v2_cpu_validation",
+  "status": "passed",
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "recorded_utc": "2026-12-08T08:47:20.152312+00:00",
+  "tests": 66,
+  "elapsed_seconds": 19.866,
+  "contract": "w8_fp32_oracle_v2",
+  "environment": {
+    "python": "3.12.13",
+    "torch": "2.5.1+cpu",
+    "torchvision": "0.20.1+cpu",
+    "transformers": "5.9.0",
+    "triton": "3.1.0"
+  },
+  "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+  "working_directory": "reproduction/GRACE",
+  "source_commits": {
+    "parent": "7669401a1799f26a01b67cb1484418c1a8c7f635",
+    "grace": "e59a12737e65bc82fe3206d3232b4d614571710b",
+    "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+  },
+  "source_state": "Uncommitted v2 validation changes; existing user documentation and ignore changes preserved; Gitlinks unchanged",
+  "code_sha256": {
+    "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+    "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+    "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+    "evaluation/protocols/qat_w8_runtime.py": "98544db841978d753109dbeff7a314f8e50fea038ed8e68defc8a1d6c70cbe5a",
+    "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+    "evaluation/protocols/w8_gate_contract.py": "2f0124847bba63564bd32ee253e036d1c93f7ef379654f27a783c24115a18195",
+    "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+    "evaluation/runners/run_token_reduction_matrix.py": "255cd95f0e74ced43747477e7f2b75e52dc46cc91a0c5eae85b87fbe1117c1ad",
+    "evaluation/tests/check_fastv_w8.py": "0181fa4e7066ca77caa3dc949762b85f47293cfa2238bb9b86b052dbb7f54f3d",
+    "evaluation/tests/test_evaluation_progress.py": "269e228648b1bfdb13dddcea0ea9c889af2211dd10d90e6c8bf941f4b376329c",
+    "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+    "evaluation/tests/test_fastv_matrix.py": "0ab6d6ec0c25cad2d3202d463ac0121f3e296c005d0c4ed16bdce2849de42ed1",
+    "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+    "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b",
+    "evaluation/tests/test_qat_w8_runtime.py": "e7f85754c36da9b21b85c10ad7eeac460f8106a50afb4875d99b68e6bf8087ba",
+    "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+    "evaluation/tests/test_w8_gate_contract.py": "3327ea9c9e08cf8220c7c0269dc72470d956666aa086519b563c1d057f094353",
+    "evaluation/tests/test_w8_parity_diagnostics.py": "89dc8d832380f051fd62586677999e7558f530141d81708128acae650998069a"
+  },
+  "cuda_executed_by_agent": false,
+  "pretrained_checkpoint_available_locally": false,
+  "training_changed": false,
+  "retraining_required": false,
+  "export_changed": false,
+  "kernel_changed": false,
+  "dependencies_changed": false,
+  "tolerance_values_changed": false,
+  "acceptance_contract_changed_with_user_approval": true,
+  "quality_status": "not_evaluated",
+  "deployment_validated": false,
+  "coverage": [
+    "Independent FP32 reference versus FP64 fixture, autocast exclusion, TF32 exclusion and exception-safe restoration",
+    "All real-linear invocations retained, including a failing decode followed by a passing invocation",
+    "Exact weight reconstruction, full module coverage and prefill/decode phases remain mandatory",
+    "CPU-only complete gate path on tiny quantized Qwen3-VL with deliberate legacy logit drift",
+    "Arithmetic failure still runs all three cache replay steps and repeated-request checks; final status remains failed",
+    "Matrix runtime guard rejects obsolete, partial, mismatched or overclaimed reports",
+    "Existing FastV, conversion, progress/health, W4 reduction, matrix completion and model relocation regressions"
+  ],
+  "limitations": [
+    "CPU gate fixtures mock CUDA placement and packed execution; they are not GPU arithmetic or timing evidence.",
+    "Actual model dimensions, all-196 real activations, FP16/BF16 synthetic stress and true CUDA cache checks remain manual server validation.",
+    "No benchmark quality equivalence or performance claim follows from the arithmetic gate."
+  ]
+}

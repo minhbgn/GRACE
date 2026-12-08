@@ -22,6 +22,8 @@ class MatrixPlanTests(unittest.TestCase):
         self.assertEqual(plan['configurations'], [['baseline', 1.], ['fastv', .5]])
         self.assertEqual(plan['policy']['w8_runtime'], 'packed')
         self.assertEqual(plan['policy']['fastv_score_layer'], 1)
+        self.assertEqual(plan['policy']['w8_gate_contract'], 'w8_fp32_oracle_v2')
+        self.assertFalse(plan['policy']['deployment_validated'])
         self.assertTrue(plan['models']['qat_w8'].endswith('Qwen3-VL-2B-LoRA-QAT-W8A16'))
 
     def test_unsupported_or_implicit_fastv_configuration_fails(self):

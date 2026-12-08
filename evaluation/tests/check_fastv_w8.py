@@ -53,31 +53,103 @@ def compare(actual, expected, *, rtol, atol, records=None, name=None):
     return record
 
 
-def kernel_check():
+def kernel_check(shapes=((128, 64), (256, 160), (384, 65)), *, stress=False, records=None, progress=None):
     import torch
     from evaluation.protocols.qat_w8_runtime import recover_codes, QATW8Linear
-    records = []
+    from evaluation.protocols.w8_parity_diagnostics import comparison_stats, fp32_linear_reference
+    records = [] if records is None else records
+    cases = [(1, 'random'), (33, 'random'), (577, 'random')]
+    if stress:
+        cases += [(33, 'zero'), (33, 'cancellation')]
     for dtype in (torch.float16, torch.bfloat16):
-        for k, n in ((128, 64), (256, 160), (384, 65)):
+        for k, n in shapes:
             log_scale = torch.linspace(-7., -3., n * k // 128)
             codes = torch.randint(-128, 128, (n, k))
-            weight = (codes * log_scale.exp().reshape(n, -1).repeat_interleave(128, dim=1)).to(dtype)
-            recovered, scales = recover_codes(weight, log_scale)
-            torch.testing.assert_close(recovered, codes.to(torch.int8), rtol=0, atol=0)
+            scale = log_scale.exp().reshape(n, -1).repeat_interleave(128, dim=1)
             audit = {'fused_calls': 0}
-            linear = QATW8Linear(recovered, scales, None, audit).cuda()
-            for m in (1, 33, 577):
+            for m, pattern in cases:
+                if progress:
+                    progress.event('kernel_checks', dtype=str(dtype), m=m, k=k, n=n, pattern=pattern)
+                candidate = codes.clone() if pattern == 'cancellation' else codes
+                if pattern == 'cancellation':
+                    candidate[:, 1::2] = candidate[:, ::2]
+                weight = (candidate * scale).to(dtype)
+                recovered, scales = recover_codes(weight, log_scale)
+                torch.testing.assert_close(recovered, candidate.to(torch.int8), rtol=0, atol=0)
+                linear = QATW8Linear(recovered, scales, None, audit).cuda()
                 x = torch.randn(m, k, device='cuda:0', dtype=dtype)
-                expected = (x.float() @ weight.cuda().float().T).to(dtype)
+                if pattern == 'zero':
+                    x.zero_()
+                elif pattern == 'cancellation':
+                    x[:, 1::2] = -x[:, ::2]
+                expected = fp32_linear_reference(x, weight)
                 actual = linear(x)
-                # Fixed before execution; BF16 permits one/few output ulps near
-                # a rounding boundary. Record deviations rather than hiding them.
+                # Preserve the original synthetic tolerances. All results are
+                # retained, including failures, for the arithmetic decision.
                 tolerance = .02 if dtype == torch.bfloat16 else .002
-                error = compare(actual, expected, rtol=tolerance, atol=tolerance)
-                records.append(dict(dtype=str(dtype), m=m, k=k, n=n, **error))
-            if audit['fused_calls'] != 3:
+                error = comparison_stats(actual, expected, rtol=tolerance, atol=tolerance)
+                records.append(dict(dtype=str(dtype), m=m, k=k, n=n, pattern=pattern, **error))
+                del linear, expected, actual, x
+            if audit['fused_calls'] != len(cases):
                 raise ValueError('Missing fused W8 kernel calls')
     return records
+
+
+def adapter_checks(model, features, native_logits, native_tokens, reference_tokens, score_layer, progress, result=None):
+    """Same-backend full-retention, fixed-subset cache replay and request state."""
+    import torch
+    from evaluation.protocols.fastv_runtime import FastVConfig, StaticFastV, fastv_greedy
+    from evaluation.protocols.w8_parity_diagnostics import comparison_stats
+    result = {} if result is None else result
+    failures = result.setdefault('failures', [])
+    result['status'] = 'running'
+    full = FastVConfig(1., score_layer)
+    static = StaticFastV(model, features, full).forward()
+    result['packed_native_vs_static'] = comparison_stats(static, native_logits, rtol=.01, atol=.01)
+    if not result['packed_native_vs_static']['passed']:
+        failures.append('Packed native/static no-pruning logits differ')
+    tokens, timing = fastv_greedy(model, features, 8, set(), full, fixed=True)
+    result['packed_native_vs_static_greedy'] = bool(torch.equal(tokens, native_tokens))
+    result['dense_vs_packed_greedy'] = bool(torch.equal(tokens, reference_tokens))
+    result['packed_tokens'] = tokens[0].tolist()
+    result['reference_tokens'] = reference_tokens[0].tolist()
+    result['packed_no_pruning'] = timing
+    if not result['packed_native_vs_static_greedy'] or not result['dense_vs_packed_greedy']:
+        failures.append('Exact eight-token greedy comparison failed')
+    config = FastVConfig(.5, score_layer)
+    state = StaticFastV(model, features, config)
+    logits = state.forward()
+    result['pruned_prefill_finite'] = bool(torch.isfinite(logits).all())
+    if not result['pruned_prefill_finite']:
+        failures.append('Nonfinite pruned prefill logits')
+    keep = state.indices.clone()
+    embeds, positions, mask, deep = features
+    result['cached_replay_checks'] = []
+    for step in range(3):
+        progress.event('cached_replay_check', repeat=step + 1)
+        embedding = model.model.get_input_embeddings()(logits.argmax(-1))
+        embeds = torch.cat((embeds, embedding), dim=1)
+        positions = torch.cat((positions, torch.full((3, 1, 1), state.next_position + step,
+            device=positions.device, dtype=positions.dtype)), dim=-1)
+        mask = torch.cat((mask, torch.zeros((1, 1), dtype=torch.bool, device=mask.device)), dim=1)
+        keep = torch.cat((keep, torch.tensor([embeds.shape[1] - 1], device=keep.device)))
+        replay = StaticFastV(model, (embeds, positions, mask, deep), config)
+        expected = replay.forward(use_cache=False, fixed_indices=keep)
+        logits = state.forward(embedding)
+        record = comparison_stats(logits, expected, rtol=.03, atol=.03)
+        result['cached_replay_checks'].append(record)
+        if not record['passed']:
+            failures.append(f'Cached/uncached replay step {step + 1} failed')
+    del state, replay
+    progress.event('repeat_request_checks')
+    reduced_tokens, reduced_timing = fastv_greedy(model, features, 8, set(), config, fixed=True)
+    repeated, _ = fastv_greedy(model, features, 8, set(), config, fixed=True)
+    result['repeat_request_exact'] = bool(torch.equal(reduced_tokens, repeated))
+    if not result['repeat_request_exact']:
+        failures.append('Repeated request changed deterministic outputs')
+    result.update(reduced_tokens=reduced_tokens[0].tolist(), static_fastv=reduced_timing,
+        status='failed' if failures else 'passed', failures=failures)
+    return result
 
 
 def run(args, report, output, progress):
@@ -85,13 +157,13 @@ def run(args, report, output, progress):
     import torch
     from PIL import Image
     from transformers import AutoProcessor
-    from evaluation.protocols.fastv_runtime import (FastVConfig, StaticFastV, fastv_greedy, validate_fastv_inputs)
+    from evaluation.protocols.fastv_runtime import FastVConfig, StaticFastV, fastv_greedy, validate_fastv_inputs
     from evaluation.protocols.token_reduction_runtime import prepare_features, decoder_greedy
     from evaluation.protocols.qat_w8_runtime import (load_w8, convert_w8, file_sha256,
         w8_source_identity, w8_model_identity)
-    from evaluation.protocols.w8_parity_diagnostics import (capture_decoder_samples,
-        compact_failure_summary, diagnose_failure, full_precision_reduction, logits_stats,
-        native_logits_from_features, precision_settings)
+    from evaluation.protocols.w8_parity_diagnostics import (audit_packed_linears,
+        full_precision_reduction, logits_stats, native_logits_from_features, precision_settings)
+    from evaluation.protocols.w8_gate_contract import arithmetic_status, finalize_gate
     torch.manual_seed(42)
     torch.set_grad_enabled(False)
     progress.event('inventory_and_hashes')
@@ -99,21 +171,22 @@ def run(args, report, output, progress):
         score_layer=args.score_layer, runtime='packed', image_sha256=file_sha256(args.image),
         model_identity=w8_model_identity(args.model), source_identity=w8_source_identity(),
         prompt=args.prompt, max_new_tokens=8,
-        tolerances=dict(no_pruning=dict(rtol=.01, atol=.01), conversion=dict(rtol=.03, atol=.03),
+        tolerances=dict(no_pruning=dict(rtol=.01, atol=.01), real_linear=dict(rtol=.03, atol=.03),
+                        cross_backend_logits=dict(rtol=.03, atol=.03, blocking=False),
+                        synthetic_bf16=dict(rtol=.02, atol=.02), synthetic_fp16=dict(rtol=.002, atol=.002),
                         generation='exact eight greedy tokens; no EOS stopping',
-                        weight_reconstruction='bitwise in export dtype'))
-    progress.event('kernel_checks')
-    report['kernel_checks'] = kernel_check()
+                        weight_reconstruction='bitwise in export dtype'),
+        arithmetic_reference='FP32 F.linear on stored 16-bit weights; TF32 and autocast disabled; output rounded to input dtype')
+    report['kernel_checks'] = []
+    report['checks']['arithmetic'] = dict(status='running')
+    kernel_check(records=report['kernel_checks'], progress=progress)
     write(output / 'report.json', report)
     progress.event('loading_reference_model')
     model, _ = load_w8(args.model, args.attn, progress=progress)
-    probe_layers = (0, model.config.text_config.num_hidden_layers - 1)
-    layer_probes = {}
-    for name, module in model.named_modules():
-        if isinstance(module, torch.nn.Linear) and any(
-                name.startswith(f'model.language_model.layers.{index}.') for index in probe_layers):
-            x = torch.randn(3, module.in_features, device='cuda:0', dtype=torch.bfloat16)
-            layer_probes[name] = (x, module(x))
+    shapes = sorted({(module.in_features, module.out_features) for name, module in model.named_modules()
+        if isinstance(module, torch.nn.Linear) and name.startswith('model.language_model.layers.')})
+    report['real_kernel_shapes'] = shapes
+    kernel_check(shapes, stress=True, records=report['kernel_checks'], progress=progress)
     progress.event('preparing_diagnostic_image')
     processor = AutoProcessor.from_pretrained(args.model, local_files_only=True)
     processor.image_processor.size = dict(shortest_edge=4096, longest_edge=589824)
@@ -129,23 +202,16 @@ def run(args, report, output, progress):
     report['image_grid_thw'] = inputs['image_grid_thw'].tolist()
     progress.event('reference_parity_checks')
     original_logits = model(**inputs, use_cache=False).logits[:, -1:].clone()
-    state = StaticFastV(model, features, FastVConfig(1., args.score_layer))
-    compare(state.forward(), original_logits, rtol=.01, atol=.01,
-        records=report, name='reference_no_pruning_logits')
-    del state
-    # Keep identical vision/position inputs and native decoder samples, so a
-    # later failure can separate packing from adapter and image recomputation.
-    reference_features = features
-    with capture_decoder_samples(model) as reference_samples:
-        reference_native_logits = native_logits_from_features(model, reference_features)
-    report['reference_native_same_features'] = logits_stats(reference_native_logits, original_logits)
+    static_logits = StaticFastV(model, features, FastVConfig(1., args.score_layer)).forward()
+    report['reference_no_pruning_logits'] = logits_stats(static_logits, original_logits, rtol=.01, atol=.01)
+    reference_native_logits = native_logits_from_features(model, features)
+    report['reference_native_same_features'] = logits_stats(reference_native_logits, original_logits, rtol=.01, atol=.01)
     with full_precision_reduction():
-        reference_full_accumulation = native_logits_from_features(model, reference_features)
+        reference_full_accumulation = native_logits_from_features(model, features)
     report['reference_default_vs_full_accumulation'] = logits_stats(reference_native_logits, reference_full_accumulation)
     reference_tokens, _ = decoder_greedy(model, features, 8, set(), fixed=True)
     reference_fastv, _ = fastv_greedy(model, features, 8, set(), FastVConfig(1., args.score_layer), fixed=True)
-    if not torch.equal(reference_tokens, reference_fastv):
-        raise ValueError('Reference full-retention greedy mismatch')
+    reference_greedy_exact = bool(torch.equal(reference_tokens, reference_fastv))
     model.cpu()
     torch.cuda.empty_cache()
     progress.event('loading_sidecar')
@@ -153,72 +219,51 @@ def run(args, report, output, progress):
     audit = convert_w8(model, sidecar, sidecar_sha256=file_sha256(args.model / 'qat_quantized_weights.bin'), progress=progress)
     report['runtime_audit'] = audit
     write(output / 'report.json', report)
-    progress.event('packed_parity_checks')
     model.cuda()
-    report['real_linear_checks'] = {}
-    for name, (x, expected) in layer_probes.items():
-        compare(model.get_submodule(name)(x), expected, rtol=.03, atol=.03,
-            records=report['real_linear_checks'], name=name)
-    del layer_probes
-    features = prepare_features(model, inputs)
-    packed_logits = StaticFastV(model, features, FastVConfig(1., args.score_layer)).forward()
-    report['packed_vs_reference_logits'] = logits_stats(packed_logits, original_logits)
-    write(output / 'report.json', report)
-    if not report['packed_vs_reference_logits']['passed']:
-        # Diagnose without promoting a failed attempt or modifying its threshold.
-        # Preserve the original failure even if a secondary diagnostic fails.
-        try:
-            report['parity_diagnostics'] = diagnose_failure(model, sidecar,
-                reference_features, features, reference_native_logits,
-                reference_full_accumulation, reference_samples, packed_logits,
-                reference_tokens, FastVConfig(1., args.score_layer), progress)
-        except Exception as diagnostic_error:
-            report['parity_diagnostics'] = dict(status='diagnostic_error',
-                error_type=type(diagnostic_error).__name__, error=str(diagnostic_error),
-                traceback=traceback.format_exc(), gate_remains_failed=True)
-        write(output / 'report.json', report)
-        write(output / 'diagnostic_summary.json', compact_failure_summary(report))
-    compare(packed_logits, original_logits, rtol=.03, atol=.03,
-        records=report, name='packed_vs_reference_logits_assertion')
+    progress.event('packed_arithmetic_checks')
+    # Same prepared features isolate decoder packing. Audit all calls without
+    # changing outputs; later passing decode calls cannot overwrite a failure.
+    with audit_packed_linears(model, sidecar, progress) as linear_records:
+        report['real_linear_checks'] = linear_records
+        packed_native_logits = native_logits_from_features(model, features)
+        packed_native_tokens, _ = decoder_greedy(model, features, 8, set(), fixed=True)
+    report['real_linear_checks'] = linear_records
+    report['checks']['arithmetic'] = arithmetic_status(linear_records,
+        [item['name'] for item in audit['modules']], report['kernel_checks'])
     del sidecar
-    packed_tokens, packed_timing = fastv_greedy(model, features, 8, set(), FastVConfig(1., args.score_layer), fixed=True)
-    if not torch.equal(packed_tokens, reference_tokens):
-        raise ValueError('Packed/reference full-retention greedy mismatch')
-    # The same frozen subset must match full uncached replay for several decode
-    # steps. This is stronger than finite-output and cache-length checks alone.
-    config = FastVConfig(.5, args.score_layer)
-    state = StaticFastV(model, features, config)
-    logits = state.forward()
-    keep = state.indices.clone()
-    embeds, positions, mask, deep = features
-    report['cached_replay_checks'] = []
-    for step in range(3):
-        progress.event('cached_replay_check', repeat=step + 1)
-        token = logits.argmax(-1)
-        embedding = model.model.get_input_embeddings()(token)
-        embeds = torch.cat((embeds, embedding), dim=1)
-        positions = torch.cat((positions, torch.full((3, 1, 1), state.next_position + step,
-            device=positions.device, dtype=positions.dtype)), dim=-1)
-        mask = torch.cat((mask, torch.zeros((1, 1), dtype=torch.bool, device=mask.device)), dim=1)
-        keep = torch.cat((keep, torch.tensor([embeds.shape[1] - 1], device=keep.device)))
-        replay = StaticFastV(model, (embeds, positions, mask, deep), config)
-        expected = replay.forward(use_cache=False, fixed_indices=keep)
-        logits = state.forward(embedding)
-        report['cached_replay_checks'].append(compare(logits, expected, rtol=.03, atol=.03))
-        del replay
-    del state
-    progress.event('repeat_request_checks')
-    reduced_tokens, reduced_timing = fastv_greedy(model, features, 8, set(), config, fixed=True)
-    repeated, _ = fastv_greedy(model, features, 8, set(), config, fixed=True)
-    if not torch.equal(reduced_tokens, repeated):
-        raise ValueError('Repeated request changed deterministic outputs')
+    report['packed_vs_reference_logits'] = logits_stats(packed_native_logits, original_logits)
+    report['packed_native_vs_reference_full_accumulation'] = logits_stats(packed_native_logits, reference_full_accumulation)
+    write(output / 'report.json', report)
+    progress.event('packed_adapter_checks')
+    report['checks']['adapter'] = dict(status='running')
+    adapter = adapter_checks(model, features, packed_native_logits,
+        packed_native_tokens, reference_tokens, args.score_layer, progress,
+        result=report['checks']['adapter'])
+    adapter['reference_no_pruning_logits'] = report['reference_no_pruning_logits']
+    adapter['reference_native_same_features'] = report['reference_native_same_features']
+    adapter['reference_native_vs_static_greedy'] = reference_greedy_exact
+    if not all((report['reference_no_pruning_logits']['passed'],
+                report['reference_native_same_features']['passed'], reference_greedy_exact)):
+        adapter['failures'].append('Dense reference native/static no-pruning mismatch')
+    # Also check the actual deployment feature path after CPU/CUDA movement.
+    reencoded = prepare_features(model, inputs)
+    same_features = (len(reencoded[3]) == len(features[3]) and
+        all(torch.equal(a, b) for a, b in zip(reencoded[:3], features[:3])) and
+        all(torch.equal(a, b) for a, b in zip(reencoded[3], features[3])))
+    adapter['features_after_device_roundtrip_exact'] = same_features
+    reencoded_logits = StaticFastV(model, reencoded, FastVConfig(1., args.score_layer)).forward()
+    adapter['reencoded_vs_fixed_logits'] = logits_stats(reencoded_logits, packed_native_logits, rtol=.01, atol=.01)
+    if not same_features or not adapter['reencoded_vs_fixed_logits']['passed']:
+        adapter['failures'].append('Deployment feature-path parity failed')
     if audit['fused_calls'] <= 0:
-        raise ValueError('No packed W8 execution')
-    report.update(status='passed', reference_tokens=reference_tokens[0].tolist(),
-        reduced_tokens=reduced_tokens[0].tolist(), packed_no_pruning=packed_timing,
-        static_fastv=reduced_timing, runtime_audit=audit,
-        peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),
-        limitation='One diagnostic image, not benchmark accuracy/latency or worst-case memory validation')
+        adapter['failures'].append('No packed W8 execution')
+    adapter['status'] = 'failed' if adapter['failures'] else 'passed'
+    report['checks']['adapter'] = adapter
+    report.update(runtime_audit=audit, peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),
+        limitation='One diagnostic image; arithmetic and adapter checks only, not benchmark quality, throughput or worst-case memory. Dense oracles are excluded from deployment measurements.')
+    if not finalize_gate(report):
+        write(output / 'report.json', report)
+        raise AssertionError('W8 FP32-oracle v2 failed: inspect checks.arithmetic and checks.adapter')
 
 
 def main():
@@ -241,7 +286,10 @@ def main():
         HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', TOKENIZERS_PARALLELISM='false')
     from evaluation.workers.video_runtime import gpu_lock, ensure_gpu_idle
     args.output.mkdir(parents=True, exist_ok=False)
+    from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT
     report = dict(status='running', kind='bounded_w8_fastv_correctness_gate',
+        contract=W8_GATE_CONTRACT, quality_status='not_evaluated', deployment_validated=False,
+        checks={name: dict(status='not_run') for name in ('arithmetic', 'adapter')},
         started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         source_commit=subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip(),
         dirty_state=subprocess.check_output(['git', '-C', str(ROOT), 'status', '--short'], text=True))
@@ -255,9 +303,14 @@ def main():
                 run(args, report, args.output, progress)
         except BaseException as error:
             report.update(status='failed', error_type=type(error).__name__, error=str(error), traceback=traceback.format_exc())
+            for check in report['checks'].values():
+                if check.get('status') == 'running':
+                    check.update(status='failed', error_type=type(error).__name__, error=str(error))
             raise
         finally:
             write(args.output / 'report.json', report)
+            from evaluation.protocols.w8_gate_contract import gate_summary
+            write(args.output / 'diagnostic_summary.json', gate_summary(report))
     print(args.output / 'report.json')
 
 

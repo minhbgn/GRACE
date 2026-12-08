@@ -148,6 +148,11 @@ class W8Tests(unittest.TestCase):
                 validate_w8_gate(report, '/unused', 'sdpa', 'packed')
         report = dict(status='passed', kind='bounded_w8_fastv_correctness_gate', runtime='packed',
             attention='sdpa', score_layer=1, source_identity={'old': 'hash'})
+        with self.assertRaisesRegex(ValueError, 'contract missing/obsolete'):
+            validate_w8_gate(report, '/unused', 'sdpa', 'packed', 1)
+        from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT
+        report.update(contract=W8_GATE_CONTRACT, quality_status='not_evaluated', deployment_validated=False,
+            checks={name: {'status': 'passed'} for name in ('arithmetic', 'adapter')})
         with self.assertRaisesRegex(ValueError, 'source changed'):
             validate_w8_gate(report, '/unused', 'sdpa', 'packed', 1)
         with self.assertRaisesRegex(ValueError, 'attention/layer'):

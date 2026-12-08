@@ -1,6 +1,6 @@
-"""Bounded W8 gate diagnostics, never a deployment fallback or relaxed gate.
+"""Bounded W8 arithmetic references and diagnostics, never a runtime fallback.
 
-Dense shadow linears run only after a failed full-model check. They compare the
+Legacy dense shadow linears run after a failed full-model check. They compare the
 packed kernel with the original sidecar on identical real activations. Dense
 weights are transient, one module at a time, and are excluded from benchmarks.
 """
@@ -70,6 +70,69 @@ def full_precision_reduction():
         yield
     finally:
         matmul.allow_bf16_reduced_precision_reduction, matmul.allow_fp16_reduced_precision_reduction = saved
+
+
+@contextmanager
+def fp32_reference_precision(device_type):
+    """Disable autocast and TF32 only inside the independent arithmetic oracle."""
+    matmul = torch.backends.cuda.matmul
+    saved_tf32, saved_precision = matmul.allow_tf32, torch.get_float32_matmul_precision()
+    try:
+        torch.set_float32_matmul_precision('highest')
+        matmul.allow_tf32 = False
+        with torch.autocast(device_type=device_type, enabled=False):
+            yield
+    finally:
+        torch.set_float32_matmul_precision(saved_precision)
+        matmul.allow_tf32 = saved_tf32
+
+
+def fp32_linear_reference(inputs, weight, bias=None):
+    """Independent dense FP32 arithmetic on stored weights; round output once.
+
+    This is a validation oracle, not a replacement inference implementation.
+    Casting weights to FP32 preserves their stored 16-bit values exactly.
+    """
+    with fp32_reference_precision(inputs.device.type):
+        return F.linear(inputs.float(), weight.to(device=inputs.device, dtype=torch.float32),
+            None if bias is None else bias.to(device=inputs.device, dtype=torch.float32)).to(inputs.dtype)
+
+
+@contextmanager
+def audit_packed_linears(model, sidecar, progress=None):
+    """Check every invocation on real inputs, including prefill and decode.
+
+    Keep records (not tensors) per invocation, so a passing later call cannot
+    overwrite a failure. Load one original dense weight at a time; remove hooks
+    on exceptions. No packed module is replaced and outputs are never altered.
+    """
+    from evaluation.protocols.qat_w8_runtime import QATW8Linear
+    records, handles = {}, []
+    def hook(name):
+        def check(module, args, output):
+            inputs = args[0]
+            weight = sidecar[name + '.weight'].to(inputs.device)
+            restored = (module.qweight.T.float().reshape(module.out_features, -1, module.group_size)
+                * module.scales.T[..., None]).reshape_as(weight).to(weight.dtype)
+            weight_check = comparison_stats(restored, weight, rtol=0, atol=0)
+            del restored
+            expected = fp32_linear_reference(inputs, weight, sidecar.get(name + '.bias'))
+            record = dict(input_shape=list(inputs.shape),
+                phase='decode' if inputs.numel() // inputs.shape[-1] == 1 else 'prefill',
+                weight_reconstruction=weight_check,
+                packed_vs_fp32=comparison_stats(output, expected, rtol=.03, atol=.03))
+            records.setdefault(name, []).append(record)
+            if progress and len(records[name]) == 1 and len(records) % 16 == 0:
+                progress.event('arithmetic_real_linears', modules_done=len(records))
+        return check
+    try:
+        for name, module in model.named_modules():
+            if isinstance(module, QATW8Linear):
+                handles.append(module.register_forward_hook(hook(name)))
+        yield records
+    finally:
+        for handle in handles:
+            handle.remove()
 
 
 def native_logits_from_features(model, features):

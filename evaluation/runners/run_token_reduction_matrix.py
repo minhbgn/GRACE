@@ -215,8 +215,16 @@ def summary(output, models, suites, configs):
                         speedup=base/val
                 entries.append(dict(model=model,suite=suite,method=method,retention=ratio,
                     status='complete' if done else ('failed' if list((output/model/suite/configuration_id(method,ratio)).glob('attempt_*/exit.json')) else 'pending'), fixed_output_speedup=speedup,result=done))
-    write(output/'comparison.json',dict(rows=entries, note='Within-model paired population speedup; fixed-output profiles. No means across unlike benchmarks.'))
-    lines=['# Token reduction matrix','','| Model | Suite | Method | Target retained | Score % | Visual tokens | Text in / out | Model seconds | Fixed-output speedup | Cutoffs | Status |',
+    note='Within-model paired population speedup; fixed-output profiles. No means across unlike benchmarks.'
+    protocol = read(output/'protocol.json') if (output/'protocol.json').exists() else {}
+    contract = protocol.get('policy', {}).get('w8_gate_contract')
+    evidence = {}
+    if contract:
+        note += ' W8 arithmetic/adapter validation does not establish dense/packed quality equivalence or deployment performance.'
+        evidence = dict(w8_gate_contract=contract, quality_equivalence='requires separate paired evidence',
+                        deployment_validated=False)
+    write(output/'comparison.json',dict(rows=entries, note=note, **evidence))
+    lines=['# Token reduction matrix','', *([note, ''] if contract else []), '| Model | Suite | Method | Target retained | Score % | Visual tokens | Text in / out | Model seconds | Fixed-output speedup | Cutoffs | Status |',
            '| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |']
     for e in entries:
         d=e['result']; t=d['telemetry'] if d else None
@@ -280,6 +288,10 @@ def main():
     policy=dict(exp.spec['design'], attention=args.attn)
     if args.w8_runtime:
         policy['w8_runtime'] = args.w8_runtime
+        from evaluation.protocols.w8_gate_contract import W8_GATE_CONTRACT
+        policy.update(w8_gate_contract=W8_GATE_CONTRACT,
+            w8_quality_status='requires separate paired dense/packed evaluation',
+            deployment_validated=False)
     if args.w8_gate is not None:
         policy['w8_gate_sha256'] = sha(args.w8_gate)
     if 'fastv' in methods:

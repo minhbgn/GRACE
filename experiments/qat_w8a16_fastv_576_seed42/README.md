@@ -6,11 +6,16 @@
 **Target:** `Qwen3-VL-2B-LoRA-QAT-W8A16`, frozen CE-only LoRA-QAT checkpoint.  
 **Method order:** fresh W8 controls → static FastV → dynamic FastV, DART and SparseVLM local development after user-reported server start.
 
-**Latest user-run evidence, 8 December 13:35 SGT:** The W8 SDPA diagnostic passes
-synthetic kernel/sampled-linear checks but fails full-model no-pruning logit parity. This is
-before FastV selection. The [failure investigation and retry](IMPLEMENTATION.md#full-model-sdpa-parity-failure--8-december-1335-sgt)
-preserve the original gate and add numerical isolation; no passed W8 gate or
-confirmed root cause is claimed.
+**Latest user-run evidence, 8 December 16:18 SGT:** The diagnostic still fails
+full-model packed/dense logit parity, before FastV selection. All 196 CUDA weight
+reconstructions and same-feature packed native/static outputs are bitwise exact;
+eight greedy tokens match. Retained real-activation probes identify default dense
+BF16 reduction as a large contributor, but disabling it alone does not make the
+full-model comparison pass. See the [diagnosis and proposed gate correction](IMPLEMENTATION.md#diagnostic-review--8-december-1618-sgt).
+The original failed status remains. The user approved the numerical contract
+revision; [FP32-oracle v2 is implemented](IMPLEMENTATION.md#approved-fp32-oracle-v2-implementation)
+and **66 CPU tests pass**. Fresh real-checkpoint GPU validation remains pending.
+This validation change requires **no retraining, re-export or new dependencies**.
 
 **Monitoring:** New launches print readable progress, warnings/errors and 30-second
 heartbeats to per-attempt `progress.log` under this experiment's ignored
@@ -24,9 +29,9 @@ evaluation path will use a validated packed W8A16 runtime. The current W8 export
 stored in floating-point tensors, remains the numerical reference for conversion.
 The [implementation handoff](IMPLEMENTATION.md) describes the opt-in runtime,
 checks, environment setup and bounded manual commands. The first user-run GPU
-diagnostic reached W8 packing and failed the loader's FP32 saved-scale assertion;
-the local dtype fix is CPU-validated, with a fresh server retry pending. This
-failure is not a passed conversion or FastV GPU gate.
+diagnostic reached W8 packing and failed the loader's FP32 saved-scale assertion.
+Subsequent user-run attempts passed conversion and reached full-model numerical
+comparison; see the latest evidence above. These are not passed FastV GPU gates.
 
 ## Research scope and A1 reference
 
