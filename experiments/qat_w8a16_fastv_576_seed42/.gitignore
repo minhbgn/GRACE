@@ -1,0 +1,5 @@
+# Raw runtime evidence stays on the machine running the experiment.
+/outputs/
+/logs/
+/health_snapshots/
+*.log

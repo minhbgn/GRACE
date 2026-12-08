@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Image/video retention matrix with physically compacted tokens and strict fused INT4."""
+"""Retention matrix with compact tokens, strict W4 and opt-in W8/static FastV."""
 from __future__ import annotations
 import argparse
 import copy
@@ -73,8 +73,20 @@ def image_validation(attempt, suite, limit):
 
 
 def worker(job_path):
+    from evaluation.protocols.evaluation_progress import ProgressLog
+    job_path = Path(job_path)
+    job = read(job_path)
+    expected = EXPECTED.get(job['suite'])
+    total = min(expected, job['limit']) if expected and job.get('limit') else expected
+    with ProgressLog(job_path.parent, total=total, model=job['model'],
+            suite=job['suite'], method=job['method'], retention=job['retention']) as progress:
+        return worker_body(job_path, progress)
+
+
+def worker_body(job_path, progress):
     job_path = Path(job_path)
     job, attempt = read(job_path), job_path.parent
+    progress.event('importing_libraries')
     from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
     import torch
     torch.manual_seed(job['policy']['seed'])
@@ -83,9 +95,16 @@ def worker(job_path):
     if job.get('reserve_gpus'):
         from evaluation.protocols.gpu_reservation import await_gpu_handoff
         before_device = lambda: await_gpu_handoff(attempt, job['controller_pid'])
-    model, audit = load_model(job['model_path'], job['model'] == 'qat_w4', job['policy']['attention'],
-        job.get('packed_cache'), job.get('sidecar_sha256'), before_device=before_device)
-    generator = MeasuredGenerator(model, job, attempt, audit)
+    progress.event('loading_model')
+    if job.get('w8_runtime'):
+        from evaluation.protocols.qat_w8_runtime import load_w8
+        model, audit = load_w8(job['model_path'], job['policy']['attention'],
+            packed=job['w8_runtime'] == 'packed', before_device=before_device, progress=progress)
+    else:
+        model, audit = load_model(job['model_path'], job['model'] == 'qat_w4', job['policy']['attention'],
+            job.get('packed_cache'), job.get('sidecar_sha256'), before_device=before_device)
+    progress.event('loading_processor')
+    generator = MeasuredGenerator(model, job, attempt, audit, progress=progress)
     model.generate = generator
     processor = AutoProcessor.from_pretrained(job['model_path'], local_files_only=True)
     processor.tokenizer.pad_token_id = processor.tokenizer.eos_token_id
@@ -95,6 +114,7 @@ def worker(job_path):
         eos_token_id=processor.tokenizer.eos_token_id, pad_token_id=processor.tokenizer.pad_token_id,
         use_cache=True)
     try:
+        progress.event('evaluating')
         if SUITES[job['suite']] == 'image':
             cmd = image_command(job['model'], job['suite'], {job['model']:Path(job['model_path'])},
                 attempt, 'local_native_greedy256_v1', job['policy']['attention'], job['limit'])
@@ -111,6 +131,7 @@ def worker(job_path):
             from lmms_eval.tasks import TaskManager
             from lmms_eval.utils import handle_non_serializable
             rows, info = load_video(job['suite'], None)
+            progress.event('population_ready', total=min(len(rows), job['limit']) if job['limit'] else len(rows))
             docs = video_documents(job['suite'], rows, DEFAULT_DATA)
             # Keep full task population; lmms applies the smoke limit after construction.
             with video_no_network():
@@ -147,6 +168,7 @@ def worker(job_path):
             (attempt / 'samples.jsonl').write_text(''.join(json.dumps(s, default=handle_non_serializable)+'\n' for s in samples))
             validated = validate_result(result, samples, job['suite'], job['limit'], VIDEO_TASKS)
             write(attempt / 'dataset.json', info)
+        progress.event('validating_results')
         telemetry = [json.loads(line) for line in (attempt / 'telemetry.jsonl').read_text().splitlines()]
         if len(telemetry) != validated['count'] or [t['index'] for t in telemetry] != list(range(len(telemetry))):
             raise ValueError('Telemetry coverage mismatch')
@@ -157,6 +179,7 @@ def worker(job_path):
             raise ValueError('Missing strict INT4 kernel evidence')
         validated['telemetry'] = aggregate_telemetry(telemetry)
         write(attempt / 'validated.json', validated)
+        progress.event('validation_passed', message=f"{validated['count']} scored questions; score={validated['score_percent']}")
     finally:
         write(attempt / 'runtime.json', audit)
 
@@ -218,6 +241,9 @@ def main():
     p.add_argument('--models')
     p.add_argument('--suites')
     p.add_argument('--methods',default='resolution,uniform,merge')
+    p.add_argument('--fastv-score-layer', type=int, help='Zero-based scoring layer; prune before the next layer')
+    p.add_argument('--w8-runtime', choices=['reference', 'packed'], help='Explicit W8 storage/execution path')
+    p.add_argument('--w8-gate', type=Path, help='Passed check_fastv_w8.py report for this exact model/code/backend')
     p.add_argument('--retentions',default='1,.5,.25,.1')
     p.add_argument('--smoke',type=int)
     gpu_options=p.add_mutually_exclusive_group()
@@ -236,13 +262,28 @@ def main():
         p.error(str(error))
     exp=Experiment(args.experiment)
     models=selected(args.models,exp.models); suites=selected(args.suites,SUITES)
-    methods=selected(args.methods,['resolution','uniform','merge'])
+    methods=selected(args.methods,['resolution','uniform','merge','fastv'])
+    if 'fastv' in methods:
+        if args.fastv_score_layer is None or args.fastv_score_layer < 0:
+            p.error('FastV requires an explicit nonnegative --fastv-score-layer')
+        if models != ['qat_w8'] or any(SUITES[s] != 'image' for s in suites):
+            p.error('Initial FastV matrix supports only qat_w8 and image suites')
+        if args.w8_runtime is None:
+            p.error('FastV requires --w8-runtime reference or packed')
+    if args.w8_runtime and models != ['qat_w8']:
+        p.error('--w8-runtime requires only --models qat_w8')
     ratios=[float(x) for x in args.retentions.split(',')]
-    if len(set(ratios))!=len(ratios) or any(r not in (1.,.5,.25,.1) for r in ratios):
-        p.error('Choose unique retentions from 1,.5,.25,.1')
+    if len(set(ratios))!=len(ratios) or any(r not in (1.,.75,.5,.25,.1) for r in ratios):
+        p.error('Choose unique retentions from 1,.75,.5,.25,.1')
     if args.smoke is not None and args.smoke<=0:
         p.error('--smoke must be positive')
     policy=dict(exp.spec['design'], attention=args.attn)
+    if args.w8_runtime:
+        policy['w8_runtime'] = args.w8_runtime
+    if args.w8_gate is not None:
+        policy['w8_gate_sha256'] = sha(args.w8_gate)
+    if 'fastv' in methods:
+        policy['fastv_score_layer'] = args.fastv_score_layer
     for key in ('profile_samples','profile_repeats','profile_tokens'):
         if getattr(args,key) is not None:
             policy[key]=getattr(args,key)
@@ -252,10 +293,15 @@ def main():
     output=(args.output or exp.directory/'outputs/reruns/direct_matrix')/('smoke_'+str(args.smoke) if args.smoke else 'full')
     jobs=[dict(model=m,suite=s,method=method,retention=r,model_path=str(exp.paths[m]),
                policy=policy,limit=args.smoke) for m in models for s in suites for method,r in configs]
+    if args.w8_runtime:
+        for job in jobs:
+            job['w8_runtime'] = args.w8_runtime
     if args.action=='plan':
         print(json.dumps(dict(jobs=len(jobs),models={m:str(exp.paths[m]) for m in models},suites=suites,
             configurations=configs,policy=policy,output=str(output),gpus=gpus),indent=2)); return
     if args.action=='kernel-check':
+        if args.w8_runtime:
+            p.error('Use evaluation/tests/check_fastv_w8.py for the W8 numerical gate')
         if not gpus:
             p.error('kernel-check requires --gpu N or --gpus N,M')
         from evaluation.workers.video_runtime import gpu_lock,ensure_gpu_idle
@@ -277,6 +323,13 @@ def main():
         summary(output,models,suites,configs); return
     if args.action=='run' and not gpus:
         p.error('run requires --gpu N or --gpus N,M; inspect ownership first')
+    if args.action == 'run' and args.w8_runtime:
+        if args.w8_gate is None:
+            p.error('W8 run requires --w8-gate from the manual conversion/FastV check')
+        from evaluation.protocols.qat_w8_runtime import validate_w8_gate
+        print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT validating W8 gate/model hashes', flush=True)
+        validate_w8_gate(read(args.w8_gate), exp.paths['qat_w8'], args.attn,
+            args.w8_runtime, args.fastv_score_layer if 'fastv' in methods else None)
     with ExitStack() as resources:
         reservations=None
         if args.action=='run':
@@ -293,6 +346,7 @@ def main():
         # No weights/GPU are loaded by check. Validate real local source populations.
         datasets={}
         for suite in suites:
+            print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT dataset {suite}', flush=True)
             if SUITES[suite]=='image':
                 source=source_samples(suite)
                 if len(source)!=EXPECTED[suite]:
@@ -301,16 +355,22 @@ def main():
             else:
                 _,datasets[suite]=load_video(suite,None)
         if any(SUITES[s]=='image' for s in suites):
+            print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT image asset fingerprint', flush=True)
             datasets['image_assets']=dataset_fingerprint()
         from constrained_experiment import checkpoint_files
         for model in models:
+            print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT export {model}', flush=True)
             checkpoint_files(exp.paths[model])
             if exp.models[model].get('kind') in ('trained','export'):
                 exp.validate_export(model)
+        if args.w8_runtime == 'packed':
+            if not (exp.paths['qat_w8'] / 'qat_quantized_weights.bin').is_file():
+                raise FileNotFoundError('W8 learned-scale sidecar is required')
         if 'qat_w4' in models:
             if not (exp.paths['qat_w4']/'qat_quantized_weights.bin').is_file():
                 raise FileNotFoundError('QAT sidecar missing; cannot preserve trained INT4 codes/scales')
             from evaluation.protocols.int4_gemm import int4_matmul  # Import/JIT support only; no CUDA allocation.
+        print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT pinned evaluation harness', flush=True)
         source_check()
         if args.attn=='flash_attention_2' and importlib.util.find_spec('flash_attn') is None:
             raise SystemExit('flash_attn is unavailable; select --attn sdpa in a separate protocol/output')
@@ -320,6 +380,7 @@ def main():
         from evaluation.workers.video_runtime import gpu_lock, ensure_gpu_idle
         from evaluation.runners.run_lmms_matrix import environment
         own_files=[ROOT/'evaluation/protocols/artifact_layout.py',
+            ROOT/'evaluation/protocols/evaluation_progress.py',
             ROOT/'evaluation/provenance/output_layout_20261125/paths.json',
             ROOT/'evaluation/provenance/output_layout_20261125/sources.json',Path(__file__),ROOT/'evaluation/protocols/gpu_job_queue.py',ROOT/'evaluation/protocols/gpu_reservation.py',ROOT/'evaluation/tests/check_int4_kernel.py',ROOT/'evaluation/protocols/token_reduction_runtime.py',
             ROOT/'evaluation/protocols/int4_gemm.py',ROOT/'evaluation/protocols/video_protocol.py',ROOT/'evaluation/protocols/video_population.py',
@@ -330,6 +391,8 @@ def main():
             ROOT/'qwen-vl-finetune/qwenvl/quantize/qat_to_awq.py',ROOT/'qwen-vl-finetune/qwenvl/quantize/awq_linear.py']
         from evaluation.runners.run_constrained_matrix_evals import suites as image_scripts
         own_files += [ROOT/'evaluation'/item[0] for item in image_scripts().values()]
+        if args.w8_runtime:
+            own_files += [ROOT/'evaluation/protocols'/name for name in ('fastv_runtime.py', 'qat_w8_runtime.py', 'int8_gemm.py')]
         frozen=dict(policy=policy,experiment=exp.spec,limit=args.smoke,environment=environment(),triton_version=importlib.metadata.version('triton'),
                     dataset_policy='Per-suite locked annotations/assets; subset runs share the same protocol',
                     code={str(f.relative_to(ROOT)):sha(f) for f in own_files})
@@ -340,6 +403,7 @@ def main():
                 pin(output/'datasets'/f'{suite}.json',info)
             sidecar_sha256=None
             for model in models:
+                print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT provenance hashes {model}', flush=True)
                 provenance=exp.provenance(model)
                 if model=='qat_w4':
                     sidecar_sha256=sha(exp.paths[model]/'qat_quantized_weights.bin')
@@ -380,11 +444,12 @@ def main():
                 attempt.mkdir(parents=True); write(attempt/'job.json',dict(job,gpu=gpu))
                 env={k:v for k,v in os.environ.items() if k not in ('RANK','LOCAL_RANK','WORLD_SIZE')}
                 env.update(CUDA_DEVICE_ORDER='PCI_BUS_ID',CUDA_VISIBLE_DEVICES=gpu,HF_HUB_OFFLINE='1',
+                    PYTHONUNBUFFERED='1',
                     TRANSFORMERS_OFFLINE='1',TOKENIZERS_PARALLELISM='false',PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True',
                     TRITON_CACHE_DIR=str(exp.directory/'outputs/cache/triton'))
                 print(f'GPU {gpu} RUN {job["model"]}/{job["suite"]}/{directory.name}: {attempt/"run.log"}',flush=True)
                 with (attempt/'run.log').open('w') as log:
-                    command=[sys.executable,str(Path(__file__).resolve()),'--worker',str(attempt/'job.json')]
+                    command=[sys.executable,'-u',str(Path(__file__).resolve()),'--worker',str(attempt/'job.json')]
                     if reservations is not None:
                         from evaluation.protocols.gpu_reservation import run_reserved_worker
                         rc=run_reserved_worker(command,env,log,attempt,gpu,reservations)
@@ -393,6 +458,8 @@ def main():
                 if reservations is not None and gpu not in reservations.processes:
                     reservations.acquire(gpu)
                 write(attempt/'exit.json',dict(returncode=rc))
+                print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} FINISHED GPU {gpu} '
+                    f'{job["model"]}/{job["suite"]}/{directory.name} returncode={rc} log={attempt/"run.log"}', flush=True)
                 if rc or not (attempt/'validated.json').exists():
                     return str(directory)
                 done=read(attempt/'validated.json')

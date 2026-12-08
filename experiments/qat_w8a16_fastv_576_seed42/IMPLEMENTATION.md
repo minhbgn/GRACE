@@ -1,0 +1,403 @@
+# Static FastV / W8 implementation handoff
+
+**8 December 2026, Asia/Singapore.** Local implementation and CPU evidence;
+protected-server execution and pretrained-model validation remain pending.
+
+**Progress logging follow-up, 8 December:** New launches print readable stages
+and question progress with periodic heartbeats; see
+[logging and health checks](#logging-and-health-checks-without-agent-server-access).
+The original 38-test validation record below is historical. Logging changes are
+checked separately; they also change gate source identities, so use a fresh gate
+for this version. Do not alter a checkout used by an active GPU job.
+
+**Logging validation:** 49 CPU tests pass (11 progress/health checks plus the
+38 earlier regression checks), 12.632 seconds; see
+[the follow-up validation record](local_logging_cpu_validation_20261208.json).
+No GPU/server execution was performed. The older CPU record is preserved rather
+than changing its historical source hashes.
+
+## Changes and method contract
+
+- `evaluation/protocols/fastv_runtime.py`: independent static FastV adaptation,
+  batch one, unpadded, one contiguous image span. Select using the final prompt
+  query, average normalized attention across heads, rank only visual positions,
+  restore original order, and preserve every nonvisual position. Q/K norm, GQA,
+  M-RoPE and softmax over **all** prompt keys precede visual ranking.
+- The initial diagnostic explicitly uses zero-based score layer **1** and
+  compacts before layer **2**. Budget is `max(1, round(N * retention))`, matching
+  the reference's rounding convention with a declared minimum-one safeguard.
+  Ties favor lower original IDs. This differs from the older uniform/merge
+  controls' per-group ceiling; report actual counts, especially for odd N.
+- Early layers cache the complete prompt; later layers cache the fixed subset.
+  Single-token decode appends once per layer. Original multimodal positions and
+  the original logical generation offset survive compaction. Pending DeepStack
+  features use the same selection. No model hooks or global state survive a
+  request. The score probe adds Q/K projection work but never updates KV cache.
+- `qat_w8_runtime.py` and `int8_gemm.py`: compact signed INT8 weights, input-axis
+  group size 128, saved FP32 `exp(log_scale)`, unchanged BF16/FP16 activations,
+  FP32 accumulation and tile-local weight reconstruction. Conversion checks
+  **every** decoder linear, then replaces modules only after all checks pass.
+  Rounded sidecar weights must equal the loaded export, and recovered codes
+  must reconstruct them bitwise. Out-of-range/off-grid/missing evidence fails;
+  scales are never recalibrated. Original pre-rounding codes were not saved by
+  training: verification is against the available rounded-weight evidence.
+- The W8 backend follows the existing Triton W4 tile approach, using the already
+  recorded Triton dependency. The existing AWQ packer/kernel is four-bit only;
+  reusing it as W8 is invalid. This small W8 kernel supports the learned group
+  layout without introducing a new backend package. It is a correctness-first
+  candidate, not an optimized GEMLite/Marlin performance claim. There is no CPU
+  or full-dense-weight fallback. CUDA behavior must pass the manual gate.
+- The existing matrix runner accepts `--methods fastv`, explicit
+  `--fastv-score-layer`, `--w8-runtime reference|packed` and `--w8-gate`.
+  `reference` means BF16-storage W8 numerical values with floating-point linears.
+  FastV video, multiple images, padding, batching and training are rejected.
+  Existing W4 defaults and training/export files remain unchanged.
+
+Backend review: [GemLite's direct packing API](https://github.com/dropbox/gemlite#usage)
+can accept supplied codes/scales and supports W8/groups/BF16, so it is a viable
+future optimized backend candidate. Its inspected
+[current package requirements](https://github.com/dropbox/gemlite/blob/master/setup.py)
+require Triton >=3.6.0, versus this project's 3.1.0. An older compatible version
+and its scale-rounding behavior have not been validated; none was installed.
+[TorchAO's current Int8WeightOnlyConfig](https://github.com/pytorch/ao/blob/main/torchao/quantization/quant_api.py#L694)
+supports group granularity, but its high-level transform builds quantized tensors
+from floating weights, rather than importing this sidecar automatically. It
+would need a verified trained-scale import path and version compatibility work.
+The in-tree candidate keeps the recorded stack unchanged; revisit these library
+options if GPU profiling justifies a backend change. This review does not claim
+that a library implementation is impossible or slower.
+
+Reference inspected: [FastV static-cache description](https://github.com/pkunlp-icler/FastV/tree/d1659729b5bf1be225e99ee15783deeea80f63b1#support-kv-cache)
+and its [selection boundary](https://github.com/pkunlp-icler/FastV/blob/d1659729b5bf1be225e99ee15783deeea80f63b1/src/FastV/llava-hf/transformers/src/transformers/models/llama/modeling_llama.py#L929).
+Reference HEAD read on 8 December: `d1659729b5bf1be225e99ee15783deeea80f63b1`.
+No FastV source code is vendored; its repository has no visible top-level license
+declaration, so do not copy its implementation without resolving permission.
+The adapter calls the installed Apache-2.0
+[Transformers 5.9.0 Qwen3-VL implementation](https://github.com/huggingface/transformers/blob/v5.9.0/src/transformers/models/qwen3_vl/modeling_qwen3_vl.py).
+This is method transfer to Qwen3-VL, not numerical reproduction on FastV's model.
+
+## Baseline correction and next methods
+
+The previous reduction study ran **W4**. Run fresh **W8 accuracy/runtime baseline
+ablations**, including no pruning and the simple controls needed for each
+comparison. Its W4 scores/timings do not satisfy W8 control cells. Reuse the
+existing processors, prompts, scorers and populations. Start with a paired
+three-question image smoke, then schedule the seven image suites and accepted
+representative video subsets in bounded packets. Do not automatically launch a
+full video population or broad retention/layer matrix.
+
+The saved W4 per-question outputs remain valid for representative-subset
+selection and **within-W4** score/time backtesting. Freeze passing IDs before
+fresh W8 comparisons. The requested 5% relative accuracy/time gates remain;
+they do not promise W8 timing extrapolation from old W4 wall times. No subset
+was selected here because raw per-question evidence is absent locally.
+
+After the user reports static FastV running on the server, local development of
+**dynamic FastV, DART and SparseVLM** is already authorized, with independent
+self-checks. A launch status/log establishes that trigger; this local agent
+cannot monitor the server or work after the chat turn ends.
+
+1. Dynamic FastV: first implement uncached prefix reranking each generated step.
+   Keep all original visual candidates available; compare with static at the
+   same count/layer and measure recomputation cost. A later cached adaptation
+   needs explicit active-key versus stored-KV semantics. Dropped static KV
+   entries cannot be recovered by reranking the remaining cache.
+2. DART: pin reference/version/license; implement pivot modality/features,
+   cosine distance, quotas and reference rounding; test selected IDs on reference
+   fixtures. Reuse ordered compaction and request-local decoder state.
+3. SparseVLM: pin the intended version/license; first label fixed-budget
+   multi-rater ranking as an ablation. Then implement/test rank budgeting,
+   successive events and recycling/provenance before claiming the full method.
+
+Local implementation does not require another routine approval. Shared-path
+failures must be fixed before method evaluation. GPU execution and synchronization
+remain user-operated, and the documented commit/push boundaries still apply.
+
+## Local environment and checks
+
+An isolated `/tmp/grace-fastv-cpu` environment was used; existing environments
+were not changed. It inherited packages from an existing local CPU environment,
+then installed the versions below into `/tmp`. The directory is temporary.
+
+| Component | Local check | Recorded server target |
+| --- | --- | --- |
+| Python | 3.12.13 | 3.11.0 in historical run; verify live |
+| Torch | 2.5.1+cpu | 2.5.1+cu121 |
+| Torchvision | 0.20.1+cpu | 0.20.1 CUDA build |
+| Transformers | 5.9.0 | 5.9.0 |
+| Triton | 3.1.0 | 3.1.0 |
+
+Matching core versions is useful; CPU and CUDA environments cannot certify
+identical kernel numerics. Prefer the existing validated GRACE server environment
+if these versions match. Keep LLMC's environment separate. There are **no new
+server packages** beyond the recorded GRACE inference/Triton stack. The complete
+matrix also uses its existing datasets/scoring/harness dependencies; do not
+replace that environment with a minimal smoke-test environment.
+
+For a clean reproducible local environment, run manually outside the repository
+(Python 3.11 can match the server if available):
+
+```bash
+python3.11 -m venv /tmp/grace-fastv-cpu-clean
+source /tmp/grace-fastv-cpu-clean/bin/activate
+python -m pip install torch==2.5.1 torchvision==0.20.1 \
+  --index-url https://download.pytorch.org/whl/cpu
+# From reproduction/GRACE:
+python -m pip install -r requirements_inference.txt triton==3.1.0
+```
+
+If a separate **new** CUDA smoke environment is needed on the server, use
+Python 3.11 and the same commands with the `cu121` index instead of `cpu`, then
+the inference requirements and Triton. Reuse the existing full evaluator
+environment for benchmark workers. FlashAttention is optional and unneeded for
+the first SDPA gate. Reusing a known working FlashAttention 2 installation is
+preferable to rebuilding it; validate it in a separate gate/output if selected.
+Do not install packages into the validated environment just to force a match.
+
+From `reproduction/GRACE`, CPU checks are:
+
+```bash
+OMP_NUM_THREADS=1 python -m unittest \
+  evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime \
+  evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction -v
+python evaluation/tests/check_fastv_w8.py --compile-only
+```
+
+Observed checks at implementation time:
+
+- Tiny random Qwen3-VL: native full-retention logits/greedy agreement on eager
+  and SDPA; one-query scores versus full eager attention; ordered text/DeepStack
+  gathering; cached decode versus four fixed-subset uncached replays at three
+  boundaries; repeated requests, text-only inputs, rounding/ties and failures.
+- W8 CPU tests cover all signed codes across learned scales and FP16/BF16/FP32
+  export storage, exact reconstruction, full module coverage, sidecar/export
+  disagreement, invalid scales and refusal of CPU fallback.
+- Existing uniform/merge, image/video generation, W4 packing/cache and native
+  processor resolution tests pass. The first processor check lacked Torchvision;
+  installing matching 0.20.1 **only in `/tmp`** resolved it.
+- Offline A100 SM80 PTX compilation passes for FP16 (42,469 bytes) and BF16
+  (44,533 bytes). This compiles a kernel; it does not execute CUDA.
+- Final combined run: **38 passed** (23 FastV/W8/matrix/existing-reduction checks
+  and 15 completion/model-location checks), 10.568 seconds. See the compact
+  [CPU validation record](local_cpu_validation.json) for commands/source hashes.
+
+No local model weights were downloaded, and no CUDA/server tests were executed.
+The tiny model uses random weights, float32 CPU activations, seed 42 and short
+synthetic image inputs; this cannot establish BF16 GPU behavior or quality.
+
+## Manual server packet 1: conversion and static correctness
+
+Proposed budget: **one idle A100 40GB**, at most **20 wall minutes / 0.34 GPU-h**,
+one attempt, eight forced output tokens and three replay steps on one image.
+Stop on occupied GPU, missing sidecar/export provenance, reconstruction mismatch,
+kernel/logit/generation/cache failure, nonfinite output or OOM. Do not retry with
+relaxed tolerances. Record failed reports and return them for diagnosis.
+
+First review/commit/synchronize the exact intended files using the established
+workflow when authorized. The agent has not committed or pushed these changes.
+Do not pull into a checkout used by an active job. On the server, manually verify
+all three source hashes/statuses, activate the existing GRACE environment and
+run from `reproduction/GRACE`:
+
+```bash
+python -c 'import sys,torch,torchvision,transformers,triton; print(sys.version); print(torch.__version__,torchvision.__version__,transformers.__version__,triton.__version__)'
+python -m unittest evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime -v
+python evaluation/tests/check_fastv_w8.py --compile-only
+nvidia-smi
+
+# Replace 0 with a GPU that you own and have confirmed is idle.
+# Use a NEW output directory for every changed computation or failed attempt.
+timeout 20m python -u evaluation/tests/check_fastv_w8.py \
+  --gpu 0 --model "${QAT_W8_MODEL_DIR:-models/Qwen3-VL-2B-LoRA-QAT-W8A16}" \
+  --image qwen-vl-finetune/demo/images/10149.png \
+  --attn sdpa --score-layer 1 \
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_attempt_001
+```
+
+The gate checks 18 synthetic CUDA kernel cases (two activation dtypes, three
+matrix shapes, three token counts including one-token decode and ragged tiles),
+native/reference no-pruning logits, bitwise weight conversion, first/last decoder
+linear outputs, packed/reference
+logits, exact eight-token greedy agreement, three cached-versus-uncached replay
+steps and repeat-request determinism. It saves a failed report on exceptions
+and does not alter the export. A timeout/OOM kill can leave `status=running`;
+that is incomplete, never passed. Preserve the terminal log too.
+
+Predeclared tolerances: kernel FP16 `rtol=atol=.002`, BF16 `.02`; native versus
+static no-pruning logits `.01`; packed/reference and cached/replay logits `.03`.
+Record maximum absolute/RMS errors. Generation comparison is exact; weight
+reconstruction is bitwise in stored dtype. These are provisional correctness
+tolerances, not acceptance of quality changes. Do not loosen them after seeing
+results without a diagnosed, recorded decision.
+
+The passed gate binds source hashes, all export/sidecar/processor hashes,
+Torch/Transformers/Triton/CUDA versions, attention backend and scoring layer.
+Changes require a fresh report. Hashing large weights is CPU I/O on the server.
+A pass is one-image correctness evidence, not benchmark validation or evidence
+of useful acceleration. Longest-image memory and real benchmark behavior still
+need inspection in the next bounded packet.
+
+## Manual server packet 2: paired three-question image smoke
+
+Only after a passed gate, inspect this plan, then manually run the same command
+with `plan` replaced by `run --gpu 0`. Proposed bound: **one A100**, **30 wall
+minutes / 0.5 GPU-h**, one attempt, MMStar's first three development questions,
+baseline plus FastV r50, unchanged local scorer and greedy output policy. These
+three questions are a functional smoke, not a representative accuracy estimate.
+Stop at any failed correctness gate, parser/completion failure, OOM or cap hit.
+
+```bash
+python evaluation/runners/run_token_reduction_matrix.py plan \
+  --experiment experiments/qat_w8a16_fastv_576_seed42/experiment.json \
+  --models qat_w8 --suites mmstar --methods fastv --retentions 1,.5 \
+  --fastv-score-layer 1 --w8-runtime packed --attn sdpa --smoke 3 \
+  --w8-gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_attempt_001/report.json \
+  --output experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_attempt_001
+```
+
+For execution wrap the command in `timeout 30m`. The runner retains the existing
+GPU lock/idle and reservation workflow. A separate `--w8-runtime reference`
+attempt is a floating-point W8 diagnostic, not packed deployment. The gate
+includes both paths. An interrupted matrix must be inspected before any retry;
+do not overwrite attempts or bypass provenance guards.
+
+The runner persists events/status, errors, per-question token IDs and timing,
+actual per-layer visual counts/token-layer workload, selection calls/IDs/cost,
+per-layer cache lengths and bytes, peak allocated memory and fused W8 calls.
+Scored answers remain in the existing result files, linked by telemetry order.
+Fixed-output profiles and ordinary answers remain separate measurements.
+Kernel counts show that the strict fused path ran; no measured speedup is claimed.
+
+Return the compact gate `report.json`, matrix `comparison.md/json`,
+`validated.json`, `runtime.json`, and relevant failed-stage log excerpts. Keep
+raw predictions, large logs, weights, sidecars and caches on the server. Review
+curated reports for confidentiality/redistribution before syncing. Report source
+commits and dirty state, actual device, checkpoint/input identities and command.
+Failure means diagnose the smallest failing stage; a correctness pass permits
+planning the fresh W8 baseline accuracy/runtime ablations, not an automatic sweep.
+
+## Logging and health checks without agent server access
+
+New gate and matrix workers write **`progress.log`** inside their own attempt
+directory under this experiment's `outputs/`. Progress is printed immediately
+with UTC timestamps, PID, current stage, completed/total questions and warning/
+error counts. Question completion also shows generated/visual token counts,
+request wall time and a rough ETA based on completed request times. Initial
+warmups/profiles appear separately; ETA excludes model loading and is unreliable
+for a small or heterogeneous set. UTC is explicit; Singapore time is UTC+8.
+
+Stages cover imports, model/processor loading, sidecar hashing/loading, W8 packing,
+GPU handoff, profiling, generation and result validation. Python warnings and
+propagating library warning/error logs are captured; uncaught failures include
+the full traceback, even if model loading fails. Matrix `run.log` still captures
+all child stdout/stderr, including libraries with their own logging handlers.
+The controller prints preflight/launch/exit progress; save it with `tee` below.
+
+Every **30 seconds**, a CPU thread writes a heartbeat to the text log and
+`heartbeat.json`. It does not query CUDA, synchronize the GPU, or change selection
+or generation. Request log writes occur outside measured model/profile intervals.
+`status.json` tracks the most recent stage event; `events.jsonl` retains history.
+**A heartbeat means the process is alive, not that computation is advancing or
+numerically correct.** During one long generation it can remain at the same
+stage. A missing heartbeat after SIGKILL/OOM/timeout is evidence to investigate;
+normal Python exceptions save a failed terminal status and traceback.
+
+Logs, events, status, snapshots, raw predictions and caches are Git-ignored under
+`outputs/`, `logs/` and `health_snapshots/`. Ignore rules were checked with
+`git check-ignore`; no logs are staged or committed. Commit source/docs and only
+reviewed curated reports when authorized. Existing tracked historical evidence
+is preserved. No monitoring service, remote access or new dependency is needed.
+
+For the manual gate, preserve the full console output too. After approved
+synchronization and activating the GRACE environment, from the GRACE root:
+
+```bash
+EVAL_EXP_DIR=experiments/qat_w8a16_fastv_576_seed42
+EVAL_GATE_DIR="$EVAL_EXP_DIR/outputs/gate_sdpa_attempt_002"
+mkdir -p "$EVAL_EXP_DIR/logs"
+set -o pipefail
+timeout 20m python -u evaluation/tests/check_fastv_w8.py \
+  --gpu 0 --model "${QAT_W8_MODEL_DIR:-models/Qwen3-VL-2B-LoRA-QAT-W8A16}" \
+  --image qwen-vl-finetune/demo/images/10149.png --attn sdpa --score-layer 1 \
+  --output "$EVAL_GATE_DIR" 2>&1 | tee "$EVAL_EXP_DIR/logs/gate_sdpa_attempt_002.log"
+```
+
+Use an owned idle GPU and **new** attempt names. The original 20-minute bound and
+stop criteria still apply. Do not precreate the gate output directory: the gate
+requires a new destination. `pipefail` preserves failure through `tee`.
+
+After a passed fresh gate, save controller progress for the approved paired
+three-question smoke (the original 30-minute bound still applies):
+
+```bash
+EVAL_RUN_DIR="$EVAL_EXP_DIR/outputs/paired_sdpa_attempt_002"
+mkdir -p "$EVAL_RUN_DIR"
+set -o pipefail
+timeout 30m python -u evaluation/runners/run_token_reduction_matrix.py run --gpu 0 \
+  --experiment "$EVAL_EXP_DIR/experiment.json" --models qat_w8 --suites mmstar \
+  --methods fastv --retentions 1,.5 --fastv-score-layer 1 --w8-runtime packed \
+  --attn sdpa --smoke 3 --w8-gate "$EVAL_GATE_DIR/report.json" \
+  --output "$EVAL_RUN_DIR" 2>&1 | tee "$EVAL_RUN_DIR/controller.log"
+```
+
+In a second server terminal, inspect the **current run**, rather than scanning
+all historical attempts together:
+
+```bash
+# Set the same directory in this terminal; shell variables are not shared.
+EVAL_RUN_DIR=experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_attempt_002
+python evaluation/runners/evaluation_health.py "$EVAL_RUN_DIR"
+# Optional periodic display; no inference, mutation or automatic recovery:
+watch -n 30 python evaluation/runners/evaluation_health.py "$EVAL_RUN_DIR"
+```
+
+The command lists the actual attempt/log directories. Use `tail -F` on the
+reported attempt's `progress.log` for concise progress, or `run.log` for complete
+matrix-worker output. For the gate, use its `progress.log` or the saved console
+log under `logs/`.
+
+The read-only health checker uses Linux PID/start-time evidence (detecting PID
+reuse), heartbeat age, time since stage progress, warning/error counts, exit
+codes and validation/report presence. Default attention thresholds are **90 s
+without a heartbeat** and **300 s without a stage event**; long legitimate stages
+can exceed the latter. Warnings are surfaced for review, not treated as automatic
+failures. Missing/corrupt evidence returns unknown/investigate. A snapshot copied
+to another host cannot certify live process state. Exit codes: 0 means no issue
+detected in the observed workers, 1 means investigate, 2 means no worker status
+available (for example, controller preflight before any worker starts).
+This does not certify queue completion, valid numerics or benchmark accuracy.
+
+To ask the local agent for a thorough evidence-based diagnosis, run manually on
+the server and share these small outputs:
+
+```bash
+python evaluation/runners/evaluation_health.py "$EVAL_RUN_DIR" --json \
+  --save "$EVAL_RUN_DIR/health_001.json"
+nvidia-smi
+# For the flagged/current attempt, copy its printed path and inspect:
+# tail -n 80 /exact/attempt/path/run.log
+```
+
+Use a new snapshot filename each time; the tool refuses to overwrite worker
+evidence names or an existing snapshot. Share the snapshot, GPU/process activity,
+relevant log tail, exact command and source IDs. Keep full logs and raw artifacts
+on the server. The agent can compare snapshots, diagnose stages/failures and
+prepare local fixes/manual follow-ups. It cannot poll, inspect or control the
+server directly, and no absence of visible errors is a guarantee of correctness.
+Do not automatically retry or kill a job based solely on a stale-stage finding.
+
+These changes apply to **newly launched processes**. Already-running workers
+retain their original code and logging. For those, use their existing telemetry,
+`ps`, logs and `nvidia-smi`, then share the evidence; do not pull or edit the
+dependent checkout to retrofit logging mid-run. No new server run was performed
+to validate this instrumentation; local checks are recorded separately.
+
+## Source identity and evidence limits
+
+At session start: Distillation `196114de1942a98cd0e0bb905e0fff1862c7ed8f`,
+GRACE `055768665a3efa525acbf85f28053a2e555b3896`,
+LLMC `b765ab119b8001699ab9cb78c6914ea139488833`; parent Gitlinks matched.
+The parent plan was already modified and this experiment README was untracked.
+These implementation changes are uncommitted local work. LLMC and Gitlinks were
+not changed. No weights, datasets, GPU jobs, benchmark scores or latency gains
+were produced by this session.

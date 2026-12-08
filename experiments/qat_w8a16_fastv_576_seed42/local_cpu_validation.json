@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "kind": "local_cpu_validation",
+  "status": "passed",
+  "tests": 38,
+  "elapsed_seconds": 10.568,
+  "environment": {
+    "python": "3.12.13",
+    "torch": "2.5.1+cpu",
+    "torchvision": "0.20.1+cpu",
+    "transformers": "5.9.0",
+    "triton": "3.1.0"
+  },
+  "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+  "working_directory": "reproduction/GRACE",
+  "offline_compile": {
+    "command": "python evaluation/tests/check_fastv_w8.py --compile-only",
+    "target": "CUDA SM80 A100",
+    "fp16_ptx_bytes": 42469,
+    "bf16_ptx_bytes": 44533,
+    "status": "passed"
+  },
+  "source_commits": {
+    "parent": "196114de1942a98cd0e0bb905e0fff1862c7ed8f",
+    "grace": "055768665a3efa525acbf85f28053a2e555b3896",
+    "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+  },
+  "source_state": "Uncommitted local changes; hashes identify checked source files",
+  "code_sha256": {
+    "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+    "evaluation/protocols/qat_w8_runtime.py": "8c6584d267864b9ddef703f856930b3f68b098cd78375c0c22e70b4d29ea1e5b",
+    "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+    "evaluation/protocols/token_reduction_runtime.py": "7a1e6b1f451df6294b52ac228d62ff5f2468726f37f03b70b428024a05faa7de",
+    "evaluation/runners/run_token_reduction_matrix.py": "f76c23ec89c30d99a495664cf416d4ee54637e213dcc76ebb87bd04c2fe24234",
+    "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+    "evaluation/tests/test_fastv_matrix.py": "d45e1edcabc5271437a15e7e55749fe2b174df3996429faa810609cabb166715",
+    "evaluation/tests/test_qat_w8_runtime.py": "c75a0581802ef37b3d373fcf021e6bc0f6c2801633cd2d60b1ccaece1620ac8a",
+    "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+    "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+    "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b",
+    "evaluation/tests/check_fastv_w8.py": "ee970856793e8db06b3ec15793043a9f98a94eee879f69f31a06a790115e7791",
+    "experiments/qat_w8a16_fastv_576_seed42/experiment.json": "c3b46c77087718e202d397ff6181a63ddcf9f794f6c37f2de864f8b403a34069"
+  },
+  "cuda_executed": false,
+  "server_accessed": false,
+  "pretrained_weights_loaded": false,
+  "benchmark_quality_measured": false,
+  "limitations": [
+    "Tiny random model CPU checks do not establish pretrained BF16 CUDA correctness.",
+    "Offline compilation does not execute a CUDA kernel.",
+    "No server weight/sidecar inventory or video subset backtest was performed."
+  ]
+}

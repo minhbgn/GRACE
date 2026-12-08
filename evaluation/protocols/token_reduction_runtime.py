@@ -1,4 +1,4 @@
-"""Qwen3-VL batch-one reduction before decoder layer 0; no training or hidden fallback."""
+"""Qwen3-VL batch-one inference reduction; no training or hidden runtime fallback."""
 from __future__ import annotations
 import inspect
 import json
@@ -115,6 +115,8 @@ def prepare_features(model, inputs):
     kwargs = {k: inputs[k] for k in ('image_grid_thw', 'video_grid_thw', 'attention_mask') if k in inputs}
     if 'mm_token_type_ids' in inspect.signature(core.get_rope_index).parameters:
         kwargs['mm_token_type_ids'] = inputs.get('mm_token_type_ids')
+        if kwargs['mm_token_type_ids'] is None:
+            kwargs['mm_token_type_ids'] = (ids == model.config.image_token_id).long() + 2 * (ids == model.config.video_token_id).long()
     positions, _ = core.get_rope_index(ids, **kwargs)
     return embeddings, positions, visual_mask, deepstack
 
@@ -229,30 +231,46 @@ def load_model(path, int4, attention, packed_cache=None, sidecar_sha256=None, be
 
 
 class MeasuredGenerator:
-    def __init__(self, model, job, attempt, audit):
+    def __init__(self, model, job, attempt, audit, progress=None):
+        from evaluation.protocols.evaluation_progress import ProgressLog
         self.model, self.job, self.attempt, self.audit = model, job, Path(attempt), audit
+        self.progress = progress or ProgressLog(attempt)
         self.index = 0
+
+    def event(self, stage, **details):
+        self.progress.event(stage, index=self.index, **details)
 
     def once(self, inputs, cap, fixed=False):
         import torch
         policy = self.job['policy']
+        fastv = self.job['method'] == 'fastv'
+        if fastv:
+            from evaluation.protocols.fastv_runtime import validate_fastv_inputs
+            validate_fastv_inputs(self.model, inputs)
         torch.cuda.synchronize(); start = time.perf_counter()
         features = prepare_features(self.model, inputs)
         torch.cuda.synchronize(); encoded = time.perf_counter()
         original = int(features[2].sum())
         effective_ratio = self.job['retention'] if self.job['method'] in ('uniform','merge') else 1.
-        features = compact(*features, effective_ratio, self.job['method'])
+        if not fastv:
+            features = compact(*features, effective_ratio, self.job['method'])
         torch.cuda.synchronize(); reduced = time.perf_counter()
         eos = self.model.generation_config.eos_token_id
         eos = set(eos if isinstance(eos, list) else [eos])
-        generated, timing = decoder_greedy(self.model, features, cap, eos, fixed)
+        if fastv:
+            from evaluation.protocols.fastv_runtime import FastVConfig, fastv_greedy
+            generated, timing = fastv_greedy(self.model, features, cap, eos,
+                FastVConfig(self.job['retention'], policy['fastv_score_layer']), fixed)
+        else:
+            generated, timing = decoder_greedy(self.model, features, cap, eos, fixed)
         torch.cuda.synchronize()
         token_count = inputs['input_ids'].numel()
         record = dict(original_input_visual_tokens=original,
             input_visual_tokens=int(features[2].sum()),
             input_text_tokens=token_count - original, output_text_tokens=generated.numel(),
             vision_and_embedding_seconds=encoded - start, reduction_seconds=reduced - encoded,
-            model_seconds=time.perf_counter() - start, **timing)
+            model_seconds=time.perf_counter() - start)
+        record.update(timing)
         return generated, record
 
     def __call__(self, *args, **inputs):
@@ -263,31 +281,60 @@ class MeasuredGenerator:
         baseline_visual = inputs.pop('_baseline_visual_tokens', None)
         for k in ('do_sample','num_beams','temperature','pad_token_id','eos_token_id','use_cache'):
             inputs.pop(k, None)
+        request_started = time.perf_counter()
+        self.event('request_start', method=self.job['method'], max_new_tokens=cap)
         if self.index < self.job['policy']['profile_samples']:
-            for _ in range(self.job['policy']['profile_warmup']):
-                self.once(inputs, self.job['policy']['profile_tokens'], fixed=True)
-            profile = [self.once(inputs, self.job['policy']['profile_tokens'], fixed=True)[1]['model_seconds']
-                       for _ in range(self.job['policy']['profile_repeats'])]
+            try:
+                for _ in range(self.job['policy']['profile_warmup']):
+                    self.event('profile_warmup')
+                    self.once(inputs, self.job['policy']['profile_tokens'], fixed=True)
+                profile = []
+                for repeat in range(self.job['policy']['profile_repeats']):
+                    self.event('profile_repeat', repeat=repeat + 1)
+                    profile.append(self.once(inputs, self.job['policy']['profile_tokens'], fixed=True)[1]['model_seconds'])
+            except Exception as error:
+                self.event('profile_error', level='ERROR', error_type=type(error).__name__, message=str(error))
+                raise
         else:
             profile = []
         torch.cuda.reset_peak_memory_stats()
         before = self.audit['fused_calls']
-        generated, record = self.once(inputs, cap)
+        self.event('generation_start')
+        try:
+            generated, record = self.once(inputs, cap)
+        except Exception as error:
+            self.event('generation_error', level='ERROR', error_type=type(error).__name__, message=str(error))
+            with (self.attempt / 'errors.jsonl').open('a') as stream:
+                stream.write(json.dumps(dict(index=self.index, stage='generation',
+                    error_type=type(error).__name__, error=str(error))) + '\n')
+            raise
         if self.job['model'] == 'qat_w4' and self.audit['fused_calls'] == before:
             raise RuntimeError('No fused INT4 execution observed')
+        if self.job.get('w8_runtime') == 'packed' and self.audit['fused_calls'] == before:
+            raise RuntimeError('No fused W8 execution observed')
         if baseline_visual is not None:
             record['original_input_visual_tokens'] = baseline_visual
         original = record['original_input_visual_tokens']
-        record.update(decoder_layer_visual_tokens=[record['input_visual_tokens']] * self.model.config.text_config.num_hidden_layers,
+        record.setdefault('decoder_layer_visual_tokens', [record['input_visual_tokens']] * self.model.config.text_config.num_hidden_layers)
+        record['prefill_token_layer_workload'] = sum(record['input_text_tokens'] + n for n in record['decoder_layer_visual_tokens'])
+        record.update(
             actual_retention=record['input_visual_tokens'] / original if original else None,
             index=self.index, fixed_output_profile_seconds=profile,
             fixed_output_profile_tokens=self.job['policy']['profile_tokens'],
             peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),
-            fused_int4_calls=self.audit['fused_calls'] - before,
+            fused_int4_calls=self.audit['fused_calls'] - before if self.job['model'] == 'qat_w4' else 0,
+            fused_w8_calls=self.audit['fused_calls'] - before if self.job.get('w8_runtime') == 'packed' else 0,
             generated_token_ids=generated[0].tolist(), max_new_tokens=cap)
-        self.index += 1
         with (self.attempt / 'telemetry.jsonl').open('a') as stream:
             stream.write(json.dumps(record) + '\n'); stream.flush()
+        if cap == generated.numel() and int(generated[0, -1]) not in (
+                self.model.generation_config.eos_token_id if isinstance(self.model.generation_config.eos_token_id, list)
+                else [self.model.generation_config.eos_token_id]):
+            self.event('output_cap_reached', level='WARNING', message='Answer may be truncated; inspect before interpreting quality')
+        self.event('request_complete', generated_tokens=generated.numel(),
+            input_visual_tokens=record['input_visual_tokens'], completed=self.index + 1,
+            request_seconds=time.perf_counter() - request_started)
+        self.index += 1
         # Existing image/video workers slice at the original prompt length.
         return torch.cat([inputs['input_ids'], generated], dim=1)
 

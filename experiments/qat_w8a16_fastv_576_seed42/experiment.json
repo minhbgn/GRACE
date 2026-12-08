@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "student": "released_bf16",
+  "teacher": "released_bf16",
+  "bit_widths": [8],
+  "models": {
+    "qat_w8": {
+      "path": "models/Qwen3-VL-2B-LoRA-QAT-W8A16",
+      "environment": "QAT_W8_MODEL_DIR",
+      "kind": "trained",
+      "bits": 8,
+      "method": "qat",
+      "expected_steps": 256
+    },
+    "released_bf16": {
+      "path": "models/Qwen3-VL-2B-GRACE-BF16",
+      "environment": "BASE_MODEL_DIR",
+      "repository": "ForeverBlue/Qwen3-VL-2B-GRACE-BF16",
+      "revision": "82f9a267340f65a3619be0e19daf6582d3998a5f",
+      "weights_sha256": "4b522cda73d4ebd792e97a89cbca51091287b65c87e705be53f56c035715bfd3"
+    }
+  },
+  "comparisons": [],
+  "design": {
+    "methods": ["fastv"],
+    "retentions": [1.0, 0.5],
+    "image_max_pixels": 589824,
+    "image_min_pixels": 4096,
+    "max_new_tokens": 256,
+    "seed": 42,
+    "profile_tokens": 32,
+    "profile_samples": 3,
+    "profile_warmup": 1,
+    "profile_repeats": 3,
+    "video_population": "Deferred until global-prefill design and frozen subset validation"
+  }
+}
