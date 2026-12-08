@@ -40,6 +40,8 @@ env/
 htmlcov/
 
 # Training artifacts (never commit these)
+/models/Qwen3-VL-2B-LoRA-QAT-W8A16/
+/models/Qwen3-VL-2B-LoRA-GRACE-W8A16/
 checkpoints/
 outputs/
 runs/

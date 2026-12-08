@@ -1,8 +1,35 @@
 """Stable asset roots and source lookup for the organized evaluation package."""
 from pathlib import Path
+import os
+import sys
 
 EVALUATION_ROOT = Path(__file__).resolve().parent
 GRACE_ROOT = EVALUATION_ROOT.parent
+sys.path.insert(0, str(GRACE_ROOT / 'qwen-vl-finetune/scripts'))
+from constrained_experiment import Experiment as TrainingExperiment
+
+W8_EXPERIMENT = GRACE_ROOT / 'experiments/released_bf16_init_32k_b128_p589824_t4096_seed42'
+W8_MODELS = {
+    'qat_w8': ('Qwen3-VL-2B-LoRA-QAT-W8A16', 'QAT_W8_MODEL_DIR'),
+    'grace_w8': ('Qwen3-VL-2B-LoRA-GRACE-W8A16', 'GRACE_W8_MODEL_DIR'),
+}
+
+
+class EvaluationExperiment(TrainingExperiment):
+    """Use stable W8 export locations for the completed 576-cap control only.
+
+    Keep training configs and older experiments intact. Never fall back silently
+    to a different checkpoint when a relocated model is missing.
+    """
+    def __init__(self, config_path):
+        super().__init__(config_path)
+        if (self.config_path in {W8_EXPERIMENT / 'experiment.json', W8_EXPERIMENT / 'evaluation.json'}
+                and self.directory == W8_EXPERIMENT):
+            for name, (directory, environment) in W8_MODELS.items():
+                self.paths[name] = Path(os.environ.get(
+                    environment, GRACE_ROOT / 'models' / directory)).resolve()
+
+
 SOURCE_PATHS = {'audit_image_visual_tokens.py': 'audits/audit_image_visual_tokens.py',
  'audit_local_scoring.py': 'audits/audit_local_scoring.py',
  'check_re_evaluation_gate.py': 'audits/check_re_evaluation_gate.py',

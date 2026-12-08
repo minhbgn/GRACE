@@ -18,7 +18,8 @@ import sys
 
 from evaluation.paths import GRACE_ROOT as ROOT
 sys.path.insert(0, str(ROOT / 'qwen-vl-finetune/scripts'))
-from constrained_experiment import Experiment, check_processor_compatibility, pin, read, sha
+from constrained_experiment import check_processor_compatibility, pin, read, sha
+from evaluation.paths import EvaluationExperiment as Experiment
 from evaluation.audits.summarize_constrained_evals import SUITES, EXPECTED, validate_result, summarize_matrix
 
 

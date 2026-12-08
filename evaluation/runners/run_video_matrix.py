@@ -22,7 +22,8 @@ import sys
 from evaluation.protocols.video_protocol import DEFAULT_DATA, ROOT, SUITES, digest, load_suite
 
 sys.path.insert(0, str(ROOT / 'qwen-vl-finetune/scripts'))
-from constrained_experiment import Experiment, checkpoint_files, pin, read, sha
+from constrained_experiment import checkpoint_files, pin, read, sha
+from evaluation.paths import EvaluationExperiment as Experiment
 
 DEFAULT = ROOT / 'experiments/released_bf16_init_32k_b128_p589824_t4096_seed42'
 

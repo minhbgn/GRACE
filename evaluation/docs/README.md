@@ -34,6 +34,7 @@ The full matrix is complete at 120/120 configurations. The two newest matched Vi
 
 | Purpose | Guide | Entry point |
 | --- | --- | --- |
+| Stable LoRA-QAT / LoRA-GRACE W8 locations | [Model relocation](README_w8_model_locations.md) | [relocate_w8_models.sh](../data_tools/relocate_w8_models.sh) |
 | Completed packed-INT4/token-reduction matrix | [Experiment commands](../../experiments/README.md) | [evaluate.py](../runners/evaluate.py) |
 | Combined saved-artifact matrix/timing audit | [Merged results](../../reports/SUMMARY.md) | [compile_results.py](../audits/compile_results.py) |
 | VideoMME 25-short/25-medium serial timing extrapolation | [Timing subset](README_videomme_timing_subset.md) | [run_videomme_timing_subset.py](../runners/run_videomme_timing_subset.py) |

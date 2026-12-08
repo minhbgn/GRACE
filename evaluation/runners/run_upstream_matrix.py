@@ -24,7 +24,7 @@ import sys
 
 from evaluation.runners.run_lmms_matrix import DEFAULT, ROOT, checkpoint_files, digest, environment, pin, read, selected, sha, verified_completion, write
 from evaluation.runners.run_constrained_matrix_evals import suites, dataset_fingerprint
-from constrained_experiment import Experiment
+from evaluation.paths import EvaluationExperiment as Experiment
 from evaluation.audits.summarize_constrained_evals import EXPECTED, ID_FIELDS, SUITES
 from evaluation.protocols.paper_acceptance import PAPER, SOURCE as PAPER_SOURCE, assess
 

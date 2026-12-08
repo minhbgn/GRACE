@@ -23,7 +23,8 @@ import sys
 
 from evaluation.paths import GRACE_ROOT as ROOT
 sys.path.insert(0, str(ROOT / 'qwen-vl-finetune/scripts'))
-from constrained_experiment import Experiment, checkpoint_files, pin, read, sha
+from constrained_experiment import checkpoint_files, pin, read, sha
+from evaluation.paths import EvaluationExperiment as Experiment
 
 COMMIT = '88b23e2bfa16a1edbc16e9e238ed82130b3a4f56'
 SOURCE = ROOT / 'third_party/lmms-eval-v0.7.1'
