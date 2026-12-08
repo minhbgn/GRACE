@@ -17,7 +17,10 @@ token reduction after completing weight quantization-aware training. The primary
 evaluation path will use a validated packed W8A16 runtime. The current W8 export,
 stored in floating-point tensors, remains the numerical reference for conversion.
 The [implementation handoff](IMPLEMENTATION.md) describes the opt-in runtime,
-checks, environment setup and bounded manual commands. No GPU run is claimed.
+checks, environment setup and bounded manual commands. The first user-run GPU
+diagnostic reached W8 packing and failed the loader's FP32 saved-scale assertion;
+the local dtype fix is CPU-validated, with a fresh server retry pending. This
+failure is not a passed conversion or FastV GPU gate.
 
 ## Research scope and A1 reference
 
@@ -88,7 +91,9 @@ certify all three.
    tensors. Record hashes and preserve the original export.
 2. **Preserve the trained quantization.** Recover and verify signed INT8 codes
    using the saved group scales. The reference computation is approximately
-   `W_export = BF16(q * exp(log_scale))`, with `q` in `[-128, 127]`. Account for
+   `W_export = BF16(q * exp(log_scale.float()))`, with `q` in `[-128, 127]`.
+   Saved `log_scale` may be BF16/FP16 after a module dtype cast: promote the saved
+   values before exponentiation, matching the trainer. Account for
    floating-point storage rounding. Check reconstruction and code preservation;
    do not assume recovery is exact or replace scales with newly calibrated ones.
    If required scale/code evidence is unavailable, stop conversion and report it.

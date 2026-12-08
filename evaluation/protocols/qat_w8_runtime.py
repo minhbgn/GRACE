@@ -66,14 +66,21 @@ def recover_codes(weight, log_scale, group_size=128):
 
     Original pre-rounding codes are not stored by the trainer. This verifies a
     recovered grid representation against the available rounded-weight evidence.
+    Saved log_scale can be FP16/BF16 after a module dtype cast. Match the
+    trainer's _quantize_weight exactly: exp(log_scale.float()), not a low-
+    precision exp followed by conversion. Never modify the saved tensor.
     """
     if weight.ndim != 2 or weight.shape[1] % group_size or group_size != 128:
         raise ValueError('Expected a W8/group-128 matrix with input-axis groups')
-    if log_scale.numel() != weight.numel() // group_size or log_scale.dtype != torch.float32:
-        raise ValueError('Expected one FP32 learned log_scale per group')
+    expected_groups = weight.numel() // group_size
+    if log_scale.numel() != expected_groups:
+        raise ValueError(f'Expected one learned log_scale per group: expected {expected_groups}, '
+                         f'got {log_scale.numel()} with shape {tuple(log_scale.shape)}')
+    if log_scale.dtype not in (torch.float16, torch.bfloat16, torch.float32):
+        raise ValueError(f'Unsupported saved log_scale dtype: {log_scale.dtype}; expected FP16/BF16/FP32')
     if weight.dtype not in (torch.bfloat16, torch.float16, torch.float32):
         raise ValueError('Unsupported export weight dtype')
-    scale = log_scale.detach().reshape(weight.shape[0], -1).exp()
+    scale = log_scale.detach().float().reshape(weight.shape[0], -1).exp()
     if not bool(torch.isfinite(scale).all()) or not bool((scale > 0).all()) or not bool(torch.isfinite(weight).all()):
         raise ValueError('Nonfinite weights/scales or nonpositive scales')
     grouped = weight.float().reshape(*scale.shape, group_size)
@@ -126,7 +133,7 @@ def convert_w8(model, sidecar, *, sidecar_sha256, progress=None):
         raise ValueError('QAT sidecar must cover exactly the decoder attention/MLP linears')
     audit = dict(runtime='packed signed W8A16 Triton; tile-local dequantization',
         deployment_validated=False, fused_calls=0, converted_modules=0,
-        integer_storage='int8', scale_storage='FP32 learned exp(log_scale)',
+        integer_storage='int8', scale_storage='FP32 learned exp(saved log_scale.float())',
         activation_dtype='unchanged FP16/BF16', accumulation_dtype='FP32',
         sidecar_sha256=sidecar_sha256, exact_export_reconstruction=True, modules=[])
     replacements = []
@@ -142,10 +149,16 @@ def convert_w8(model, sidecar, *, sidecar_sha256, progress=None):
         bias = sidecar.get(name + '.bias')
         if (bias is None) != (original.bias is None) or (bias is not None and not torch.equal(bias, original.bias.detach().cpu())):
             raise ValueError(f'Sidecar/export bias mismatch: {name}')
-        codes, scales = recover_codes(weight, sidecar[name + '.log_scale'])
+        log_scale = sidecar[name + '.log_scale']
+        try:
+            codes, scales = recover_codes(weight, log_scale)
+        except ValueError as error:
+            raise ValueError(f'{name}: {error}; weight_shape={tuple(weight.shape)}, '
+                             f'log_scale_dtype={log_scale.dtype}, log_scale_shape={tuple(log_scale.shape)}') from error
         packed = QATW8Linear(codes, scales, bias, audit)
         replacements.append((name, packed))
         audit['modules'].append(dict(name=name, shape=list(weight.shape),
+            source_log_scale_dtype=str(log_scale.dtype), source_log_scale_shape=list(log_scale.shape),
             weight_bytes=packed.qweight.numel(), scale_bytes=packed.scales.numel() * 4))
     for name, packed in replacements:
         parent, _, child = name.rpartition('.')

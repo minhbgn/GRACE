@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Singapore",
+  "kind": "local_saved_scale_dtype_fix_cpu_validation",
+  "status": "passed",
+  "tests": 52,
+  "elapsed_seconds": 13.932,
+  "environment": {
+    "python": "3.12.13",
+    "torch": "2.5.1+cpu",
+    "torchvision": "0.20.1+cpu",
+    "transformers": "5.9.0",
+    "triton": "3.1.0"
+  },
+  "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+  "working_directory": "reproduction/GRACE",
+  "source_commits": {
+    "parent": "320eabde26583cb73b2c56301ece21b737566b24",
+    "grace": "01e244666fde4a70df229394236f80884bf196fa",
+    "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+  },
+  "source_state": "Uncommitted local fix on the committed observability baseline; previous records preserved.",
+  "reproduction": "Actual QuantizedLinear and materialize_quantized_state_dict reproduce the prior dtype assertion after module casts to BF16/FP16.",
+  "new_contracts": [
+    "Accept FP16/BF16/FP32 saved log_scale with exact group count.",
+    "Compute exp(log_scale.float()) exactly as the trainer; packed scales stay FP32.",
+    "Recover exact integer codes and stored weights from real exporter fixtures.",
+    "Do not mutate saved scale tensors or recalibrate them.",
+    "Reject off-grid weights and invalid metadata; report module name, dtype and shape."
+  ],
+  "code_sha256": {
+    "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+    "evaluation/runners/evaluation_health.py": "39cd960d09112871c262e5810b7681da320145173b2a36b7f3696185ee6200b1",
+    "evaluation/tests/test_evaluation_progress.py": "269e228648b1bfdb13dddcea0ea9c889af2211dd10d90e6c8bf941f4b376329c",
+    "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+    "evaluation/protocols/qat_w8_runtime.py": "fba07bfc3d2fc0caee79d3a6bdeadc639d098e687c1f787e167d3412593fc5a2",
+    "evaluation/runners/run_token_reduction_matrix.py": "fe9d818e6d388f00beb9dd300746e8292682626fb3340c2e962604fb9cf0da70",
+    "evaluation/tests/check_fastv_w8.py": "4c9e01b4eb37fe7deda8a20077e5fe25c3f1f4b86cac0c7b13aa0fa533745b5d",
+    "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+    "evaluation/tests/test_qat_w8_runtime.py": "c3d2166e500c33f3a9d9949e3a80832e1401fc34f2fc1e3f031ab96539b634a4",
+    "evaluation/tests/test_fastv_matrix.py": "d45e1edcabc5271437a15e7e55749fe2b174df3996429faa810609cabb166715",
+    "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+    "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+    "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b",
+    "experiments/qat_w8a16_fastv_576_seed42/.gitignore": "9cecd5c3e425f23d1d53c17f14785981c83fdbd7cb8c9d0dbcc21a8df88e71f8",
+    "qwen-vl-finetune/qwenvl/train/qat_modules.py": "8b2896a07d61c3d8923e8bb0fe7c4b2a59b35c88d5f27b7a80391e009e6a7df7"
+  },
+  "cuda_executed_by_agent": false,
+  "server_accessed_by_agent": false,
+  "user_reported_gpu_gate": {
+    "status": "failed",
+    "stage": "packing_w8",
+    "modules_done": 0,
+    "modules_total": 196,
+    "timestamp_utc": "2026-12-08T05:22:56",
+    "error": "Expected one FP32 learned log_scale per group",
+    "saved_tensor_metadata_available": false
+  },
+  "full_checkpoint_conversion_validated": false,
+  "limitations": [
+    "No access to the real server checkpoint/sidecar; actual saved dtype/shape not in supplied trace.",
+    "Fresh manual GPU gate required for the full checkpoint; no tolerance or correctness guard was relaxed."
+  ]
+}

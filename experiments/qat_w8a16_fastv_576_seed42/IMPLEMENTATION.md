@@ -1,7 +1,8 @@
 # Static FastV / W8 implementation handoff
 
 **8 December 2026, Asia/Singapore.** Local implementation and CPU evidence;
-protected-server execution and pretrained-model validation remain pending.
+the first user-run server diagnostic failed during packing (see the dtype-fix
+follow-up below). A passed pretrained-model/conversion gate remains pending.
 
 **Progress logging follow-up, 8 December:** New launches print readable stages
 and question progress with periodic heartbeats; see
@@ -186,6 +187,37 @@ The tiny model uses random weights, float32 CPU activations, seed 42 and short
 synthetic image inputs; this cannot establish BF16 GPU behavior or quality.
 
 ## Manual server packet 1: conversion and static correctness
+
+### Saved-scale dtype correction — user-reported failure, 8 December
+
+The supplied log (PID 717672, 05:22:56 UTC / 13:22:56 SGT) reached `packing_w8`
+at 0/196 modules and failed `Expected one FP32 learned log_scale per group`.
+The log alone does not report the saved tensor's dtype or shape. A local fixture
+using the actual `QuantizedLinear` and `materialize_quantized_state_dict`
+reproduced this error for both BF16 and FP16 modules: module dtype casts also
+cast `log_scale`, and the sidecar preserves that dtype.
+
+`recover_codes` now accepts FP16/BF16/FP32 saved logs and computes
+`exp(log_scale.float())`, matching the trainer's `_quantize_weight`. Promotion
+preserves the saved values; it does not recover an earlier FP32 master copy or
+recalibrate scales. Packed scales remain FP32. Group counts, integer bounds,
+sidecar/export equality and bitwise weight reconstruction remain mandatory.
+Audit rows include source log dtype/shape; failures identify the module and
+metadata, so a true count mismatch remains diagnosable and fails safely.
+
+**Local validation:** 52 CPU tests passed in 13.932 seconds, including actual
+exporter fixtures for three saved dtypes, unchanged saved tensors, exact recovery,
+invalid-grid rejection and module-context failures. See
+[the new validation record](local_scale_dtype_cpu_validation_20261208.json).
+Historical validation records remain intact. No dependencies, trainer, kernel,
+model export or sidecar were modified. The server assets remain unavailable
+locally; a successful real-checkpoint conversion is not yet established.
+
+After synchronizing the reviewed fix through the normal workflow, retain the
+failed attempt and rerun the gate with a fresh directory such as
+`outputs/gate_sdpa_scale_dtype_fix_001` and the same model, image, SDPA/layer,
+tolerances and 20-minute limit below. No retraining or environment reinstall is
+needed for this fix. GPU selection and execution remain manual.
 
 Proposed budget: **one idle A100 40GB**, at most **20 wall minutes / 0.34 GPU-h**,
 one attempt, eight forced output tokens and three replay steps on one image.

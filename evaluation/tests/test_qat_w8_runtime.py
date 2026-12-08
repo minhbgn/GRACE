@@ -11,6 +11,7 @@ import torch
 from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'qwen-vl-finetune'))
 from evaluation.protocols.qat_w8_runtime import recover_codes, QATW8Linear, convert_w8, validate_w8_gate, load_w8
 
 
@@ -38,10 +39,46 @@ class W8Tests(unittest.TestCase):
         bad = weight.clone()
         bad[0, 0] = .013
         for candidate, scales in ((bad, scale), (weight * float('nan'), scale),
-                (weight, scale * float('inf')), (weight, scale[:1]), (weight, scale.half()),
+                (weight, scale * float('inf')), (weight, scale[:1]), (weight, scale.long()),
+                (weight, scale.double()),
                 (torch.ones_like(weight) * 100, scale)):
             with self.assertRaises(ValueError):
                 recover_codes(candidate, scales)
+
+    def test_saved_scale_dtype_matches_real_qat_exporter(self):
+        from qwenvl.train.qat_modules import QuantizedLinear, materialize_quantized_state_dict
+        for saved_dtype in (torch.float16, torch.bfloat16, torch.float32):
+            with self.subTest(saved_dtype=saved_dtype):
+                torch.manual_seed(42)
+                layer = QuantizedLinear.from_linear(nn.Linear(256, 64, bias=False), bits=8,
+                    group_size=128).to(dtype=saved_dtype)
+                model = nn.Module()
+                model.linear = layer
+                sidecar = materialize_quantized_state_dict(model)
+                weight, logs = sidecar['linear.weight'], sidecar['linear.log_scale']
+                self.assertEqual(logs.dtype, saved_dtype)
+                saved_logs = logs.clone()
+                recovered, scale = recover_codes(weight, logs)
+                expected_scale = logs.float().exp().reshape(64, 2)
+                expected_codes = (layer.weight.detach().float().reshape(64, 2, 128) /
+                                  expected_scale[..., None]).round().clamp(-128, 127).reshape_as(weight)
+                torch.testing.assert_close(recovered, expected_codes.to(torch.int8), rtol=0, atol=0)
+                torch.testing.assert_close(scale, expected_scale, rtol=0, atol=0)
+                restored = (recovered.float().reshape(64, 2, 128) * scale[..., None]).reshape_as(weight).to(weight.dtype)
+                self.assertTrue(torch.equal(restored, weight))
+                self.assertTrue(torch.equal(logs, saved_logs))
+                self.assertEqual(logs.dtype, saved_dtype)
+                self.assertEqual(scale.dtype, torch.float32)
+                if saved_dtype != torch.float32:
+                    self.assertFalse(torch.equal(scale.flatten(), logs.exp().float()))
+
+    def test_low_precision_scale_still_requires_exact_export_grid(self):
+        logs = torch.tensor([-3.013], dtype=torch.bfloat16)
+        # Weights from a different scale cannot be made valid merely by accepting
+        # BF16 metadata. Reconstruction remains bitwise, with no recalibration.
+        weight = torch.full((1, 128), .013, dtype=torch.bfloat16)
+        with self.assertRaisesRegex(ValueError, 'reconstruction differs'):
+            recover_codes(weight, logs)
 
     def fake_export(self):
         model = nn.Module()
@@ -85,6 +122,25 @@ class W8Tests(unittest.TestCase):
         sidecar.pop(next(key for key in sidecar if key.endswith('.log_scale')))
         with self.assertRaisesRegex(ValueError, 'exactly the decoder'):
             convert_w8(model, sidecar, sidecar_sha256='test')
+
+    def test_conversion_accepts_saved_bf16_scales_and_reports_bad_module(self):
+        model, sidecar = self.fake_export()
+        for key in sidecar:
+            if key.endswith('.log_scale'):
+                sidecar[key] = sidecar[key].bfloat16()  # -5 is represented exactly
+        audit = convert_w8(model, sidecar, sidecar_sha256='bf16-scale-fixture')
+        self.assertEqual(audit['converted_modules'], 7)
+        self.assertTrue(all(item['source_log_scale_dtype'] == 'torch.bfloat16' for item in audit['modules']))
+        self.assertTrue(all(item['source_log_scale_shape'] == [128] for item in audit['modules']))
+        model, sidecar = self.fake_export()
+        name = 'model.language_model.layers.0.mlp.down_proj'
+        original = model.get_submodule(name)
+        sidecar[name + '.log_scale'] = torch.zeros(1, dtype=torch.bfloat16)
+        with self.assertRaisesRegex(ValueError, name + ': Expected one learned log_scale per group') as caught:
+            convert_w8(model, sidecar, sidecar_sha256='bad-count-fixture')
+        self.assertIn('log_scale_dtype=torch.bfloat16', str(caught.exception))
+        self.assertIn('log_scale_shape=(1,)', str(caught.exception))
+        self.assertIs(model.get_submodule(name), original)
 
     def test_gate_rejects_changed_or_missing_evidence(self):
         for report in ({}, {'status': 'failed'}, {'status': 'passed', 'kind': 'wrong'}):
