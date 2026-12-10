@@ -1,0 +1,193 @@
+{
+  "kind": "local_postquant_environment_fix_cpu_validation",
+  "created_utc": "2026-12-10T10:59:53.174021+00:00",
+  "git_base": "730ce92ffa473c3986c81f3d3bad50036b52390b",
+  "user_report": {
+    "attempt": "attempt_20261210T102848_909244Z",
+    "failure_stage": "initialization_environment_check",
+    "model_loader_returned": true,
+    "fixture_generation_started": false,
+    "benchmark_cells_dispatched": false,
+    "exception_type": "ValueError",
+    "diagnostic_bundle": "postquant_static_001_20261210T102927_810552Z",
+    "diagnostic_bundle_transferred_locally": false,
+    "selected_wall_budget_hours": 72
+  },
+  "diagnosis": {
+    "bug": "Live capability tuple is unequal to the same JSON list",
+    "parent_capability": [
+      8,
+      0
+    ],
+    "live_tuple_cpu_reproduction_false_mismatch_fields": [
+      "capability"
+    ],
+    "normalized_cpu_reproduction": {
+      "status": "passed",
+      "expected": {
+        "gpu": "NVIDIA A100-SXM4-40GB",
+        "capability": [
+          8,
+          0
+        ],
+        "torch": "2.5.1+cu121",
+        "cuda": "12.1",
+        "transformers": "5.9.0",
+        "triton": "3.1.0"
+      },
+      "actual": {
+        "gpu": "NVIDIA A100-SXM4-40GB",
+        "capability": [
+          8,
+          0
+        ],
+        "torch": "2.5.1+cu121",
+        "cuda": "12.1",
+        "transformers": "5.9.0",
+        "triton": "3.1.0"
+      },
+      "matches": {
+        "gpu": true,
+        "capability": true,
+        "torch": true,
+        "cuda": true,
+        "transformers": true,
+        "triton": true
+      }
+    },
+    "other_actual_server_mismatches_not_excluded": true
+  },
+  "correction": {
+    "capability_tuple_list_canonicalization_only": true,
+    "exact_six_field_checks_preserved": true,
+    "missing_malformed_fields_rejected": true,
+    "shared_worker_reader_export_check": true,
+    "field_comparisons_persisted": true,
+    "field_specific_errors": true,
+    "fresh_output": "experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_002",
+    "original_attempt_protocol_bundle_preserved": true
+  },
+  "validation": {
+    "tests": 53,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 16.902,
+    "command": "VIDEOMMMU_TEST_SOURCE=/tmp/grace-videommmu-pinned-utils.py /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_postquant_static evaluation.tests.test_video_fastv evaluation.tests.test_export_run_audit",
+    "actual_gate_entry_point_tested": true,
+    "model_loading_and_live_environment_simulated": true,
+    "reader_and_export_real_drift_checks": true,
+    "compiled": true,
+    "bash_syntax_passed": true
+  },
+  "environment": {
+    "python": "3.12.14",
+    "torch": "2.5.1+cpu",
+    "transformers": "5.9.0"
+  },
+  "changed_files": {
+    "evaluation/protocols/video_fastv_contract.py": "9d544a4d22dea7887c38a4bfc5f246b5845089fb9784ade758753115badcd0cd",
+    "evaluation/tests/check_video_fastv_w8.py": "2b9e92f7453b804c7050b7a9912cafe481164a95c2ce8c23e7d175bc01ad08a7",
+    "evaluation/runners/run_postquant_static.py": "90e7e2330d87422196bc2eb1726af91af1d3098a900f06ef1665ebe2f169bfff",
+    "evaluation/audits/export_postquant_static.py": "6d4e21771a23a6396e5c5b75797ff1887eade154a60072cd37e1512dba514d6a",
+    "evaluation/tests/test_postquant_static.py": "9385b76e60e3d6a565f0bb7f5593d985ca49ff85f156e7230e3dcd7c8e4983b5",
+    "experiments/qat_w8a16_fastv_576_seed42/postquant_static.json": "80a4603aba8a3cbeaf8d4f4144a52e30bdcab6055e66c0b5717fb0efcf7cd716"
+  },
+  "packet_source_identity": {
+    "evaluation/AI2D/eval_ai2d.py": "f402f2ca7ae44ed6c4057b741311df89adee2378bd07784b893e82ad98dbe27d",
+    "evaluation/HallusionBench/eval_hallusion.py": "f732896ca1aaacd548c13bcb67f9c791ea3289b70b09ea1b0658679751c6db31",
+    "evaluation/MMBench/eval_mmbench.py": "55a83d412c3746e06bbd84a4a2c00aa9213fc1d1ac118785c84014bf5097f66b",
+    "evaluation/MMStar/eval_mmstar.py": "12b3a5932b3a58ce48b438e5caaa6c51fd9a720b136c64b34030887bb1d7d9bb",
+    "evaluation/SEEDBench/eval_seedbench.py": "ea7875e4b0e48c9c6ac7d01b2ec54176aa6b3674b9f546fa441340fd2c1b1946",
+    "evaluation/ScienceQA/eval_scienceqa.py": "bd015aa10686e170cca141e69b7b74dc4268ac6ef00e65afd3a9913765533a1c",
+    "evaluation/audits/export_postquant_static.py": "6d4e21771a23a6396e5c5b75797ff1887eade154a60072cd37e1512dba514d6a",
+    "evaluation/audits/rescore_saved_protocols.py": "6659fc218865751e374a775c16b7ea2227fa32733a570b49507e9550781dcc44",
+    "evaluation/audits/summarize_constrained_evals.py": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf",
+    "evaluation/mmmu/eval_mmmu.py": "a6102b462da9b1b1525e996618f40860e689687b991b1f4e6001b4fdd7250754",
+    "evaluation/paths.py": "1a649c7641be013f04ff7924526345d677dd2ac9b399693a2d076ffe7dbfa5f2",
+    "evaluation/protocols/artifact_layout.py": "dd7b855ce7fd964eba2e5c715ba0e9ba3322565a66c6f8b629208e6264df4fd3",
+    "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+    "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+    "evaluation/protocols/gpu_job_queue.py": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5",
+    "evaluation/protocols/gpu_reservation.py": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8",
+    "evaluation/protocols/image_pilot.py": "fc1931141dbda4ed8afac7b5ffaaab32c0645304f822f746cdedaa71929fd278",
+    "evaluation/protocols/int4_gemm.py": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86",
+    "evaluation/protocols/int8_gemm.py": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+    "evaluation/protocols/local_scoring.py": "c689131501db5cb65fb76358b10a93d2666e3e15e77be1f40d65e652f4ec9907",
+    "evaluation/protocols/matched_protocol.py": "b6ba63cef8c7a1f879761170b4eabba77f0e47a6f087bc54cd1e2e42aa6ff970",
+    "evaluation/protocols/pilot_continuation.py": "436e56e7be3a920b1562fcded7e0d654e7400a4029a0c7bc12a2dbfab22f630c",
+    "evaluation/protocols/postquant_static.py": "9c9f2058d213395cc885ed9210024ae724ac16698e9d54ba298f78302443d144",
+    "evaluation/protocols/postquant_video_worker.py": "cdd40e75130a4182c47298a9ee5a6a6491c4e862874a2cd84f82ffa9a131ff63",
+    "evaluation/protocols/qat_w8_runtime.py": "fd9e7f620b9744fc71c58d434fcdb86d31bd5cc820ffd988ef8efe91ec406079",
+    "evaluation/protocols/token_reduction_runtime.py": "e7c710526c5ed22cf8d8c97aaa28d3dc44933ca5e1b4ede6cda844a08d9c6d17",
+    "evaluation/protocols/video_fastv_contract.py": "9d544a4d22dea7887c38a4bfc5f246b5845089fb9784ade758753115badcd0cd",
+    "evaluation/protocols/video_fastv_runtime.py": "8fa40f584836a1775f28ac189a38b6bc0fbf7bee5de32d7de2ae6b8e73df5cae",
+    "evaluation/protocols/video_memory_runtime.py": "fed0d9f94bd3cd4f5538d47321d5c3a63a83726c9852919e7b670aabda9da3c9",
+    "evaluation/protocols/video_population.py": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661",
+    "evaluation/protocols/video_protocol.py": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816",
+    "evaluation/protocols/video_representative.py": "1e7c672640253afa8a3024287abcece5a6f5bce1fe0673d0cca99be8787402c1",
+    "evaluation/provenance/output_layout_20261125/paths.json": "85b390593917cbfaae1f0568ddd6c92a7e0f1c2504d73a8070256976121697c4",
+    "evaluation/provenance/output_layout_20261125/sources.json": "1328b0e765c2c1698261f085d300bd6307427c3b2625b167cf985a4375b149c5",
+    "evaluation/runners/continue_static_fastv_pilot.py": "da9a6643e8b1ea53f6ada13d08f7825585b050f2451f97cd5dcf3a67410107b8",
+    "evaluation/runners/run_constrained_matrix_evals.py": "7432cff605f0230062cbef8e46f0d232ee69e5e10d9d1e98373fd08906b678cb",
+    "evaluation/runners/run_lmms_matrix.py": "216ff8136924e8d88bf3506d3b13afb78cba29db89a8b0614bf7a00d72121c78",
+    "evaluation/runners/run_local_development.py": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f",
+    "evaluation/runners/run_postquant_static.py": "90e7e2330d87422196bc2eb1726af91af1d3098a900f06ef1665ebe2f169bfff",
+    "evaluation/runners/run_token_reduction_matrix.py": "f1c819ba1b6545169d6ed3332c419f8c58cdd1f5df62dd5fe4022ad82521e29b",
+    "evaluation/tests/check_int4_kernel.py": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905",
+    "evaluation/tests/check_video_fastv_w8.py": "2b9e92f7453b804c7050b7a9912cafe481164a95c2ce8c23e7d175bc01ad08a7",
+    "evaluation/tests/video_fastv_checks.py": "ed3a3593a43e0dcf718357310a97feb5412711af715cedd570e2f3f16691e15b",
+    "experiments/qat_w8a16_fastv_576_seed42/pilot_followup.json": "4f0f7f61c5e38f344b12cb5973ff14629fa0c0ecb48c82f1c4f7ac2b9f9e4a74",
+    "experiments/qat_w8a16_fastv_576_seed42/run_static_followup.sh": "1311a0367cf7c641025301cc4c9a0f8020ae11546ad766bc535a90792d06e0cc",
+    "experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh": "1b80edf546e4aef7135572198b1465d65bea657564736ed02c00def98da2cf41",
+    "qwen-vl-finetune/qwenvl/quantize/awq_linear.py": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a",
+    "qwen-vl-finetune/qwenvl/quantize/qat_to_awq.py": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79",
+    "qwen-vl-finetune/scripts/constrained_experiment.py": "6d51c8d847b86ed384f17fe27d89f3f86ad257a739f19cffd0672ba3740d37ab"
+  },
+  "source_changes_from_previous_receipt": {
+    "evaluation/audits/export_postquant_static.py": {
+      "previous_sha256": "16cfb2c09b6d070606d8b88a74781ce27de7d47130ed841803545e4353aa3b70",
+      "current_sha256": "6d4e21771a23a6396e5c5b75797ff1887eade154a60072cd37e1512dba514d6a"
+    },
+    "evaluation/protocols/video_fastv_contract.py": {
+      "previous_sha256": "8165ef45b2cfa96d3d779e36d5d8e5dc667886594c86c63f19926947d5b6b0ed",
+      "current_sha256": "9d544a4d22dea7887c38a4bfc5f246b5845089fb9784ade758753115badcd0cd"
+    },
+    "evaluation/runners/run_postquant_static.py": {
+      "previous_sha256": "867e9417428e49e38b897239c2ea3f865fe60267279ef8250cbefc296ec84b71",
+      "current_sha256": "90e7e2330d87422196bc2eb1726af91af1d3098a900f06ef1665ebe2f169bfff"
+    },
+    "evaluation/tests/check_video_fastv_w8.py": {
+      "previous_sha256": "4809ba81c89c99f70c3aba47bd68c3a54e3225b8ec61e9ed1823c3651a5f3b62",
+      "current_sha256": "2b9e92f7453b804c7050b7a9912cafe481164a95c2ce8c23e7d175bc01ad08a7"
+    }
+  },
+  "historical_receipts": {
+    "local_postquant_static_cpu_validation_20261210.json": "c4d3d357d1819ef588f6c6585e6c3ee4b246f926732d34117feb5a97371986a4",
+    "local_postquant_preflight_fix_cpu_validation_20261210.json": "c718fe607aa7190eda70eefbcd670ff2d1db111246aaeb0bb39434867831b26b",
+    "local_postquant_video_policy_fix_cpu_validation_20261210.json": "b1303ff5ff4f6b032ee51dbbfb753b051fdac1cf518d636d1ff6d62f409bfe27"
+  },
+  "gate_critical_sources_unchanged": true,
+  "gate_critical_source_identity": {
+    "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+    "evaluation/protocols/dynamic_fastv_runtime.py": "c5bd9cc1285bbc6adae7d4de1fcf70fac58539aafd2d09f572f8594d00b0fe42",
+    "evaluation/tests/dynamic_fastv_checks.py": "b7bbc3fc4861989b7ad4407e0bc21b10ea3acf8611dfc31c372f66684ceba65c",
+    "evaluation/protocols/qat_w8_runtime.py": "fd9e7f620b9744fc71c58d434fcdb86d31bd5cc820ffd988ef8efe91ec406079",
+    "evaluation/protocols/int8_gemm.py": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+    "evaluation/protocols/token_reduction_runtime.py": "e7c710526c5ed22cf8d8c97aaa28d3dc44933ca5e1b4ede6cda844a08d9c6d17",
+    "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+    "evaluation/protocols/w8_gate_contract.py": "3689177f6955077f08d761dd5b83f51f40eaf63bb0b0ecaa76cc9e1b7d3d4c2d",
+    "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+    "evaluation/tests/check_fastv_w8.py": "037e494b275b6221c6daa4ffc5f1baae5c3a1cccfe8e9a585fecaa1d393eb416"
+  },
+  "gpu_executed": false,
+  "remote_executed": false,
+  "dependencies_changed": false,
+  "quality_pass": false,
+  "limitations": [
+    "Actual failed server environment values/report bytes not transferred locally",
+    "Other genuine live GPU differences remain possible and are not bypassed",
+    "Worker entry regression simulates loading and environment; no CUDA inference claimed",
+    "Fresh source-bound video gate and benchmark evidence remain pending"
+  ]
+}

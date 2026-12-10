@@ -13,6 +13,43 @@ EXECUTION = dict(vision_temporal_group_chunk=1, prefill_chunk_tokens=512,
     cache='full GPU KV; no eviction', timing_protocol='global_static_video_v1')
 
 
+ENVIRONMENT_FIELDS = ('gpu', 'capability', 'torch', 'cuda', 'transformers', 'triton')
+
+
+def compare_environments(actual, expected):
+    """Compare live and saved identities, normalizing only capability tuple/list.
+
+    torch.cuda.get_device_capability returns a tuple; JSON preserves its values
+    as a list. Versions/device names remain exact, and malformed/missing fields
+    are rejected even when both sides contain the same malformed value.
+    """
+    def canonical(environment):
+        values = {name: environment.get(name) for name in ENVIRONMENT_FIELDS}
+        capability = values['capability']
+        valid = isinstance(capability, (tuple, list)) and len(capability) == 2 and all(
+            type(part) is int and part >= 0 for part in capability)
+        if valid:
+            values['capability'] = list(capability)
+        return values, valid
+    live, live_capability_valid = canonical(actual)
+    saved, saved_capability_valid = canonical(expected)
+    matches = {name: (live[name] == saved[name] and
+        (live_capability_valid and saved_capability_valid if name == 'capability' else
+         isinstance(live[name], str) and bool(live[name]) and isinstance(saved[name], str)))
+        for name in ENVIRONMENT_FIELDS}
+    return dict(status='passed' if all(matches.values()) else 'failed',
+                expected=saved, actual=live, matches=matches)
+
+
+def require_environment(actual, expected):
+    comparison = compare_environments(actual, expected)
+    if comparison['status'] != 'passed':
+        details = '; '.join(f"{name}: expected={comparison['expected'][name]!r}, actual={comparison['actual'][name]!r}"
+            for name, matches in comparison['matches'].items() if not matches)
+        raise ValueError('Video gate device/runtime differs from parent: ' + details)
+    return comparison
+
+
 def pack_indices(indices, length):
     """Lossless numeric selection receipt, bounded by one bit per position."""
     values = indices.tolist() if hasattr(indices, 'tolist') else list(indices)

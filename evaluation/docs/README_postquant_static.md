@@ -4,6 +4,24 @@ Prepared locally on 10 December 2026. The user selected **static FastV first**
 and authorized one predetermined larger video-subset revision. Dynamic FastV,
 DART and SparseVLM are outside this packet. No GPU execution is claimed here.
 
+**Current correction — 10 December environment identity:** the child log shows
+that `_001` stopped at its initialization environment check before any fixture
+generation. Live capability `(8, 0)` was compared directly with the parent's
+JSON `[8, 0]`, so matching GPUs were falsely rejected. Shared validation now
+normalizes only capability tuple/list representation; GPU name, capability
+values and Torch/CUDA/Transformers/Triton versions remain strict. Expected/actual
+values and per-field matches are saved, with informative errors for real drift.
+**53 focused CPU checks pass**, including worker initialization and actual-drift
+rejection by completion reading/export.
+[Correction receipt](../../experiments/qat_w8a16_fastv_576_seed42/local_postquant_environment_fix_cpu_validation_20261210.json).
+The current spec now targets **`outputs/postquant_static_002`** so new source
+identities never overwrite the frozen failed `_001` packet. Synchronize the
+updated spec together with the code, preserve `_001` and its diagnostic bundle,
+then use the same combined command below. The original parent W8 gate is reused
+after its existing checks; the new video gate must pass afresh. Additional live
+environment differences cannot be excluded from the pasted exception alone;
+the read-only check below compares all saved fields without inference.
+
 **10 December video-policy correction:** the subsequent user run passed all five
 harness preflights, then raised `KeyError: 'video_fps'` while preparing its first
 fixture. The image-only historical policy has no video sampling field. The new
@@ -35,9 +53,8 @@ the combined gate and benchmark command is:
 bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh run --budget-hours 72
 ```
 
-**72 hours is a proposed ceiling to review before running, not a measured W8
-estimate or a previously approved GPU allocation.** Choose the budget you can
-allocate. Historical W4 model time for the paired revised video sample is
+The supplied user-run commands select a **72-hour wall ceiling**. This is not
+a measured W8 runtime estimate. Historical W4 model time for the paired revised video sample is
 52.03 hours, excluding profiles, I/O and all images. Packed W8 may differ
 substantially. A smaller explicit budget is supported: the controller stops
 before a cell whose planning allowance exceeds the time left, exports evidence,
@@ -52,6 +69,29 @@ upgrade is needed. Keep the pinned `grace` environment, exact reviewed packed-W8
 checkpoint and original BF16 v3 report on the server. The report is found by
 its exact SHA256 in the experiment's `outputs/` tree; if moved, append
 `--gate /path/to/original/report.json`.
+
+## Check the existing environment records without inference
+
+After synchronizing the correction, the existing failed report can confirm
+whether its six saved device/runtime values match the parent. From GRACE root:
+
+```bash
+python - <<'PY'
+import json
+from pathlib import Path
+from evaluation.protocols.video_fastv_contract import require_environment
+attempt = Path('experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_001/video_gate/attempt_20261210T102848_909244Z')
+job = json.loads((attempt / 'job.json').read_text())
+failed = json.loads((attempt / 'report.json').read_text())
+parent = json.loads(Path(job['parent_gate']).read_text())
+print(json.dumps(require_environment(failed['environment'], parent['environment']), indent=2))
+PY
+```
+
+`status: passed` here means only that the saved environment fields agree. It
+does not change the failed report or pass the video gate. A real difference
+raises an error naming the field and expected/actual values; review it before
+another GPU attempt. This command reads files only and imports no tensor library.
 
 Two useful alternatives use the **same frozen packet**, without repeating a
 pilot or consuming CUDA during preflight:
@@ -170,7 +210,7 @@ on the coding machine, so their two existing integration tests cannot run here.
 ## One result handoff
 
 Each invocation preserves its raw attempts under
-`experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_001/` and prints
+`experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_002/` and prints
 `RETURN THIS ENTIRE BUNDLE: reports/run_audits/...`. Success, gate failure and
 budget stop all attempt collection. Keep the GPU job in a persistent terminal;
 the controller terminates only its own worker process group on timeout/interrupt.
@@ -180,7 +220,7 @@ process is stopped and no failed scientific gate is relabeled.
 If collection needs repeating, inference is unnecessary:
 
 ```bash
-python evaluation/audits/export_run_audit.py experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_001
+python evaluation/audits/export_run_audit.py experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_002
 # On the receiving local machine, using the printed bundle path:
 python evaluation/audits/export_run_audit.py verify reports/run_audits/PRINTED_BUNDLE_NAME
 ```

@@ -201,9 +201,8 @@ def checked_video_gate(output, frozen):
     if tracker.read(attempt / 'exit.json').get('returncode') != 0:
         raise ValueError('Video gate worker did not exit successfully')
     parent = protocol.read(protocol.read(output / 'preparation.json')['gate_job']['parent_gate'])
-    if any(report.get('environment', {}).get(name) != parent['environment'][name]
-           for name in ('gpu', 'capability', 'torch', 'cuda', 'transformers', 'triton')):
-        raise ValueError('Video gate device/runtime differs from its parent')
+    from evaluation.protocols.video_fastv_contract import require_environment
+    require_environment(report.get('environment', {}), parent['environment'])
     expected_fixtures = protocol.read(output / 'preparation.json')['gate_job']['fixtures']
     from evaluation.protocols.video_fastv_contract import validate_gate_report
     validate_gate_report(report, frozen, expected_fixtures, protocol.digest(expected_fixtures))
