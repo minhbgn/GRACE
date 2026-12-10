@@ -1,0 +1,15 @@
+{
+  "active_stage": "gate_generation",
+  "completed": 0,
+  "elapsed_seconds": 36.72875237464905,
+  "errors": 1,
+  "last_progress_unix": 1796911963.1439373,
+  "pid": 689730,
+  "processing_seconds": 0.0,
+  "stage": "worker_failed",
+  "started_unix": 1796911931.110396,
+  "status": "failed",
+  "time_unix": 1796911967.8391483,
+  "total": 6,
+  "warnings": 0
+}
