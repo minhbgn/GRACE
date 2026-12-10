@@ -1,0 +1,15 @@
+{
+  "active_stage": "moving_model_to_gpu",
+  "completed": 0,
+  "elapsed_seconds": 11.029486179351807,
+  "errors": 1,
+  "last_progress_unix": 1796898565.1752484,
+  "pid": 429307,
+  "processing_seconds": 0.0,
+  "stage": "worker_failed",
+  "started_unix": 1796898555.6787915,
+  "status": "failed",
+  "time_unix": 1796898566.7082777,
+  "total": 6,
+  "warnings": 0
+}

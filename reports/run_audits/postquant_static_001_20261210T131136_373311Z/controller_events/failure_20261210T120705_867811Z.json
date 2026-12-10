@@ -1,0 +1,5 @@
+{
+  "automatic_retry": false,
+  "error_type": "ValueError",
+  "status": "failed_or_interrupted"
+}

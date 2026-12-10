@@ -1,0 +1,118 @@
+{
+  "config": {
+    "architectures": [
+      "Qwen3VLForConditionalGeneration"
+    ],
+    "dtype": "bfloat16",
+    "eos_token_id": 151645,
+    "image_token_id": 151655,
+    "model_type": "qwen3_vl",
+    "pad_token_id": 151643,
+    "qat": {
+      "bits": 8,
+      "group_size": 128,
+      "num_replaced": 196,
+      "skip_keywords": []
+    },
+    "qat_lora": {
+      "alpha": 64,
+      "dropout": 0.05,
+      "enabled": true,
+      "merged": true,
+      "num_adapted": 112,
+      "r": 32,
+      "target_modules": []
+    },
+    "text_config": {
+      "attention_bias": false,
+      "attention_dropout": 0.0,
+      "bos_token_id": 151643,
+      "dtype": "bfloat16",
+      "eos_token_id": 151645,
+      "head_dim": 128,
+      "hidden_size": 2048,
+      "initializer_range": 0.02,
+      "intermediate_size": 6144,
+      "max_position_embeddings": 262144,
+      "model_type": "qwen3_vl_text",
+      "num_attention_heads": 16,
+      "num_hidden_layers": 28,
+      "num_key_value_heads": 8,
+      "rms_norm_eps": 1e-06,
+      "rope_parameters": {
+        "mrope_interleaved": true,
+        "mrope_section": [
+          24,
+          20,
+          20
+        ],
+        "rope_theta": 5000000
+      },
+      "tie_word_embeddings": true,
+      "use_cache": true,
+      "vocab_size": 151936
+    },
+    "tie_word_embeddings": true,
+    "use_cache": true,
+    "video_token_id": 151656,
+    "vision_config": {
+      "deepstack_visual_indexes": [
+        5,
+        11,
+        17
+      ],
+      "depth": 24,
+      "dtype": "bfloat16",
+      "hidden_size": 1024,
+      "in_channels": 3,
+      "initializer_range": 0.02,
+      "intermediate_size": 4096,
+      "model_type": "qwen3_vl_vision",
+      "num_heads": 16,
+      "num_position_embeddings": 2304,
+      "out_hidden_size": 2048,
+      "patch_size": 16,
+      "spatial_merge_size": 2,
+      "temporal_patch_size": 2
+    },
+    "vision_end_token_id": 151653,
+    "vision_start_token_id": 151652
+  },
+  "export_validation": {
+    "global_step": 256,
+    "initialization": {
+      "expected_weights_sha256": "4b522cda73d4ebd792e97a89cbca51091287b65c87e705be53f56c035715bfd3",
+      "recorded_weights_sha256": "4b522cda73d4ebd792e97a89cbca51091287b65c87e705be53f56c035715bfd3",
+      "relocated": true,
+      "verified_current_weights_sha256": "4b522cda73d4ebd792e97a89cbca51091287b65c87e705be53f56c035715bfd3"
+    }
+  },
+  "files_sha256": {
+    "chat_template.jinja": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+    "config.json": "06f9bff87b3230678fdf07c316bd755654f7385716262fac456b3aa9f5b19408",
+    "generation_config.json": "f8b689677eaf828e409db5b063a055c92c17c58b12a4338f872858fb31c491c2",
+    "launch_recipe.json": "f00a81a5db5f197515e3addb99e461f50b6a46b2c36b4753997a07141ac2355c",
+    "model.safetensors": "c92254b89cc5100be253dd9d40a5aa7e307dc8d19f143576e1866e72ed5fe366",
+    "processor_config.json": "6940b26e0bd531d790c0c95d0028f92004bd5c0b727b1a3711a55c4bd8bef631",
+    "run_summary.json": "e24832979b4b15a9c0583dbf6efd86979112597e3c3962f93e7fb9dc370a8e0e",
+    "tokenizer.json": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+    "tokenizer_config.json": "dc1e3bc77a3383536994ea3bd823ebe6337922f9e864a3b86150f8bfe5d22f39",
+    "trainable_parameters.json": "6b3d9b57bd4d2b0bdebafcccb5754d21a9b52c42e876893c8a81c2f4c7728ffb",
+    "trainer_state.json": "c7b702194a3453aabf9df4f27936a057ec84220d7491f806842a2154ad344f3d"
+  },
+  "generation_config": {
+    "do_sample": true,
+    "eos_token_id": [
+      151645,
+      151645,
+      151643
+    ],
+    "pad_token_id": 151643,
+    "repetition_penalty": 1.0,
+    "temperature": 0.7,
+    "top_k": 20,
+    "top_p": 0.8
+  },
+  "identity_verification": "local download metadata and explicit repository mapping",
+  "loading_format": "unpacked floating-point safetensors, Transformers Qwen3VL"
+}
