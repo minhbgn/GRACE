@@ -16,7 +16,20 @@ role; benchmark code and datasets retain their existing locations.
 
 ## Current experiment commands
 
-The current W8/FastV next run is the [reviewed continuation](README_static_fastv_followup.md):
+The current W8/static FastV image/video implementation packet is
+[documented here](README_postquant_static.md):
+`bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh run --budget-hours 72`.
+Review that proposed ceiling before executing. One bounded video gate precedes
+paired full supported-image and representative-video cells, with automatic
+numeric evidence collection and explicit budget/resume rules. GPU results and
+quality review remain pending; this is the current command, not a pilot rerun.
+
+The W8/FastV image pilot is complete. Read the [returned-result review and
+LLMC-informed video GPU adapter proposal](../../experiments/qat_w8a16_fastv_576_seed42/static_pilot_review_and_video_design_20261210.md).
+That review preceded the implementation packet above; its original failed
+video backtests remain preserved alongside the predetermined revised subsets.
+
+The completed W8/FastV [continuation packet](README_static_fastv_followup.md) used:
 `bash experiments/qat_w8a16_fastv_576_seed42/run_static_followup.sh run`.
 It retains six completed cells, evaluates eight pending cells and exports one
 bundle including CPU-only representative-video preparation. No new GPU gate,

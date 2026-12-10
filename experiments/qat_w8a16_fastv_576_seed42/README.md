@@ -1,9 +1,21 @@
 # Approach A1: post-quantization visual token reduction on LoRA-QAT W8A16
 
-**Current reviewed continuation:** after the returned partial-pilot files,
-start with [the one-run continuation packet](../../evaluation/docs/README_static_fastv_followup.md).
-It reuses six completed cells, runs eight pending cells and returns one bundle
-including CPU-only video preparation. Historical commands below are retained.
+**Current implementation packet — 10 December:** start at
+[IMPLEMENTATION.md](IMPLEMENTATION.md) and the
+[static image/video run guide](../../evaluation/docs/README_postquant_static.md).
+Static FastV is prepared with deployed W8 controls, all supported single-image
+rows and the user-approved larger video subsets. A separate bounded video gate,
+explicit wall budget and one curated return bundle precede result review.
+Local CPU success does not establish GPU correctness or quality/runtime benefit.
+The dated entries below preserve historical status and commands.
+
+**Current review, 10 December:** the static image pilot is complete and its
+returned bundle verifies. Start with the [image/video result analysis and
+LLMC-informed video adapter validation proposal](static_pilot_review_and_video_design_20261210.md).
+Accuracy/speed benefits are not established; two of five original historical
+video backtests pass. The review preceded the implementation above. The
+[continuation packet](../../evaluation/docs/README_static_fastv_followup.md)
+and dated commands below are retained as completed/historical instructions.
 
 **Navigation — 10 December:** start with [IMPLEMENTATION.md](IMPLEMENTATION.md)
 for current status and the [dynamic FastV guide](../../evaluation/docs/README_dynamic_fastv.md)

@@ -88,12 +88,18 @@ def resolve_run_folder(folder):
     folder = Path(folder).resolve()
     if not folder.is_dir():
         raise ValueError(f'Run folder does not exist: {folder}')
+    # The static video packet also exports diagnostic evidence before a matrix
+    # comparison exists. Historical matrices keep their original requirements.
+    path = folder / 'protocol.json'
+    if path.is_file() and json.loads(path.read_text()).get('kind') == 'postquant_static_w8_v1':
+        return folder
     if (folder / 'protocol.json').is_file() and (folder / 'comparison.json').is_file():
         return folder
     candidates = sorted(child for child in folder.iterdir()
                         if (child.name == 'full' or child.name.startswith(('smoke_', 'pilot_')))
                         and (child / 'protocol.json').is_file()
-                        and (child / 'comparison.json').is_file())
+                        and ((child / 'comparison.json').is_file() or
+                             json.loads((child / 'protocol.json').read_text()).get('kind') == 'postquant_static_w8_v1'))
     if len(candidates) == 1:
         return candidates[0].resolve()
     if candidates:
@@ -479,6 +485,9 @@ def export(run, output, gate=None, repo=ROOT):
 def verify(bundle):
     bundle = Path(bundle).resolve()
     manifest = json.loads(safe(bundle, 'manifest.json').read_text())
+    if manifest.get('schema') == 'grace_postquant_static_audit_v1':
+        from evaluation.audits.export_postquant_static import verify_packet
+        return verify_packet(bundle)
     if manifest.get('schema') != SCHEMA:
         raise ValueError('Unsupported audit schema')
     expected = set(manifest['files']) | {'manifest.json'}
@@ -515,6 +524,12 @@ def main(argv=None):
                 parser.error('Specify one run folder, as RUN_FOLDER or --run PATH')
             run = resolve_run_folder(args.run_folder or args.run)
             protocol = Evidence(run).read('protocol.json')
+            if protocol.get('kind') == 'postquant_static_w8_v1':
+                from evaluation.audits.export_postquant_static import export_packet
+                destination = ROOT / 'reports/run_audits' / component(args.name or default_bundle_name(run))
+                export_packet(run.parent, destination=destination, gate=args.gate, repo=ROOT)
+                print(f'Exported and verified {verify(destination)} curated files to {destination}; review before staging')
+                return
             expected = protocol['policy'].get('w8_gate_sha256')
             gate = args.gate or (find_gate(run, expected) if expected else None)
             output = ROOT / 'reports/run_audits' / component(args.name or default_bundle_name(run))

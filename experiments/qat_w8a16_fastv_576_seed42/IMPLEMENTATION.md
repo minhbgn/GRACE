@@ -1,6 +1,54 @@
 # FastV / W8 implementation handoff
 
-**Current next run — reviewed continuation, 10 December:** all three returned
+**Current packet — static image/video implementation, 10 December:** use the
+[full packet guide](../../evaluation/docs/README_postquant_static.md). The user
+selected static FastV first and the predetermined larger video subsets. The
+current combined command, from GRACE root, is:
+
+```bash
+bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh run --budget-hours 72
+```
+
+Review the proposed **72-hour ceiling** before running; it is not an approved
+allocation or W8 forecast. Historical paired W4 video model time alone is
+52.03 h. The launcher requires an explicit budget, checks the original BF16 v3
+gate, runs the separate bounded video engineering gate once, and proceeds only
+after correctness and consistent medium-video speedup pass. It then pairs
+actual deployed W8 controls and static r50 across all seven supported
+single-image populations and five frozen video subsets (1,305 questions/arm).
+All five revised historical point backtests pass; the original failures and
+two unchanged passing manifests are preserved. No repeated image pilot is required.
+
+`plan` and `check` perform no CUDA inference. `gate` alone supports a two-hour
+engineering packet when that is the chosen first GPU budget. Every run attempts
+one curated evidence export on success, failure or budget stop; completed exact
+cells/gates can be reused, failed attempts require review. Source/model/data,
+BF16 guards, global chunked selection, M-RoPE/DeepStack, layer caches and weighted
+accuracy/runtime receipts are bound explicitly. Local CPU validation is recorded
+in [the current receipt](local_postquant_static_cpu_validation_20261210.json).
+GPU adapter/numerical/runtime and scientific quality validation remain pending;
+no server execution or dependency/kernel/training change was performed locally.
+
+**Historical status below:** commands and results document earlier steps;
+the current command above supersedes them for this packet.
+
+**Current status — completed pilot reviewed, 10 December:** the returned
+[114-payload audit bundle](../../reports/run_audits/static_pilot_continued_001_pilot_32_20261210T061732_997149Z/README.md)
+verifies; 14/14 cells completed with six reused/eight new, and 40/40 source
+hashes match. Image subset macro accuracy is 78.125% control versus 75.000%
+static r50; median fixed-output speedup is only 1.017x. One ScienceQA cutoff
+remains recorded. Only VideoMME and Video-MMMU Adaptation pass the historical
+W4 accuracy/model-time subset backtests; no W8 video acceptance is inferred.
+
+Read the [result analysis and proposed video GPU adapter validation design](static_pilot_review_and_video_design_20261210.md)
+and [numeric review receipt](static_pilot_review_20261210.json). The design
+includes inspected LLMC source/literature lessons, global selection across
+chunks, explicit prefill/decode phases, six engineering fixtures and one
+proposed bounded GPU packet. **At that review, no new GPU command was ready.**
+Video adapter implementation was next; the commands
+below are historical pilot/migration packets and should not trigger reruns.
+
+**Historical continuation packet — now completed, 10 December:** all three returned
 files have now been reviewed. There is one ScienceQA/FastV cutoff/unresolved
 answer, with score changes of 0/−3.125/−9.375 pp on HallusionBench/MMBench/
 ScienceQA respectively; all 35 recorded source hashes match. Use the

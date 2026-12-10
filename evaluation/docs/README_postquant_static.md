@@ -1,0 +1,181 @@
+# Static FastV after W8 quantization: current GPU packet
+
+Prepared locally on 10 December 2026. The user selected **static FastV first**
+and authorized one predetermined larger video-subset revision. Dynamic FastV,
+DART and SparseVLM are outside this packet. No GPU execution is claimed here.
+
+From `reproduction/GRACE`, after reviewing/synchronizing the implementation,
+the combined gate and benchmark command is:
+
+```bash
+bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh run --budget-hours 72
+```
+
+**72 hours is a proposed ceiling to review before running, not a measured W8
+estimate or a previously approved GPU allocation.** Choose the budget you can
+allocate. Historical W4 model time for the paired revised video sample is
+52.03 hours, excluding profiles, I/O and all images. Packed W8 may differ
+substantially. A smaller explicit budget is supported: the controller stops
+before a cell whose planning allowance exceeds the time left, exports evidence,
+and verifies/reuses completed cells on a later manual invocation. A timeout
+inside a cell leaves a failed/incomplete attempt requiring review, without an
+automatic rerun. Do not delete markers or edit old protocols to resume.
+
+The launcher defaults to GPU 0 and `--video-subsets revised`; `GPU=2` selects a
+different physical GPU. It inherits the active Conda environment and its working
+`LD_PRELOAD` activation hook. No install, checkpoint conversion or dependency
+upgrade is needed. Keep the pinned `grace` environment, exact reviewed packed-W8
+checkpoint and original BF16 v3 report on the server. The report is found by
+its exact SHA256 in the experiment's `outputs/` tree; if moved, append
+`--gate /path/to/original/report.json`.
+
+Two useful alternatives use the **same frozen packet**, without repeating a
+pilot or consuming CUDA during preflight:
+
+```bash
+# Local numeric plan; no model/data assets or CUDA inference needed.
+bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh plan
+# Server asset/environment/geometry preparation; no CUDA inference.
+bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh check
+```
+
+For a shorter first engineering run, use the launcher with `gate` in place of
+`run --budget-hours 72`. That bounds the packet to two wall hours including CPU
+setup, exports one diagnostic bundle, and schedules no benchmark cells. A later
+`run` reuses this gate only when every source/model/precision/fixture binding
+still matches. The combined `run` command is available to avoid an intermediate
+transfer: it runs that same gate first, then dispatches the full paired matrix
+only if correctness passes and the medium-video fixed-output probe has median
+speedup >1 and every paired repeat >1. Otherwise it stops for result review and
+exports the evidence. A correctness pass is distinct from this performance
+rule and from scientific quality acceptance.
+
+## Frozen comparisons
+
+The checkpoint is frozen CE-only LoRA-QAT W8A16, using actual packed W8 LLM
+linears, BF16 activations/vision/head, SDPA, seed 42, batch one and greedy
+generation capped at 256 tokens. FP16 remains disabled. Original arithmetic
+v3 validation is retained; none of the ten gate-critical files changed for
+this packet. The image pilot's earlier results remain historical evidence.
+The new adapter has a separate source-bound video gate.
+
+There are 24 cells: seven image and five video suites, each with a deployed W8
+no-pruning control and static FastV r50. FastV scores at zero-based layer 1,
+preserves all text, retains `max(1, round(N * .5))` visual tokens, restores
+original order, and prunes before layer 2. It selects **once globally across
+the whole clip**, including disjoint timestamp/frame spans. It adds no temporal
+floor or special protection for Adaptation's question frame.
+
+Images cover all supported single-image rows, including complete MMBench
+rotations. ScienceQA text-only rows, HallusionBench rows without images and
+MMMU rows requiring multiple images are excluded under the existing adapter
+contract. This is not an unrestricted native MMMU score. CPU preflight prints
+the exact included/excluded counts before GPU work. Controls are freshly paired
+with these populations; pilot controls or old W4 results cannot substitute.
+
+Videos retain full duration at 2 fps, VideoMME short/medium only, and the
+existing shared per-clip spatial adaptation to fit original prompt + 256 output
+reserve within 131,072 tokens. Geometry is chosen before FastV and is independent
+of retention. Pairing verifies prompt/question/geometry identities. It preserves
+original three-axis M-RoPE and aligned DeepStack features, host-stages video
+pixels and decoder features, uses 512-token prefill chunks, and keeps full GPU
+KV with distinct per-layer physical lengths. It performs no KV eviction.
+
+| Video suite | Questions per arm | Historical accuracy relative error | Historical model-time relative error |
+| --- | ---: | ---: | ---: |
+| TempCompass | 600 | −2.284% | −0.316% |
+| VideoMME short/medium | 100 | +0.813% | +0.401% |
+| Video-MMMU Perception | 270 | −1.943% | +0.072% |
+| Video-MMMU Comprehension | 285 | +1.229% | +0.105% |
+| Video-MMMU Adaptation | 50 | +2.963% | +1.627% |
+
+All five point backtests meet the existing 5% rule. This is **1,305 questions
+per arm / 2,610 scored video requests**. The original two passing manifests are
+unchanged. The three revised samples use seed-42 metadata/workload strata and
+question sampling without replacement; multiple questions per video are allowed,
+with known inclusion weights. Counts/seed were fixed before evaluating the
+revision, with no search over favorable outcomes. The failed original tests
+remain preserved. [Revision receipt](../../experiments/qat_w8a16_fastv_576_seed42/postquant_video_subset_revision_20261210.json)
+records manifests and conditional uncertainty estimates.
+
+These are historical W4 backtests, not independent held-out validation or proof
+that W8/FastV population accuracy or request time is within 5%. The original
+video-cluster uncertainty estimates have thin-stratum limitations. Revised
+question-design intervals use finite-population stratum variance; neither is
+a confidence interval for model generalization. Returned W8 outcomes require
+human review.
+
+## What the engineering gate checks
+
+Six fixtures from the reviewed design cover small TempCompass, VideoMME short
+and medium, Perception/Comprehension sharing a video, and the largest Adaptation
+clip. It checks canonical chunked no-pruning versus new r100 logits and eight
+greedy tokens, exact global selection against a small full-prefix probe,
+independent teacher-forced replay, streamed/native vision and all DeepStack
+levels, all 196 real packed linears against FP32 oracles at 512/ragged/decode
+shapes, exact layer budgets and multi-token cache growth. It checks the parent
+gate's hardware/runtime contract and peak memory (at most 36 GiB allocated or
+90% of device memory, whichever is smaller).
+
+Uninstrumented runtime probes follow correctness: one warmup and three
+alternating paired fixed-32 repeats on small and medium fixtures. The gate has
+34 generation passes / 656 generated tokens, plus 16 small full-prefix decoder
+replays and one small native-vision reference. Those checks run once; passed,
+matching evidence is reused. Full benchmark profiles use the first three frozen
+questions per cell, one warmup and three fixed-32 repeats per question. They are
+separate from scored generation and excluded from request-latency estimates.
+
+`comparison.md` and `comparison.json` report task-score deltas, actual model
+time including encoding/staging/selection/prefill/decode, equal-output profile
+speedup, output lengths/cutoffs and video inclusion-weighted population estimates
+for accuracy/model/request time. Request time additionally includes I/O,
+preprocessing and response decoding, excluding model load and profiling overhead.
+Every video request records numeric correctness, packing calls, selected IDs as
+lossless bitsets, per-temporal-group retention, cache lengths/bytes, peak GPU
+memory and worker peak host RSS. Shorter answers can reduce actual latency;
+fixed-output profiles help distinguish that effect. No automatic quality or
+deployment pass is assigned.
+
+Before any CUDA inference, server preflight also drives all selected video
+questions through the actual pinned harness using empty CPU answers. It checks
+request order/prompt hashes and native/scalar scorer agreement. These synthetic
+answers are discarded and never treated as model scores. This covers a local
+validation limitation: the pinned lmms-eval checkout and server assets are absent
+on the coding machine, so their two existing integration tests cannot run here.
+
+## One result handoff
+
+Each invocation preserves its raw attempts under
+`experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_001/` and prints
+`RETURN THIS ENTIRE BUNDLE: reports/run_audits/...`. Success, gate failure and
+budget stop all attempt collection. Keep the GPU job in a persistent terminal;
+the controller terminates only its own worker process group on timeout/interrupt.
+Incomplete or failed attempts require review before any rerun. No other GPU
+process is stopped and no failed scientific gate is relabeled.
+
+If collection needs repeating, inference is unnecessary:
+
+```bash
+python evaluation/audits/export_run_audit.py experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_001
+# On the receiving local machine, using the printed bundle path:
+python evaluation/audits/export_run_audit.py verify reports/run_audits/PRINTED_BUNDLE_NAME
+```
+
+The collector verifies every completion-listed raw hash on the server and
+retains all curated numeric telemetry in lossless gzip shards. It keeps a
+failed gate/partial matrix diagnostic rather than inventing completion. Default
+limits for this new packet are 5 MiB/file and 48 MiB total; oversized evidence fails without
+truncation. If needed, review the size/confidentiality and explicitly use
+`python evaluation/audits/export_postquant_static.py export OUTPUT_FOLDER --max-total-mib N`.
+The dedicated exporter also accepts `--gate PATH` for an externally moved parent.
+The larger total bound accommodates the revised sample's mandatory lossless
+selection receipts (about 20.33 MiB of two uncompressed selection bitsets before
+other telemetry, using historical workloads clipped at the decoder cap).
+Historical collectors keep their existing 20 MiB limit; no evidence is omitted.
+Verification checks transferred payload bytes; absent weights/data/raw predictions
+are not independently verified or rescored locally.
+
+Review the entire bundle for confidentiality/redistribution before staging exact
+paths. Follow [the existing child-first synchronization handoff](README_run_audit_handoff.md)
+with explicit commit/synchronization approval. No automatic Git operations,
+server execution or extra GPU experiment is part of this implementation.
