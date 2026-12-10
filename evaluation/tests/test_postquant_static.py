@@ -10,7 +10,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from evaluation.protocols import postquant_static as protocol
-from evaluation.protocols.video_fastv_contract import pack_indices, validate_gate_report, VIDEO_CONTRACT, EXECUTION
+from evaluation.protocols.video_fastv_contract import (
+    pack_indices, validate_gate_report, VIDEO_CONTRACT, EXECUTION,
+    compare_environments, require_environment, ENVIRONMENT_FIELDS,
+)
 from evaluation.protocols.postquant_video_worker import weighted_result
 from evaluation.runners import run_postquant_static as runner
 from evaluation.audits import export_postquant_static as export
@@ -165,6 +168,85 @@ def video_packet(repo):
 
 
 class StaticPacketTests(unittest.TestCase):
+    def test_environment_contract_accepts_live_tuple_and_saved_json_list_only(self):
+        spec = protocol.read(runner.DEFAULT)
+        saved = protocol.read(runner.ROOT / spec['review_bundle'] / 'gate.json')['environment']
+        live = dict(saved, capability=tuple(saved['capability']))
+        self.assertNotEqual(live['capability'], saved['capability'])
+        self.assertEqual(require_environment(live, saved)['status'], 'passed')
+        self.assertEqual(require_environment(json.loads(json.dumps(live)), saved)['status'], 'passed')
+        for name in ENVIRONMENT_FIELDS:
+            changed = dict(live)
+            changed[name] = [7, 0] if name == 'capability' else 'different'
+            comparison = compare_environments(changed, saved)
+            self.assertEqual(comparison['status'], 'failed')
+            self.assertFalse(comparison['matches'][name])
+            with self.assertRaisesRegex(ValueError, name + ': expected='):
+                require_environment(changed, saved)
+            missing = {k: v for k, v in live.items() if k != name}
+            with self.assertRaises(ValueError):
+                require_environment(missing, saved)
+        for invalid in (None, [], [8], [8, 0, 0], '8,0', [8., 0], [True, 0], [-1, 0]):
+            with self.assertRaises(ValueError):
+                require_environment(dict(live, capability=invalid), dict(saved, capability=invalid))
+
+    def test_gate_initialization_records_environment_before_fixture_work(self):
+        import torch
+        from types import SimpleNamespace
+        from transformers import AutoProcessor
+        from evaluation.tests import check_video_fastv_w8 as gate_worker, check_fastv_w8 as parent_worker
+        from evaluation.protocols import qat_w8_runtime, postquant_video_worker
+        spec = protocol.read(runner.DEFAULT)
+        parent = protocol.read(runner.ROOT / spec['review_bundle'] / 'gate.json')
+        for mismatch in (False, True):
+            with tempfile.TemporaryDirectory() as directory, torch.enable_grad():
+                attempt = Path(directory)
+                parent_path = attempt / 'parent.json'
+                protocol.pin(parent_path, parent)
+                protocol.pin(attempt / 'job.json', dict(source_identity={}, parent_gate=str(parent_path),
+                    parent_gate_sha256=old_audit.sha(parent_path), model_path='simulated', fixtures=[]))
+                actual = dict(parent['environment'], capability=tuple(parent['environment']['capability']))
+                if mismatch:
+                    actual['gpu'] = 'different GPU'
+                with patch.object(gate_worker, 'code_identity', return_value={}), \
+                        patch.object(qat_w8_runtime, 'validate_w8_gate'), \
+                        patch.object(qat_w8_runtime, 'load_w8', return_value=(SimpleNamespace(), {})), \
+                        patch.object(postquant_video_worker, 'configure_tasks', return_value=SimpleNamespace(source_check=lambda: None)), \
+                        patch.object(parent_worker, 'environment', return_value=actual), \
+                        patch.object(AutoProcessor, 'from_pretrained', side_effect=RuntimeError('STOP_AFTER_ENVIRONMENT_CHECK')) as processor:
+                    if mismatch:
+                        with self.assertRaisesRegex(ValueError, 'gpu: expected='):
+                            gate_worker.run(attempt / 'job.json')
+                        processor.assert_not_called()
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, 'STOP_AFTER_ENVIRONMENT_CHECK'):
+                            gate_worker.run(attempt / 'job.json')
+                        processor.assert_called_once()
+                report = protocol.read(attempt / 'report.json')
+                self.assertEqual(report['checks']['environment']['status'], 'failed' if mismatch else 'passed')
+                self.assertEqual(report['checks']['environment']['matches']['gpu'], not mismatch)
+                self.assertEqual(report['fixtures'], [])
+                self.assertEqual(report['status'], 'failed')  # Synthetic interruption is never promoted.
+
+    def test_environment_contract_rejects_real_change_in_completion_and_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            output = video_packet(repo)
+            frozen = protocol.read(output / 'full/protocol.json')
+            self.assertIsNotNone(runner.checked_video_gate(output, frozen))
+            path = output / 'video_gate/attempt_001/report.json'
+            report = protocol.read(path)
+            report['environment']['capability'] = [7, 0]
+            path.write_text(json.dumps(report))
+            marker_path = output / 'video_gate/COMPLETE.json'
+            marker = protocol.read(marker_path)
+            marker['sha256']['report.json'] = old_audit.sha(path)
+            marker_path.write_text(json.dumps(marker))
+            with self.assertRaisesRegex(ValueError, 'capability: expected='):
+                runner.checked_video_gate(output, frozen)
+            with self.assertRaisesRegex(ValueError, 'capability: expected='):
+                export.export_packet(output, repo=repo)
+
     def test_policy_composition_uses_real_image_only_review_and_rejects_incomplete_settings(self):
         spec = protocol.read(runner.DEFAULT)
         reviewed = protocol.read(runner.ROOT / spec['review_bundle'] / 'protocol.json')['policy']

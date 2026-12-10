@@ -207,9 +207,8 @@ def export_packet(output, *, destination=None, max_total=MAX_TOTAL, repo=ROOT, g
         if gate_tracker.read(Path('video_gate') / marker['attempt'] / 'exit.json').get('returncode') != 0:
             raise ValueError('Video gate exited unsuccessfully')
         validate_gate_report(gate_report, frozen, parent_job['fixtures'], protocol.digest(parent_job['fixtures']))
-        if any(gate_report.get('environment', {}).get(k) != parent['environment'][k]
-               for k in ('gpu', 'capability', 'torch', 'cuda', 'transformers', 'triton')):
-            raise ValueError('Video gate environment binding mismatch')
+        from evaluation.protocols.video_fastv_contract import require_environment
+        require_environment(gate_report.get('environment', {}), parent['environment'])
     actual_complete = complete == 2 * len(frozen['suites'])
     if actual_complete and any(s in protocol.VIDEO_SUITES for s in frozen['suites']) and not gate_complete:
         raise ValueError('Completed video matrix lacks its passed adapter gate')

@@ -93,6 +93,7 @@ def run(job_path):
     from evaluation.protocols.evaluation_progress import ProgressLog
     from evaluation.protocols.qat_w8_runtime import load_w8, validate_w8_gate, QATW8Linear
     from evaluation.protocols.video_fastv_runtime import VIDEO_CONTRACT, EXECUTION, unpack_indices
+    from evaluation.protocols.video_fastv_contract import compare_environments, require_environment
     from evaluation.protocols.postquant_video_worker import configure_tasks, measured_once, streamed_vision
     from evaluation.protocols.video_memory_runtime import adaptive_video_inputs
     from evaluation.protocols.video_protocol import local_video
@@ -127,9 +128,8 @@ def run(job_path):
                 before_device = lambda: await_gpu_handoff(attempt, job['controller_pid'])
             model, audit = load_w8(job['model_path'], 'sdpa', packed=True, before_device=before_device, progress=progress)
             report['environment'] = environment()
-            if any(report['environment'][name] != parent['environment'][name]
-                   for name in ('gpu', 'capability', 'torch', 'cuda', 'transformers', 'triton')):
-                raise ValueError('Video gate requires the parent gate device/runtime contract')
+            report['checks']['environment'] = compare_environments(report['environment'], parent['environment'])
+            require_environment(report['environment'], parent['environment'])
             processor = AutoProcessor.from_pretrained(job['model_path'], local_files_only=True)
             processor.tokenizer.pad_token_id = processor.tokenizer.eos_token_id
             model.generation_config = GenerationConfig(do_sample=False, num_beams=1, use_cache=True,

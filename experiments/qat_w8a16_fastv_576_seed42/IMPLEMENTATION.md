@@ -1,5 +1,45 @@
 # FastV / W8 implementation handoff
 
+**Latest correction — 10 December device/runtime comparison:** the supplied
+child log identifies the initialization failure as the parent-environment check,
+before any fixture generation. The live helper returns capability `(8, 0)`;
+JSON stores it as `[8, 0]`. Direct equality rejects equivalent capabilities.
+The worker, completion reader and exporter now share a comparison that normalizes
+only this tuple/list representation, retains exact checks for all six fields,
+and records expected/actual values and per-field matches. Genuine differences
+still fail. **53 focused CPU tests pass**, including worker initialization and
+reader/export rejection of actual capability drift.
+[Correction receipt](local_postquant_environment_fix_cpu_validation_20261210.json).
+
+The unchanged launcher command now targets **`outputs/postquant_static_002`**
+through the updated spec. Preserve `_001`, its frozen protocol, failed attempt
+and diagnostic bundle. Do not edit or relabel the failed gate. The original
+ten W8 gate-critical sources remain unchanged; a repeated parent W8 gate is
+unnecessary for this representation fix. See the
+[read-only saved-environment check and retry guide](../../evaluation/docs/README_postquant_static.md#check-the-existing-environment-records-without-inference)
+to test for additional real differences without allocating a model. Actual
+GPU video correctness/performance remain pending the fresh video gate.
+
+**Historical user-run status — 10 December video gate worker failed:** CPU
+preparation now completes and freezes the protocol. The planned populations are
+53,990 paired image requests and 2,610 paired video requests. The gate attempt
+`attempt_20261210T102848_909244Z` exits unsuccessfully and the controller exports
+`reports/run_audits/postquant_static_001_20261210T102927_810552Z`.
+The supplied outer traceback does not contain the child exception. Read it
+without rerunning inference, from GRACE root:
+
+```bash
+tail -n 120 experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_001/video_gate/attempt_20261210T102848_909244Z/run.log
+```
+
+Preserve this attempt, frozen protocol and diagnostic bundle. Do not delete or
+edit them, bypass the gate, or retry the same failed attempt before diagnosis.
+The earlier same-command retry advice below applied to failures before protocol
+freezing. CUDA execution, arithmetic and the exact failure stage remain unknown
+until the worker log/report is reviewed. No benchmark cells were dispatched by
+this invocation. The tokenizer length warning precedes successful CPU preparation;
+it is not sufficient evidence of the worker's failure cause.
+
 **Latest correction — 10 December missing video policy:** the next user run
 passed all five harness preflights, then stopped before protocol freezing with
 `KeyError: 'video_fps'`. The inherited image-pilot policy does not define video
@@ -32,8 +72,8 @@ current combined command, from GRACE root, is:
 bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh run --budget-hours 72
 ```
 
-Review the proposed **72-hour ceiling** before running; it is not an approved
-allocation or W8 forecast. Historical paired W4 video model time alone is
+The supplied user-run commands select a **72-hour ceiling**; it is not a W8
+runtime forecast. Historical paired W4 video model time alone is
 52.03 h. The launcher requires an explicit budget, checks the original BF16 v3
 gate, runs the separate bounded video engineering gate once, and proceeds only
 after correctness and consistent medium-video speedup pass. It then pairs
