@@ -1,0 +1,16 @@
+{
+  "kind": "reviewed_static_pilot_followup",
+  "source": "experiments/qat_w8a16_fastv_576_seed42/outputs/static_pilot_sdpa_bf16_001/pilot_32",
+  "output": "experiments/qat_w8a16_fastv_576_seed42/outputs/static_pilot_continued_001/pilot_32",
+  "source_protocol_identity": "796e2a098a182d1ce881664882263fc732469d4df4e7d57bdd36622c5ef6f8d2",
+  "source_comparison_identity": "7a526e1d2d3dc50dbc62206b4d5496cad732ad69cfb39d66bac3ea3edff771e8",
+  "reviewed_complete_cells": 6,
+  "pending_cells": 8,
+  "pending_scored_requests": 256,
+  "pending_profile_generations": 96,
+  "cutoff_policy": "record_and_continue",
+  "generation_cap": 256,
+  "quality_pass": false,
+  "human_review_required": true,
+  "wall_seconds": 7200
+}

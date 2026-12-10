@@ -1,5 +1,11 @@
 # Static FastV pilot: step 3
 
+**Current next packet after returned-file review:** use the
+[reviewed continuation](README_static_fastv_followup.md). It preserves the six
+completed cells, runs eight pending cells once, records cutoffs for review,
+prepares video evidence on CPU and automatically exports one complete bundle.
+The original commands and original cutoff-stop behavior below remain unchanged.
+
 **10 December 2026. Implemented locally; GPU results pending.** The user authorized
 this bounded pilot after local dynamic FastV implementation, and requested both
 task performance and runtime comparisons. DART/SparseVLM remain the next separate
@@ -135,6 +141,79 @@ The prior three-question smoke had equal 33.33% scores and fixed-profile
 does not predict long-answer costs. The pilot retains negative accuracy/runtime
 results. Review paired quality loss, cutoffs, parsing, pruning and device/runtime
 cost before approving a larger population or drawing efficiency conclusions.
+
+## Pilot stopped for cutoff review
+
+**User-reported 10 December, 12:39:17 SGT (04:39:17 UTC):** ScienceQA
+`fastv_r050` exited with return code 0, then the controller reported
+`Pilot stopped for cutoff review after scienceqa/fastv`. This is the intentional
+`run_paired_jobs` stop rule. The worker completed validation, but its
+`output_cutoffs` count was positive. The worker counts generated answers whose
+last token is not EOS; under this packet that normally means the 256-token cap
+was reached. The log alone does not show how many answers, their correctness,
+or why generation failed to end. Inspect the saved scoring/finish diagnostics.
+The controller exits nonzero because the matrix remains incomplete; this
+message does not indicate a worker crash, OOM or arithmetic failure.
+
+Rerunning the same command skips the verified cell and encounters its recorded
+cutoff again. Preserve the original marker/results and review both ScienceQA
+arms before changing generation or stop policy. A larger cap would require a
+new matched protocol/output for both arms; it must not silently replace these
+results. Passing correctness checks does not establish a useful accuracy/time
+tradeoff when responses truncate.
+
+The completed-matrix audit exporter currently **rejects this partial matrix**.
+For the existing health/diagnostic handoff, run manually from GRACE root:
+
+```bash
+pilot=experiments/qat_w8a16_fastv_576_seed42/outputs/static_pilot_sdpa_bf16_001/pilot_32
+python evaluation/runners/evaluation_health.py "$pilot" --json \
+  --save "$pilot/health_cutoff_$(date -u +%Y%m%dT%H%M%SZ).json"
+```
+
+A health-check exit code 1 means investigate; a recorded warning can cause it.
+Share the saved health snapshot together with the existing
+`$pilot/comparison.json` and `$pilot/protocol.json`, as chat attachments or copied
+into a fresh ignored local `logs/static_pilot_cutoff_20261210/` folder. Preserve
+the earlier smoke files in `logs/`. Raw attempts/predictions/weights/data remain
+on the server. These three diagnostic files are a partial-run review, not a
+completed audit bundle or independent artifact-hash/scoring verification. No
+GPU rerun or protocol edit is needed to collect them.
+
+## Moving to full image and representative video evaluation
+
+There is currently no supported combined full-image/video FastV command.
+Removing `--image-pilot-samples` selects full native image populations, including
+MMMU multi-image questions; the current adapter supports only single-image,
+batch-one input. Video inputs and chunked video prefill are explicitly rejected.
+Increasing `PILOT_SAMPLES` (maximum 128) only enlarges a development subset.
+
+After cutoff/quality/runtime review, agree on the full image population (full
+supported single-image population versus an additional multi-image adapter)
+and generation policy. Implement the corresponding population/adapter support,
+freeze new matched packed-W8 controls and run the applicable gates before a
+bounded execution packet. Reuse old controls only when their complete
+computation, population, identities and timing conditions match.
+
+For video, the current project proposal is 50 TempCompass questions, 100
+VideoMME questions (50 short + 50 medium from the 1,800-question population),
+and 50 per Video-MMMU split (150 total). These are **proposed counts**, not
+accepted representative manifests. Freeze seeded, metadata-stratified IDs,
+video clusters, inclusion probabilities and expansion weights, then backtest
+both accuracy and model-time extrapolation against saved full-population W4
+outputs, with at most 5% relative error for each suite/split. Retain failed
+backtests; do not tune seeds for favorable outcomes. W4 reference scores/times
+do not fill W8 controls or guarantee W8 timing accuracy. The old 25+25 VideoMME
+manifest was timing-only and is not an accepted quality/runtime sample for this
+request. Raw per-question reference artifacts are absent locally.
+
+Static FastV video additionally needs a defined selection scope and compatible
+prefill/cache implementation, with no-pruning parity, temporal/M-RoPE,
+DeepStack and actual per-layer/KV budget checks. The existing 512-token video
+prefill cannot silently substitute chunk-local scores for global FastV
+selection. Only then can accepted manifests and fresh packed-W8 controls be
+used in a reviewed video packet. No video run or broader GPU work has been
+launched by this documentation update.
 
 After a fully completed matrix, export without rerunning inference:
 

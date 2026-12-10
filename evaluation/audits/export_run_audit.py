@@ -36,6 +36,7 @@ TEXT_FIELDS = set('''status kind contract quality_status attention runtime dtype
  expected_dtype torch_dtype model_type architectures identity_verification phase
  float32_matmul_precision attempt triton_version mode generation_mode dynamic_fastv_mode
  source_identity evaluation_population'''.split())
+TEXT_FIELDS.add('cutoff_policy')
 PRIVATE_FIELDS = set('''prompt prompts input_ids generated_token_ids original_tokens
  static_tokens reduced_tokens reference_tokens native_tokens packed_tokens target
  targets resps responses prediction predictions answer answers text question
@@ -129,7 +130,7 @@ def find_gate(run, expected):
 
 
 def default_bundle_name(run):
-    label = f'{run.parent.name}_{run.name}' if run.name == 'full' or run.name.startswith('smoke_') else run.name
+    label = f'{run.parent.name}_{run.name}' if run.name == 'full' or run.name.startswith(('smoke_', 'pilot_')) else run.name
     label = re.sub(r'[^A-Za-z0-9_.-]+', '_', label).strip('._-')[:120] or 'run'
     stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')
     return f'{label}_{stamp}'
@@ -295,6 +296,19 @@ def export(run, output, gate=None, repo=ROOT):
     elif gate is not None:
         raise ValueError('Run does not reference a W8 gate; refusing to attach an unrelated gate')
     identities, seen, audits = {}, set(), []
+    continuation = protocol.get('continuation')
+    reused = {}
+    if continuation is not None:
+        if (continuation.get('kind') != 'static_fastv_pilot_continuation_v1' or
+                continuation.get('cutoff_policy') != 'record_and_continue' or
+                continuation.get('generation_unchanged') is not True or
+                continuation.get('quality_pass') is not False):
+            raise ValueError('Unsupported continuation/quality contract')
+        for item in continuation['reused']:
+            key = (item['model'], item['suite'], item['method'])
+            if key in reused:
+                raise ValueError('Duplicate reused configuration')
+            reused[key] = item
     for row in rows:
         model, suite, method = (component(row[k]) for k in ('model', 'suite', 'method'))
         ratio = row['retention']
@@ -304,7 +318,10 @@ def export(run, output, gate=None, repo=ROOT):
         if str(config) in seen:
             raise ValueError('Duplicate comparison configuration')
         seen.add(str(config))
-        done = evidence.read(config / 'COMPLETE.json')
+        reused_item = reused.get((model, suite, method))
+        done = evidence.read(config / 'COMPLETE.json', reused_item['marker_sha256'] if reused_item else None)
+        if reused_item and (done['count'], done['output_cutoffs']) != (reused_item['count'], reused_item['output_cutoffs']):
+            raise ValueError('Reused completion differs from continuation receipt')
         if done != row['result']:
             raise ValueError(f'Stale comparison versus COMPLETE.json: {config}')
         if type(done.get('count')) is not int or done['count'] <= 0 or not isinstance(done.get('sample_identity'), str) or not HEX.fullmatch(done['sample_identity']):
@@ -365,6 +382,8 @@ def export(run, output, gate=None, repo=ROOT):
         missing = sorted({k for t in telemetry for k in required_metrics if k not in t}) if method in ('fastv', 'dynamic_fastv') else []
         calls = [t.get('fused_w8_calls') for t in telemetry]
         audits.append(dict(configuration=prefix, questions=len(telemetry),
+                          reused_from_source=reused_item is not None,
+                          output_cutoffs=done.get('output_cutoffs'),
                           missing_fastv_fields=missing,
                           fused_w8_calls_per_question=calls,
                           packed_w8_calls_positive=all(type(n) in (int, float) and n > 0 for n in calls)
@@ -378,6 +397,30 @@ def export(run, output, gate=None, repo=ROOT):
     if (run / 'datasets/image_assets.json').exists():
         path = Path('datasets/image_assets.json')
         payloads[str(path)] = encode(curate(evidence.read(path)))
+    if continuation is not None:
+        actual_keys = {(row['model'], row['suite'], row['method']) for row in rows}
+        if not reused.keys() <= actual_keys:
+            raise ValueError('Continuation references a configuration absent from comparison')
+        quality = evidence.read('quality_review.json')
+        if (quality.get('execution_complete') is not True or quality.get('quality_pass') is not False or
+                quality.get('human_review_required') is not True or len(quality['rows']) != len(rows)):
+            raise ValueError('Continuation requires complete execution with explicit quality review')
+        by_key = {(r['model'], r['suite'], r['method']): r for r in quality['rows']}
+        if set(by_key) != actual_keys:
+            raise ValueError('Quality review population differs from comparison')
+        for row in rows:
+            review = by_key[(row['model'], row['suite'], row['method'])]
+            done = row['result']
+            if (review['count'], review['output_cutoffs'], review['score_percent']) != (
+                    done['count'], done['output_cutoffs'], done['score_percent']):
+                raise ValueError('Quality review metrics differ from completion')
+            if len(review['cutoffs']) != done['output_cutoffs']:
+                raise ValueError('Quality review cutoff coverage differs')
+        video = evidence.read('video_cpu_preparation.json')
+        if video.get('video_gpu_ready') is not False or video.get('human_review_required') is not True:
+            raise ValueError('CPU video preparation cannot authorize video GPU execution')
+        payloads['quality_review.json'] = encode(curate(quality))
+        payloads['video_cpu_preparation.json'] = encode(curate(video))
     code = {}
     for name, expected in protocol.get('code', {}).items():
         path = safe(repo, name)
@@ -389,11 +432,16 @@ def export(run, output, gate=None, repo=ROOT):
                    original_model_and_dataset_bytes_rehashed=False,
                    raw_predictions_included=False, independent_rescoring_possible=False,
                    scope='Numerical/runtime audit; source metadata and server-side hash receipt. Not a new scientific gate.')
+    if continuation is not None:
+        summary.update(quality_review_required=True, quality_pass=False,
+                       reused_cells=len(reused), new_cells=len(rows)-len(reused),
+                       cutoff_policy='record_and_continue')
     payloads['audit.json'] = encode(summary)
     payloads['README.md'] = (
         '# Completed matrix audit bundle\n\n'
         'Start with audit.json, comparison.json, protocol.json and gate.json (if referenced).\n'
         'Each configuration includes completion, job, runtime, validated, exit and per-question telemetry.\n'
+        'Continuation bundles also include quality_review.json and video_cpu_preparation.json; inspect these before expanding runs.\n'
         'JSON is curated: prompts, output token IDs, predictions and free text are omitted.\n'
         'All completion-listed raw files were hashed on the export machine; their bytes stay there.\n'
         'manifest.json separates original-file receipts from curated bundle hashes.\n'

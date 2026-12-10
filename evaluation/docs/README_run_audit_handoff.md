@@ -10,6 +10,19 @@ matrices**, including their `smoke_N`, `pilot_N` and `full` directories. Incompl
 other runner layouts fail explicitly; use the existing progress/health workflow
 for those diagnostics.
 
+The [reviewed static continuation](README_static_fastv_followup.md) automatically
+exports after all fourteen execution cells finish. Its single bundle also
+includes `quality_review.json` and `video_cpu_preparation.json`, with explicit
+quality/video review flags and imported-marker provenance. Recorded cutoffs do
+not become a quality pass. The original partial pilot remains preserved and
+cannot itself be exported as a completed matrix.
+
+For the 10 December static pilot intentionally stopped at ScienceQA/FastV
+cutoffs, use the [partial-pilot diagnostic handoff](README_static_fastv_pilot.md#pilot-stopped-for-cutoff-review).
+The existing `export` command does not support that incomplete matrix; preserve
+it and transfer the health snapshot plus comparison/protocol for review. Do not
+change completion markers or drop pending rows to make an export pass.
+
 ## Current command: export the passed static FastV smoke
 
 From `reproduction/GRACE` on the server, after the original job has finished:

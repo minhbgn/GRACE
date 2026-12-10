@@ -16,6 +16,12 @@ role; benchmark code and datasets retain their existing locations.
 
 ## Current experiment commands
 
+The current W8/FastV next run is the [reviewed continuation](README_static_fastv_followup.md):
+`bash experiments/qat_w8a16_fastv_576_seed42/run_static_followup.sh run`.
+It retains six completed cells, evaluates eight pending cells and exports one
+bundle including CPU-only representative-video preparation. No new GPU gate,
+smoke rerun or video inference is scheduled when the original identities match.
+
 The W8A16 **step 3 bounded static FastV pilot** has a dedicated
 [current packet](README_static_fastv_pilot.md) and
 [launcher](../../experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh):

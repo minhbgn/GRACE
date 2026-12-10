@@ -1,5 +1,38 @@
 # FastV / W8 implementation handoff
 
+**Current next run — reviewed continuation, 10 December:** all three returned
+files have now been reviewed. There is one ScienceQA/FastV cutoff/unresolved
+answer, with score changes of 0/−3.125/−9.375 pp on HallusionBench/MMBench/
+ScienceQA respectively; all 35 recorded source hashes match. Use the
+[current continuation packet](../../evaluation/docs/README_static_fastv_followup.md):
+
+```bash
+bash experiments/qat_w8a16_fastv_576_seed42/run_static_followup.sh run
+```
+
+After reviewed synchronization, this user-operated command verifies and reuses
+the six completed cells in a separate output, runs only eight pending image
+cells (256 scored requests + 96 profiling generations), records cutoffs without
+changing generation/scoring, prepares five video subset/backtests on CPU and
+exports one fresh complete audit bundle. The original gate is reused after CPU
+identity checks; no repeated GPU gate/smoke or video inference is scheduled.
+The original run and all 35 source files/ten gate-critical files remain unchanged.
+Quality and video readiness remain explicitly pending human review. Earlier
+initial-pilot/stop packets below retain their historical context.
+
+**Followup local validation:** **159 CPU tests pass in 29.905 s** plus six
+actual exact-pinned Video-MMMU scalar-helper cases; simulated dispatch proves
+six reused/eight new jobs and no automatic retries. [Source-hashed receipt](local_static_followup_cpu_validation_20261210.json).
+No gate-critical or original recorded worker/controller source changed, and no
+server/GPU execution or benchmark acceptance is claimed.
+
+**Latest user-run update — 10 December, 12:39 SGT:** ScienceQA/FastV exited 0,
+then the pilot intentionally stopped for output-cutoff review. The matrix is
+incomplete; cutoff count, quality impact and cause await returned diagnostics.
+Use the [exact partial-pilot handoff and full/video prerequisites](../../evaluation/docs/README_static_fastv_pilot.md#pilot-stopped-for-cutoff-review).
+The completed-run exporter cannot collect this partial matrix. No rerun or
+completion/protocol edits are needed to return the existing evidence.
+
 **Current step 3 — 10 December 2026:** the user authorized preparation of the
 bounded **static** FastV pilot after step 2, including task performance and
 runtime comparisons. Start with the [current pilot packet](../../evaluation/docs/README_static_fastv_pilot.md).

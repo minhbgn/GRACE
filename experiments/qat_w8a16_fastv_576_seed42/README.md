@@ -1,5 +1,10 @@
 # Approach A1: post-quantization visual token reduction on LoRA-QAT W8A16
 
+**Current reviewed continuation:** after the returned partial-pilot files,
+start with [the one-run continuation packet](../../evaluation/docs/README_static_fastv_followup.md).
+It reuses six completed cells, runs eight pending cells and returns one bundle
+including CPU-only video preparation. Historical commands below are retained.
+
 **Navigation — 10 December:** start with [IMPLEMENTATION.md](IMPLEMENTATION.md)
 for current status and the [dynamic FastV guide](../../evaluation/docs/README_dynamic_fastv.md)
 for step 2 commands. **Step 3 is now authorized:** use the
