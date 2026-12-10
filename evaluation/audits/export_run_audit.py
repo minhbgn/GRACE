@@ -34,7 +34,8 @@ TEXT_FIELDS = set('''status kind contract quality_status attention runtime dtype
  arithmetic_reference budget_rounding w8_gate_contract w8_runtime w8_quality_status
  generation weight_reconstruction student teacher evaluation_protocol actual_dtype
  expected_dtype torch_dtype model_type architectures identity_verification phase
- float32_matmul_precision attempt triton_version mode generation_mode dynamic_fastv_mode'''.split())
+ float32_matmul_precision attempt triton_version mode generation_mode dynamic_fastv_mode
+ source_identity evaluation_population'''.split())
 PRIVATE_FIELDS = set('''prompt prompts input_ids generated_token_ids original_tokens
  static_tokens reduced_tokens reference_tokens native_tokens packed_tokens target
  targets resps responses prediction predictions answer answers text question
@@ -89,7 +90,7 @@ def resolve_run_folder(folder):
     if (folder / 'protocol.json').is_file() and (folder / 'comparison.json').is_file():
         return folder
     candidates = sorted(child for child in folder.iterdir()
-                        if (child.name == 'full' or child.name.startswith('smoke_'))
+                        if (child.name == 'full' or child.name.startswith(('smoke_', 'pilot_')))
                         and (child / 'protocol.json').is_file()
                         and (child / 'comparison.json').is_file())
     if len(candidates) == 1:
@@ -308,6 +309,10 @@ def export(run, output, gate=None, repo=ROOT):
             raise ValueError(f'Stale comparison versus COMPLETE.json: {config}')
         if type(done.get('count')) is not int or done['count'] <= 0 or not isinstance(done.get('sample_identity'), str) or not HEX.fullmatch(done['sample_identity']):
             raise ValueError(f'Invalid completed question count/identity: {config}')
+        if policy.get('image_pilot'):
+            subset = policy['image_pilot']['suites'][suite]
+            if (done['count'], done['sample_identity']) != (subset['count'], subset['sample_identity']):
+                raise ValueError('Pilot completion differs from frozen subset')
         attempt = config / component(done['attempt'])
         hashes = done['sha256']
         required = {'job.json', 'runtime.json', 'validated.json', 'telemetry.jsonl', 'exit.json', 'results.json'}

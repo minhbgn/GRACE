@@ -1,5 +1,9 @@
 # Dynamic FastV: step 2 implementation
 
+**Current sequencing update:** the user has now authorized step 3 preparation;
+see the [static pilot packet](README_static_fastv_pilot.md). The method and
+step-2 validation evidence below remain unchanged; DART/SparseVLM are later work.
+
 **10 December 2026. Local implementation; GPU validation pending.** The user
 authorized step 2 after the static smoke review. This guide is the current
 dynamic-method entry point. Historical static-gate/repair commands remain in

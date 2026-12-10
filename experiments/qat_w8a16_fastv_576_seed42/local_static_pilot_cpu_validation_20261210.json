@@ -1,0 +1,130 @@
+{
+  "kind": "local_static_fastv_pilot_cpu_validation",
+  "status": "passed",
+  "date": "2026-12-10",
+  "timezone": "Asia/Singapore",
+  "recorded_utc": "2026-12-10T03:53:01.309576+00:00",
+  "tests": 131,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 26.145,
+  "command": "OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /tmp/grace-fastv-cpu/bin/python /tmp/grace-static-pilot-tests.py",
+  "unittest_modules": [
+    "evaluation.tests.test_dynamic_fastv",
+    "evaluation.tests.test_fastv",
+    "evaluation.tests.test_qat_w8_runtime",
+    "evaluation.tests.test_w8_gate_contract",
+    "evaluation.tests.test_w8_parity_diagnostics",
+    "evaluation.tests.test_fastv_matrix",
+    "evaluation.tests.test_token_reduction",
+    "evaluation.tests.test_evaluation_progress",
+    "evaluation.tests.test_lmms_matrix",
+    "evaluation.tests.test_model_relocation",
+    "evaluation.tests.test_export_run_audit",
+    "evaluation.tests.test_image_pilot",
+    "evaluation.tests.test_local_scoring",
+    "evaluation.tests.test_local_workers"
+  ],
+  "working_directory": "reproduction/GRACE",
+  "local_test_adapter": {
+    "script_sha256": "e9f26e15a64d1b53fd46d541dd61a8ac68280be1b13ac69327a30648a18d3ae9",
+    "override": "evaluation.protocols.local_scoring.PINNED = Path('/tmp/grace-pilot-pinned-scorers')",
+    "reason": "Pinned lmms-eval source is absent locally. Retrieved only two exact-commit scorer files into /tmp for tests; no repository clone/submodule initialization, production fallback or source_check bypass.",
+    "upstream_repository": "https://github.com/EvolvingLMMs-Lab/lmms-eval",
+    "upstream_commit": "88b23e2bfa16a1edbc16e9e238ed82130b3a4f56",
+    "files_sha256": {
+      "mmbench/mmbench_evals.py": "abf1b0bad8842aff4711d7cf833bf42f42ca33a0803ecf70594a7c7dba4bb5fd",
+      "mmmu/utils.py": "eeec16447100cba9c9036300ea5a092b771f17399b48901a313c4c0c9f82d30b"
+    }
+  },
+  "coverage": [
+    "seeded eligibility and frozen source indices/labels/order",
+    "real tiny parquet eligibility fixtures and ScienceQA image filter",
+    "complete MMBench rotations and circular scoring",
+    "all seven real evaluator mains with fake generation, both prefix and non-prefix selection",
+    "per-request actual packed W8 calls and exact static/control layer budgets",
+    "stop dispatch on first failure or cutoff",
+    "task-score deltas, actual-generation and fixed-output speedup including disagreement",
+    "pilot export/subset binding, source/precision guards and existing static/dynamic/W8 regressions"
+  ],
+  "failures_encountered": [
+    "Missing pandas/pyarrow and pinned scorer files in temporary local CPU setup; restored test-only dependencies/files under /tmp.",
+    "Broader regression exposed missing policy in the existing early-load-failure fixture; worker initialization now uses an optional policy lookup and the regression passes."
+  ],
+  "supplemental_checks": [
+    "bash syntax",
+    "launcher plan: 14 jobs, 640 scored-request upper bound",
+    "launcher sample normalization/bounds and missing-gate rejection without GPU execution",
+    "all 10 gate-critical source hashes unchanged from step 2",
+    "returned historical smoke bundle: 22 transferred payloads verified",
+    "Git tracked whitespace check"
+  ],
+  "contract": "w8_fp32_oracle_v3_dtype_scope",
+  "gate_critical_sources_changed": false,
+  "proposed_pilot": {
+    "suites": 7,
+    "units_per_suite": 32,
+    "seed": 42,
+    "methods": [
+      "baseline",
+      "fastv"
+    ],
+    "retentions": [
+      1,
+      0.5
+    ],
+    "runtime": "packed",
+    "attention": "sdpa",
+    "activation_dtype": "torch.bfloat16",
+    "allow_fp16": false,
+    "score_layer": 1,
+    "max_scored_requests": 640,
+    "max_profile_generations": 168,
+    "matrix_wall_seconds": 7200
+  },
+  "source_state": "Uncommitted local step 3 implementation; existing parent changes preserved, child HEADs and parent Gitlinks unchanged.",
+  "source_commits": {
+    "grace": "00bf9fa22ca2793e9fd6a42bc48edb374860e2d4",
+    "parent": "7e4a4ec12956ed1b48c528335eefe09c3a9a7731",
+    "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+  },
+  "code_sha256": {
+    "evaluation/AI2D/eval_ai2d.py": "f402f2ca7ae44ed6c4057b741311df89adee2378bd07784b893e82ad98dbe27d",
+    "evaluation/HallusionBench/eval_hallusion.py": "f732896ca1aaacd548c13bcb67f9c791ea3289b70b09ea1b0658679751c6db31",
+    "evaluation/MMBench/eval_mmbench.py": "55a83d412c3746e06bbd84a4a2c00aa9213fc1d1ac118785c84014bf5097f66b",
+    "evaluation/MMStar/eval_mmstar.py": "12b3a5932b3a58ce48b438e5caaa6c51fd9a720b136c64b34030887bb1d7d9bb",
+    "evaluation/SEEDBench/eval_seedbench.py": "ea7875e4b0e48c9c6ac7d01b2ec54176aa6b3674b9f546fa441340fd2c1b1946",
+    "evaluation/ScienceQA/eval_scienceqa.py": "bd015aa10686e170cca141e69b7b74dc4268ac6ef00e65afd3a9913765533a1c",
+    "evaluation/audits/export_run_audit.py": "7fd47fb32699626f911075fa0e7b5f51fa74c690a41508ce6a2c94b627dce8dc",
+    "evaluation/mmmu/eval_mmmu.py": "a6102b462da9b1b1525e996618f40860e689687b991b1f4e6001b4fdd7250754",
+    "evaluation/protocols/image_pilot.py": "fc1931141dbda4ed8afac7b5ffaaab32c0645304f822f746cdedaa71929fd278",
+    "evaluation/protocols/local_scoring.py": "c689131501db5cb65fb76358b10a93d2666e3e15e77be1f40d65e652f4ec9907",
+    "evaluation/protocols/matched_protocol.py": "b6ba63cef8c7a1f879761170b4eabba77f0e47a6f087bc54cd1e2e42aa6ff970",
+    "evaluation/runners/run_token_reduction_matrix.py": "f1c819ba1b6545169d6ed3332c419f8c58cdd1f5df62dd5fe4022ad82521e29b",
+    "evaluation/tests/test_export_run_audit.py": "e7002c334d2f2f3b659395fb749674282832ffe9f125f410857101058fa3aab2",
+    "evaluation/tests/test_image_pilot.py": "83b935f6f7882e631ac00075c858b801b77b55c25df3e59451f0b180126c5b92",
+    "evaluation/tests/test_local_workers.py": "d39cf797a0e7524c69179bb7d7fd7d6321b2c829cf3633d2c733f287b258b355",
+    "experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh": "1b80edf546e4aef7135572198b1465d65bea657564736ed02c00def98da2cf41"
+  },
+  "limits": [
+    "No server, pretrained-model, CUDA, quality or speed test executed.",
+    "Two pinned scorer files and fake generation do not validate the complete server harness/assets.",
+    "Full dependency/source/model/precision checks remain mandatory on the asset machine.",
+    "Pilot GPU execution, task scores, device latency/memory and acceptance review remain pending.",
+    "No training, export, kernel, server dependency recipe, commit, push, sync or Gitlink change."
+  ],
+  "environment": {
+    "python": "3.12.14",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "torchvision": "0.20.1+cpu",
+      "transformers": "5.9.0",
+      "triton": "3.1.0",
+      "pandas": "3.1.2",
+      "pyarrow": "26.0.1",
+      "requests": "2.34.2",
+      "loguru": "0.8.0"
+    }
+  }
+}

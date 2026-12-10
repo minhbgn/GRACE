@@ -2,7 +2,9 @@
 
 **Navigation — 10 December:** start with [IMPLEMENTATION.md](IMPLEMENTATION.md)
 for current status and the [dynamic FastV guide](../../evaluation/docs/README_dynamic_fastv.md)
-for step 2 commands. The current
+for step 2 commands. **Step 3 is now authorized:** use the
+[bounded static pilot packet](../../evaluation/docs/README_static_fastv_pilot.md)
+for the current launcher and paired accuracy/runtime protocol. The step 2
 [CPU validation receipt](local_dynamic_fastv_cpu_validation_20261210.json) remains
 here. Ten superseded CPU receipts have been consolidated into
 [one historical archive](archive/local_cpu_validation_history.json), keyed by

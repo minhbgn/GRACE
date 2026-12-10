@@ -21,6 +21,12 @@ from evaluation.runners.run_constrained_matrix_evals import suites
 
 class WorkerIntegration(unittest.TestCase):
     def test_all_seven_worker_mains(self):
+        self.exercise_workers(subset=False)
+
+    def test_all_seven_worker_mains_with_frozen_nonprefix_subset(self):
+        self.exercise_workers(subset=True)
+
+    def exercise_workers(self, subset):
         import pandas as pd
         import torch
         from PIL import Image
@@ -52,11 +58,19 @@ class WorkerIntegration(unittest.TestCase):
                     row['answer'] = 1
                 if suite == 'seedbench_img':
                     row.update(choice_a='first', choice_b='second', choice_c='third', choice_d='fourth')
-                data = [row] if suite == 'scienceqa' else ([row], {1:'test'}) if suite == 'seedbench_img' else pd.DataFrame([row])
-                meta = {0: row} if suite == 'mmbench' else {row['id']: row} if suite == 'mmmu' else {}
+                records = [dict(row, index=i, question_id=i, pid=str(i), id=f'validation_Test_{i}')
+                           for i in range(3 if subset else 1)]
+                if subset and suite == 'ai2d':
+                    for record in records:
+                        record.pop('index')
+                        record.pop('question_id')
+                data = records if suite == 'scienceqa' else (records, {1:'test'}) if suite == 'seedbench_img' else pd.DataFrame(records)
+                meta = ({r['index']: r for r in records} if suite == 'mmbench' else
+                        {r['id']: r for r in records} if suite == 'mmmu' else {})
                 output = directory / 'results.json'
                 argv = [script, '--model_path', '/fake', '--processor_path', '/fake', '--output', str(output),
-                        '--attn', 'sdpa', '--limit', '1', '--max_new_tokens', '256', '--mc_max_new_tokens', '256',
+                        '--attn', 'sdpa', *(['--subset-indices', '[1]'] if subset else ['--limit', '1']),
+                        '--max_new_tokens', '256', '--mc_max_new_tokens', '256',
                         '--fixed_generation', '--local_scoring', *arguments]
                 _row_metadata.cache_clear()
                 from contextlib import ExitStack, redirect_stdout
@@ -80,6 +94,13 @@ class WorkerIntegration(unittest.TestCase):
                     worker.main()
                 payload = json.loads(output.read_text())
                 result = payload['results'][0]
+                self.assertEqual(len(payload['results']), 1)
+                if subset:
+                    key = dict(ai2d='idx', scienceqa='pid', mmmu='id', seedbench_img='question_id',
+                               hallusionbench='question_id').get(suite, 'index')
+                    expected = 'validation_Test_1' if suite == 'mmmu' else '1' if suite == 'scienceqa' else 1
+                    self.assertEqual(result[key], expected)
+                    self.assertEqual(payload['summary']['evaluation_population'], 'single_image_development_subset')
                 self.assertIsNone(result['error'])
                 self.assertTrue(result['correct'])
                 self.assertEqual(result['generation']['finish_reason'], 'eos')
@@ -89,7 +110,10 @@ class WorkerIntegration(unittest.TestCase):
                 self.assertEqual(shard['correct'], result['correct'])
                 self.assertIn('extraction_method', shard)
                 if suite == 'mmbench':
-                    self.assertIsNone(payload['summary']['primary_score'])
+                    if subset:
+                        self.assertEqual(payload['summary']['primary_score'], 1.)
+                    else:
+                        self.assertIsNone(payload['summary']['primary_score'])
         _row_metadata.cache_clear()
 
 

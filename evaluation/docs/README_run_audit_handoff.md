@@ -6,7 +6,7 @@ the outputs. It reads saved evidence with the Python standard library; no GPU,
 model loading, package installation, inference, Git staging or network access is
 performed. Existing results and their source hashes are not rewritten. This
 collector currently supports **completed `run_token_reduction_matrix.py`
-matrices**, including their `smoke_N` and `full` directories. Incomplete runs and
+matrices**, including their `smoke_N`, `pilot_N` and `full` directories. Incomplete runs and
 other runner layouts fail explicitly; use the existing progress/health workflow
 for those diagnostics.
 
@@ -21,7 +21,7 @@ python evaluation/audits/export_run_audit.py \
 
 Only the **run folder** is required. Use the actual path if the passed run used
 a different name. You can supply the runner's output folder above, or its exact
-`smoke_3`/`full` child containing `protocol.json` and `comparison.json`. If more
+`smoke_3`/`pilot_32`/`full` child containing `protocol.json` and `comparison.json`. If more
 than one child matrix exists, specify the child explicitly; the collector will
 not guess which run you want.
 

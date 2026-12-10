@@ -12,6 +12,7 @@ if __package__ in (None, ''):
 from evaluation.paths import EVALUATION_ROOT, source_file
 
 def add_protocol_arguments(parser):
+    parser.add_argument('--subset-indices', help='Frozen source-row indices as JSON; excludes --limit')
     parser.add_argument('--local_scoring', action='store_true', help='Validated deterministic local scoring v1')
     parser.add_argument('--mc_max_new_tokens', type=int, default=8, help='MMMU MC cap; explicitly version changes')
     parser.add_argument('--min_pixels', type=int, default=None)

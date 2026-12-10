@@ -16,6 +16,13 @@ role; benchmark code and datasets retain their existing locations.
 
 ## Current experiment commands
 
+The W8A16 **step 3 bounded static FastV pilot** has a dedicated
+[current packet](README_static_fastv_pilot.md) and
+[launcher](../../experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh):
+`bash experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh plan`.
+It prepares paired packed-W8 no-pruning/static-r50 cells on fixed single-image
+subsets of all seven image suites, comparing task scores and runtime.
+
 Start with [the experiment README](../../experiments/README.md), [the consolidated report](../../experiments/REPORT.md), and [the merged results](../../reports/merged_results.json). The unified launcher reproduces all twelve completed QAT W4 token-reduction suites, with the recorded original/adaptive runtime choices and fresh outputs under `experiments/qat_int4_token_reduction_576_seed42/outputs/reruns/`.
 
 ```bash

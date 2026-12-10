@@ -216,7 +216,14 @@ def finalize_rows(args, suite, rows):
         return {}
     meta = load_metadata(suite, args)
     score_rows(suite, rows, meta)
-    return corrected_summary(suite, rows, meta, partial=bool(args.limit))
+    if suite == 'mmbench' and getattr(args, 'subset_indices', None) is not None:
+        from evaluation.protocols.image_pilot import mmbench_subset_metadata
+        meta = mmbench_subset_metadata(rows, meta)
+    summary = corrected_summary(suite, rows, meta, partial=bool(args.limit))
+    if getattr(args, 'subset_indices', None) is not None:
+        from evaluation.protocols.image_pilot import pilot_score_scope
+        pilot_score_scope(suite, summary)
+    return summary
 
 
 @lru_cache(maxsize=None)

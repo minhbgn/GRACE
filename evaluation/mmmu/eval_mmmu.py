@@ -31,6 +31,7 @@ import argparse
 import sys
 from pathlib import Path
 from evaluation.protocols.matched_protocol import add_protocol_arguments, apply_protocol, protocol_metadata
+from evaluation.protocols.image_pilot import select_rows
 from evaluation.protocols.local_scoring import finalize_rows, generation_record, prepare_row
 import ast
 import io
@@ -215,9 +216,8 @@ def main():
     apply_protocol(args, model, processor)
 
     df = load_data(args.data_dir, args.split)
-    if args.limit > 0:
-        df = df.head(args.limit)
     rows = df.to_dict(orient="records")
+    rows = select_rows(args, rows)
     shard = rows[rank::world_size]
     if rank == 0:
         print(f"[data] split={args.split} total={len(rows)} shard={len(shard)}",

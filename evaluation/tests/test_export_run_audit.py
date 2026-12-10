@@ -292,6 +292,33 @@ class ExportTests(unittest.TestCase):
                    dict(status='passed', contract='unrelated_contract'))
         self.assertEqual(audit.find_gate(self.run, audit.sha(self.gate)), self.gate)
 
+    def test_pilot_folder_and_frozen_subset_binding(self):
+        renamed = self.run.parent / 'pilot_32'
+        self.run.rename(renamed)
+        self.run = renamed
+        self.assertEqual(audit.resolve_run_folder(self.run.parent), renamed)
+        pilot = dict(suites=dict(mmstar=dict(count=1, sample_identity='a' * 64,
+                     source_identity='c' * 64, indices=[17])))
+        self.protocol['policy']['image_pilot'] = pilot
+        self.write(self.run / 'protocol.json', self.protocol)
+        for row in self.rows:
+            done = row['result']
+            config = self.run / 'qat_w8/mmstar' / f'{row["method"]}_r{round(row["retention"] * 100):03d}'
+            attempt = config / done['attempt']
+            job = json.loads((attempt / 'job.json').read_text())
+            job['policy'] = self.protocol['policy']
+            self.write(attempt / 'job.json', job)
+            done['sha256']['job.json'] = audit.sha(attempt / 'job.json')
+            self.write(config / 'COMPLETE.json', done)
+        self.write(self.run / 'comparison.json', dict(rows=self.rows))
+        self.export()
+        saved = json.loads((self.output / 'protocol.json').read_text())
+        self.assertEqual(saved['policy']['image_pilot'], pilot)
+        pilot['suites']['mmstar']['sample_identity'] = 'f' * 64
+        self.write(self.run / 'protocol.json', self.protocol)
+        with self.assertRaisesRegex(ValueError, 'frozen subset'):
+            audit.export(self.run, self.output.parent / 'mismatch', self.gate, self.repo)
+
     def test_gate_discovery_missing_match_requires_explicit_override(self):
         external = self.repo / 'external/gate.json'
         external.parent.mkdir()

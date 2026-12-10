@@ -54,22 +54,37 @@ def load_video(suite, limit):
     return rows[:limit] if limit else rows, info
 
 
-def image_validation(attempt, suite, limit):
+def image_validation(attempt, suite, limit, subset=None):
     payload = read(attempt / 'results.json')
     rows = payload['results']
     source = source_samples(suite)
     if len(source) != EXPECTED[suite]:
         raise ValueError('Image source population changed')
-    source = source[:limit] if limit else source
+    if subset:
+        from evaluation.protocols.image_pilot import identity
+        if identity(source) != subset['source_identity']:
+            raise ValueError('Pilot source identity changed')
+        source = [source[i] for i in subset['indices']]
+    else:
+        source = source[:limit] if limit else source
     actual = [(tuple(r[k] for k in ID_FIELDS[suite]), r['gold']) for r in rows]
     if sorted(source, key=str) != sorted(actual, key=str) or any(r.get('error') for r in rows):
         raise ValueError('Incomplete/relabelled/failed image population')
-    scored = score_rows(suite, copy.deepcopy(rows), metadata(suite))
-    summary = corrected_summary(suite, scored, metadata(suite), partial=bool(limit))
+    if subset and actual != source:
+        raise ValueError('Pilot question order differs from frozen source indices')
+    meta = metadata(suite)
+    if subset and suite == 'mmbench':
+        from evaluation.protocols.image_pilot import mmbench_subset_metadata
+        meta = mmbench_subset_metadata(rows, meta)
+    scored = score_rows(suite, copy.deepcopy(rows), meta)
+    summary = corrected_summary(suite, scored, meta, partial=bool(limit))
+    if subset:
+        from evaluation.protocols.image_pilot import pilot_score_scope
+        pilot_score_scope(suite, summary)
     if any(a['correct'] != b['correct'] for a,b in zip(payload['results'],scored)):
         raise ValueError('Image scoring mismatch')
     return dict(count=len(rows), score_percent=100 * summary['primary_score'] if summary['primary_score'] is not None else None,
-                metric=METRICS[suite], sample_identity=digest(sorted(actual, key=str)), scoring=summary)
+                metric=summary['primary_metric'], sample_identity=digest(sorted(actual, key=str)), scoring=summary)
 
 
 def worker(job_path):
@@ -78,6 +93,9 @@ def worker(job_path):
     job = read(job_path)
     expected = EXPECTED.get(job['suite'])
     total = min(expected, job['limit']) if expected and job.get('limit') else expected
+    pilot = job.get('policy', {}).get('image_pilot')
+    if pilot:
+        total = pilot['suites'][job['suite']]['count']
     with ProgressLog(job_path.parent, total=total, model=job['model'],
             suite=job['suite'], method=job['method'], retention=job['retention']) as progress:
         return worker_body(job_path, progress)
@@ -119,12 +137,15 @@ def worker_body(job_path, progress):
         if SUITES[job['suite']] == 'image':
             cmd = image_command(job['model'], job['suite'], {job['model']:Path(job['model_path'])},
                 attempt, 'local_native_greedy256_v1', job['policy']['attention'], job['limit'])
+            subset = job['policy'].get('image_pilot', {}).get('suites', {}).get(job['suite'])
+            if subset:
+                cmd += ['--subset-indices', json.dumps(subset['indices'])]
             # Reuse exact dataset iteration, prompt builders and deterministic local scoring.
             sys.argv = cmd[1:]
             with patch.object(Qwen3VLForConditionalGeneration, 'from_pretrained', return_value=model), \
                  patch.object(AutoProcessor, 'from_pretrained', return_value=processor), video_no_network():
                 runpy.run_path(cmd[1], run_name='__main__')
-            validated = image_validation(attempt, job['suite'], job['limit'])
+            validated = image_validation(attempt, job['suite'], job['limit'], subset)
         else:
             source_check()
             from lmms_eval import evaluator
@@ -178,6 +199,9 @@ def worker_body(job_path, progress):
         validated['output_cutoffs'] = sum(t['generated_token_ids'][-1] not in eos for t in telemetry)
         if job['model'] == 'qat_w4' and any(t['fused_int4_calls'] <= 0 for t in telemetry):
             raise ValueError('Missing strict INT4 kernel evidence')
+        if job['policy'].get('image_pilot'):
+            from evaluation.protocols.image_pilot import validate_execution
+            validate_execution(job, telemetry)
         validated['telemetry'] = aggregate_telemetry(telemetry)
         write(attempt / 'validated.json', validated)
         progress.event('validation_passed', message=f"{validated['count']} scored questions; score={validated['score_percent']}")
@@ -214,6 +238,7 @@ def summary(output, models, suites, configs):
             for method, ratio in configs:
                 done = verified_completion(output / model / suite / configuration_id(method,ratio))
                 speedup=None
+                paired={}
                 if done and baseline:
                     if done['sample_identity'] != baseline['sample_identity']:
                         raise ValueError('Cannot compare different question populations')
@@ -221,27 +246,41 @@ def summary(output, models, suites, configs):
                     val=done['telemetry']['fixed_output_profile']['mean_seconds']
                     if base and val:
                         speedup=base/val
+                    base_seconds=baseline['telemetry']['model_seconds']['mean']
+                    seconds=done['telemetry']['model_seconds']['mean']
+                    paired=dict(baseline_score_percent=baseline['score_percent'],
+                        score_delta_pp=(done['score_percent'] - baseline['score_percent'])
+                        if done['score_percent'] is not None and baseline['score_percent'] is not None else None,
+                        actual_generation_speedup=base_seconds / seconds if seconds else None,
+                        model_seconds_delta=seconds - base_seconds)
                 entries.append(dict(model=model,suite=suite,method=method,retention=ratio,
-                    status='complete' if done else ('failed' if list((output/model/suite/configuration_id(method,ratio)).glob('attempt_*/exit.json')) else 'pending'), fixed_output_speedup=speedup,result=done))
-    note='Within-model paired population speedup; fixed-output profiles. No means across unlike benchmarks.'
+                    status='complete' if done else ('failed' if list((output/model/suite/configuration_id(method,ratio)).glob('attempt_*/exit.json')) else 'pending'), fixed_output_speedup=speedup,result=done,**paired))
+    note=('Within-model paired task scores and runtime. Score delta is method minus control (percentage points); '
+          'speedup is control seconds / method seconds (>1 is faster). Actual generation includes vision, '
+          'selection, prefill and decode, excludes data loading/processor/model loading, and depends on answer length. '
+          'Fixed-output profiles use equal token counts and include selector cost. No means across unlike benchmarks.')
     protocol = read(output/'protocol.json') if (output/'protocol.json').exists() else {}
     contract = protocol.get('policy', {}).get('w8_gate_contract')
+    if protocol.get('policy', {}).get('image_pilot'):
+        note += ' Seeded single-image development subsets; these are not full benchmark scores or quality equivalence proof.'
     evidence = {}
     if contract:
         note += ' W8 arithmetic/adapter validation does not establish dense/packed quality equivalence or deployment performance.'
         evidence = dict(w8_gate_contract=contract, quality_equivalence='requires separate paired evidence',
                         deployment_validated=False)
     write(output/'comparison.json',dict(rows=entries, note=note, **evidence))
-    lines=['# Token reduction matrix','', *([note, ''] if contract else []), '| Model | Suite | Method | Target retained | Score % | Visual tokens | Text in / out | Model seconds | Fixed-output speedup | Cutoffs | Status |',
-           '| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |']
+    lines=['# Token reduction matrix','', note, '', '| Model | Suite | Method | Target retained | Score % | Score delta pp | Visual tokens | Text in / out | Model seconds | Actual generation speedup | Fixed-output speedup | Cutoffs | Status |',
+           '| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |']
     for e in entries:
         d=e['result']; t=d['telemetry'] if d else None
         score=d['score_percent'] if d else None
         values=[e['model'],e['suite'],e['method'],str(e['retention']),
             f'{score:.3f}' if score is not None else '—',
+            f'{e["score_delta_pp"]:+.3f}' if e.get('score_delta_pp') is not None else '—',
             f'{t["input_visual_tokens"]["mean"]:.1f}' if t else '—',
             f'{t["input_text_tokens"]["mean"]:.1f} / {t["output_text_tokens"]["mean"]:.1f}' if t else '—',
             f'{t["model_seconds"]["mean"]:.4f}' if t else '—',
+            f'{e["actual_generation_speedup"]:.3f}x' if e.get('actual_generation_speedup') else '—',
             f'{e["fixed_output_speedup"]:.3f}x' if e['fixed_output_speedup'] else '—',
             str(d['output_cutoffs']) if d else '—',e['status']]
         lines.append('| '+' | '.join(values)+' |')
@@ -264,6 +303,8 @@ def main():
         help='Permit W8 FP16 execution; requires a matching gate with FP16 synthetic checks')
     p.add_argument('--retentions',default='1,.5,.25,.1')
     p.add_argument('--smoke',type=int)
+    p.add_argument('--image-pilot-samples', type=int,
+        help='Seeded single-image units per suite (1..128); all seven suites, packed W8, static r50/control only')
     gpu_options=p.add_mutually_exclusive_group()
     gpu_options.add_argument('--gpu', help='One physical GPU index (legacy single-GPU mode)')
     gpu_options.add_argument('--gpus', help='Physical GPU indices, e.g. 0,1; one concurrent job per GPU')
@@ -298,6 +339,12 @@ def main():
         p.error('Choose unique retentions from 1,.75,.5,.25,.1')
     if args.smoke is not None and args.smoke<=0:
         p.error('--smoke must be positive')
+    if args.image_pilot_samples is not None:
+        if (not 1 <= args.image_pilot_samples <= 128 or args.smoke is not None or
+                models != ['qat_w8'] or set(suites) != set(IMAGE_SUITES) or
+                methods != ['fastv'] or ratios != [1., .5] or args.w8_runtime != 'packed' or
+                args.fastv_score_layer != 1 or args.allow_fp16 or len(gpus) > 1 or args.attn != 'sdpa'):
+            p.error('Image pilot requires 1..128 units, all seven image suites, qat_w8/packed/BF16/SDPA, fastv layer 1, retentions 1,.5, no --smoke and at most one GPU')
     policy=dict(exp.spec['design'], attention=args.attn)
     if args.w8_runtime:
         policy['w8_runtime'] = args.w8_runtime
@@ -317,8 +364,15 @@ def main():
             policy[key]=getattr(args,key)
     if policy['profile_samples']<0 or min(policy['profile_repeats'],policy['profile_tokens'])<1:
         p.error('Invalid profiling settings')
+    if args.image_pilot_samples is not None and (
+            tuple(policy[k] for k in ('seed', 'image_min_pixels', 'image_max_pixels', 'max_new_tokens',
+                                     'profile_samples', 'profile_tokens', 'profile_warmup', 'profile_repeats'))
+            != (42, 4096, 589824, 256, 3, 32, 1, 3)):
+        p.error('Pilot freezes seed 42, pixels 4096..589824, cap 256 and profiles at 3 questions, 32 tokens, 1 warmup, 3 repeats')
     configs=configurations(methods,ratios)
-    output=(args.output or exp.directory/'outputs/reruns/direct_matrix')/('smoke_'+str(args.smoke) if args.smoke else 'full')
+    child=('pilot_'+str(args.image_pilot_samples) if args.image_pilot_samples is not None else
+           'smoke_'+str(args.smoke) if args.smoke else 'full')
+    output=(args.output or exp.directory/'outputs/reruns/direct_matrix')/child
     jobs=[dict(model=m,suite=s,method=method,retention=r,model_path=str(exp.paths[m]),
                policy=policy,limit=args.smoke) for m in models for s in suites for method,r in configs]
     if args.w8_runtime:
@@ -326,7 +380,9 @@ def main():
             job['w8_runtime'] = args.w8_runtime
     if args.action=='plan':
         print(json.dumps(dict(jobs=len(jobs),models={m:str(exp.paths[m]) for m in models},suites=suites,
-            configurations=configs,policy=policy,output=str(output),gpus=gpus),indent=2)); return
+            configurations=configs,policy=policy,output=str(output),gpus=gpus,
+            pilot_units_per_suite=args.image_pilot_samples,
+            pilot_max_scored_requests=20 * args.image_pilot_samples if args.image_pilot_samples else None),indent=2)); return
     if args.action=='kernel-check':
         if args.w8_runtime:
             p.error('Use evaluation/tests/check_fastv_w8.py for the W8 numerical gate')
@@ -346,11 +402,23 @@ def main():
     if args.action=='summarize':
         if (output/'protocol.json').exists():
             frozen=read(output/'protocol.json')
+            if args.image_pilot_samples is not None:
+                pilot=frozen['policy']['image_pilot']
+                if pilot['units_per_suite'] != args.image_pilot_samples:
+                    raise ValueError('Pilot sampling units differ')
+                policy['image_pilot']=pilot
             if frozen['policy']!=policy or frozen['experiment']!=exp.spec or frozen['limit']!=args.smoke:
                 raise ValueError('Summary settings differ from saved protocol')
         summary(output,models,suites,configs); return
     if args.action=='run' and not gpus:
         p.error('run requires --gpu N or --gpus N,M; inspect ownership first')
+    if args.image_pilot_samples is not None:
+        from evaluation.protocols.image_pilot import build_pilot
+        policy['image_pilot']=build_pilot(args.image_pilot_samples, policy['seed'], suites)
+        policy['image_pilot']['max_profile_generations'] = (sum(
+            min(policy['image_pilot']['suites'][job['suite']]['count'], policy['profile_samples']) for job in jobs) *
+            (policy['profile_warmup'] + policy['profile_repeats']))
+        print('PILOT frozen single-image subset: ' + json.dumps(policy['image_pilot']), flush=True)
     if args.action == 'run' and args.w8_runtime:
         if args.w8_gate is None:
             p.error('W8 run requires --w8-gate from the manual conversion/FastV check')
@@ -386,6 +454,9 @@ def main():
         if any(SUITES[s]=='image' for s in suites):
             print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT image asset fingerprint', flush=True)
             datasets['image_assets']=dataset_fingerprint()
+        if policy.get('image_pilot'):
+            for suite in suites:
+                datasets[suite]['pilot_subset']=policy['image_pilot']['suites'][suite]
         from constrained_experiment import checkpoint_files
         export_validation = {}
         for model in models:
@@ -411,6 +482,7 @@ def main():
         from evaluation.workers.video_runtime import gpu_lock, ensure_gpu_idle
         from evaluation.runners.run_lmms_matrix import environment
         own_files=[ROOT/'evaluation/protocols/artifact_layout.py',
+            ROOT/'evaluation/protocols/image_pilot.py',
             ROOT/'evaluation/protocols/evaluation_progress.py',
             ROOT/'evaluation/provenance/output_layout_20261125/paths.json',
             ROOT/'evaluation/provenance/output_layout_20261125/sources.json',Path(__file__),ROOT/'evaluation/protocols/gpu_job_queue.py',ROOT/'evaluation/protocols/gpu_reservation.py',ROOT/'evaluation/tests/check_int4_kernel.py',ROOT/'evaluation/protocols/token_reduction_runtime.py',
@@ -426,6 +498,9 @@ def main():
             own_files += [ROOT/'evaluation/protocols'/name for name in ('fastv_runtime.py', 'qat_w8_runtime.py', 'int8_gemm.py')]
         if 'dynamic_fastv' in methods:
             own_files.append(ROOT/'evaluation/protocols/dynamic_fastv_runtime.py')
+        if args.image_pilot_samples is not None:
+            own_files += [ROOT/'evaluation/audits/rescore_saved_protocols.py',
+                ROOT/'experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh']
         frozen=dict(policy=policy,experiment=exp.spec,limit=args.smoke,environment=environment(),triton_version=importlib.metadata.version('triton'),
                     dataset_policy='Per-suite locked annotations/assets; subset runs share the same protocol',
                     code={str(f.relative_to(ROOT)):sha(f) for f in own_files})
@@ -501,7 +576,12 @@ def main():
                 artifacts=[f for f in attempt.iterdir() if f.is_file() and f.name!='run.log']
                 done.update(attempt=attempt.name,sha256={f.name:sha(f) for f in artifacts})
                 pin(directory/'COMPLETE.json',done)
-            failed=run_gpu_queue(jobs,gpus,run_job)
+            if args.image_pilot_samples is not None:
+                from evaluation.protocols.image_pilot import run_paired_jobs
+                failed=run_paired_jobs(jobs, lambda job: run_job(job,gpus[0]),
+                    lambda job: verified_completion(output/job['model']/job['suite']/configuration_id(job['method'],job['retention'])))
+            else:
+                failed=run_gpu_queue(jobs,gpus,run_job)
             summary(output,models,suites,configs)
         if failed:
             raise SystemExit('Incomplete jobs: '+', '.join(failed))

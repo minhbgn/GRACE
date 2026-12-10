@@ -34,6 +34,7 @@ import argparse
 import sys
 from pathlib import Path
 from evaluation.protocols.matched_protocol import add_protocol_arguments, apply_protocol, protocol_metadata
+from evaluation.protocols.image_pilot import select_rows
 from evaluation.protocols.local_scoring import finalize_rows, generation_record, prepare_row
 import json
 import os
@@ -155,8 +156,7 @@ def main():
 
     items, id2type = load_data(args.json_path)
     items = [it for it in items if str(it.get("data_type", "")).lower() == "image"]
-    if args.limit > 0:
-        items = items[: args.limit]
+    items = select_rows(args, items)
     shard = items[rank::world_size]
     if rank == 0:
         print(f"[data] image-only={len(items)} shard={len(shard)}", flush=True)

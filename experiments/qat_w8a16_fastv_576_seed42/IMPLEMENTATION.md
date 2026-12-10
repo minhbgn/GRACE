@@ -1,6 +1,39 @@
 # FastV / W8 implementation handoff
 
-**Current step 2 — 10 December 2026:** the user gave the continue signal for
+**Current step 3 — 10 December 2026:** the user authorized preparation of the
+bounded **static** FastV pilot after step 2, including task performance and
+runtime comparisons. Start with the [current pilot packet](../../evaluation/docs/README_static_fastv_pilot.md).
+The single current launcher is:
+
+```bash
+bash experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh plan
+```
+
+Default: fixed seeded single-image subsets of all seven image suites, 32 units
+per suite with complete MMBench rotation groups, paired packed-W8 r100 controls
+and static FastV r50/layer 1. Every scored request must execute the compact W8
+kernel; control and pruned layer budgets are checked. Reports include per-suite
+task-score deltas, actual-generation and fixed-32-token runtime ratios, token
+counts and cutoffs. Proposed manual bounds: one A100, 640 scored requests at most,
+168 extra profiling generations, two-hour matrix timeout and stop on the first
+failed/cutoff cell. GPU execution and benchmark results remain pending.
+The packet explains the matching BF16 v3 gate requirement and exact
+`check`/`run`/`export` commands. No gate-critical source, kernel, training,
+export or server dependency recipe changed in step 3. A post-step-2 matching
+gate may be reused; the original smoke gate is historical. Return after this
+step for review before DART/SparseVLM or broader GPU evaluation.
+
+**Step 3 local validation:** **131 CPU tests pass in 26.145 s**, including
+seven evaluator mains with frozen non-prefix subsets, complete circular scoring,
+population/order and packed/pruning guards, cutoff/failure stopping, paired
+accuracy/runtime reporting and existing W8/static/dynamic regressions.
+[Source-hashed receipt and local test setup](local_static_pilot_cpu_validation_20261210.json).
+The absent pinned scorer files were retrieved at the exact commit into `/tmp`
+for tests, alongside temporary local dependencies; production harness guards
+remain mandatory. Bash syntax, launcher plan/missing-gate rejection and
+whitespace checks pass. No GPU quality/runtime claim follows.
+
+**Step 2 checkpoint — 10 December 2026:** the user gave the continue signal for
 dynamic FastV. Local implementation now provides separately selectable
 `--methods dynamic_fastv`, uncached full-prefix reranking, candidate re-entry,
 original M-RoPE/DeepStack preservation and per-decision recomputation telemetry.
@@ -10,8 +43,8 @@ static/migration packets. Dynamic GPU validation is pending. The new shared
 runtime source hashes require a **fresh** matching v3 gate, with
 `--check-dynamic-fastv`; old results remain untouched and static-only gates
 cannot authorize dynamic execution. BF16 remains the default with
-`--allow-fp16` false. Stop after local step 2; do not begin the bounded static
-pilot or DART/SparseVLM without the user's next signal.
+`--allow-fp16` false. The requested step-2 stopping point was met; the user has
+now given the step-3 signal recorded above. DART/SparseVLM remain a later step.
 
 **Local validation:** 106 CPU checks pass in 23.151 s, including native 100%
 parity, forced candidate re-entry, position/DeepStack preservation, no KV writes,
@@ -19,8 +52,8 @@ generation bookkeeping, gate rejection and audit export. See the
 [source-hashed validation record](local_dynamic_fastv_cpu_validation_20261210.json).
 CPU fixtures do not validate CUDA arithmetic, checkpoint quality or performance.
 
-**Validation-file cleanup — 10 December:** only the current dynamic FastV CPU
-receipt remains alongside this handoff. Ten superseded CPU receipts are now
+**Validation-file cleanup — 10 December:** current dynamic FastV and static-pilot
+CPU receipts remain alongside this handoff. Ten superseded CPU receipts are now
 consolidated in [one historical archive](archive/local_cpu_validation_history.json),
 keyed by original filename and preserving all fields and original-file hashes.
 Historical receipt links below point there. Server failure/diagnosis reports,
@@ -39,8 +72,8 @@ match locally. Fixed 32-token profiles are 1.129542/1.161887 seconds
 [review and audit limits](smoke_review_20261210.md). Raw attempt/gate artifacts
 and the server output root remain unavailable; quality equivalence and useful
 speedup are not established. Preserve that run and its environment.
-**User's sequence (step 2 signal now received):** finish local dynamic FastV
-and return for review, then prepare the bounded static r50 pilot with fresh W8 controls,
+**User's sequence (step 3 signal now received):** local dynamic FastV is complete;
+prepare the bounded static r50 pilot with fresh W8 controls and return for review,
 then implement DART and SparseVLM with separate checks. Further GPU work remains manual
 and needs the existing approval/budget review. Earlier repair instructions and
 failed attempts below are historical; no smoke rerun is requested by this update.
@@ -60,9 +93,12 @@ timestamped report name and verifies the bundle. Specify the child if several
 matrices exist. Return the entire printed `reports/run_audits/NAME/` through reviewed child
 commit and parent synchronization; [exact verification/sync commands and file
 inventory](../../evaluation/docs/README_run_audit_handoff.md). This reads saved
-artifacts and needs no GPU or smoke rerun. Collector CPU fixtures pass; no real
-server bundle has been exported or reviewed locally yet. Collection of the old
-smoke remains independent of the now-authorized local dynamic implementation.
+artifacts and needs no GPU or smoke rerun. The returned
+`reports/run_audits/paired_sdpa_bf16_v3_002_smoke_3_20261210T030214_924645Z/`
+bundle now verifies locally (22 transferred payloads). Both arms have positive
+packed calls (392/control, 394/FastV per question) and no missing FastV fields.
+Its passed historical gate records an A100-SXM4-40GB; absent raw assets/predictions
+are not independently verified or rescored. The recorded small slowdown remains.
 
 **8 December 2026, Asia/Singapore.** Local implementation and CPU evidence;
 the first user-run server diagnostic failed during packing (see the dtype-fix
