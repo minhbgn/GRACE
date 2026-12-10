@@ -1,0 +1,129 @@
+{
+  "complete_cells": 0,
+  "kind": "diagnostic_incomplete_packet",
+  "numeric_request_records": 0,
+  "quality_pass": false,
+  "rows": [
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "hallusionbench"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "hallusionbench"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "mmbench"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "mmbench"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "scienceqa"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "scienceqa"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "ai2d"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "ai2d"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "mmmu"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "mmmu"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "seedbench_img"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "seedbench_img"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "mmstar"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "mmstar"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "tempcompass"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "tempcompass"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "videomme"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "videomme"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "videommmu_perception"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "videommmu_perception"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "videommmu_comprehension"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "videommmu_comprehension"
+    },
+    {
+      "method": "baseline",
+      "status": "pending",
+      "suite": "videommmu_adaptation"
+    },
+    {
+      "method": "fastv",
+      "status": "pending",
+      "suite": "videommmu_adaptation"
+    }
+  ],
+  "total_cells": 24
+}
