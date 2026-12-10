@@ -34,6 +34,7 @@ The full matrix is complete at 120/120 configurations. The two newest matched Vi
 
 | Purpose | Guide | Entry point |
 | --- | --- | --- |
+| Return completed token-reduction evidence through Git | [Run audit handoff](README_run_audit_handoff.md) | [export_run_audit.py](../audits/export_run_audit.py) |
 | Stable LoRA-QAT / LoRA-GRACE W8 locations | [Model relocation](README_w8_model_locations.md) | [relocate_w8_models.sh](../data_tools/relocate_w8_models.sh) |
 | Completed packed-INT4/token-reduction matrix | [Experiment commands](../../experiments/README.md) | [evaluate.py](../runners/evaluate.py) |
 | Combined saved-artifact matrix/timing audit | [Merged results](../../reports/SUMMARY.md) | [compile_results.py](../audits/compile_results.py) |

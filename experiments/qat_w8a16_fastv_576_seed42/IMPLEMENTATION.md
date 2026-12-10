@@ -1,5 +1,43 @@
 # Static FastV / W8 implementation handoff
 
+**Latest status — 10 December 2026:** the user reports the paired static FastV
+smoke passed. This satisfies the agreed server-start trigger for authorized
+local dynamic FastV, DART and SparseVLM development. Dynamic FastV is first:
+uncached prefix reranking with all original visual candidates available, with
+independent parity/re-entry/position/DeepStack tests and recomputation telemetry.
+**Step 1 review completed:** supplied `logs/comparison.json` and
+`logs/protocol.json` report both three-question MMStar arms complete, zero
+cutoffs and exactly 50% aggregate visual retention; all 32 listed source hashes
+match locally. Fixed 32-token profiles are 1.129542/1.161887 seconds
+(baseline/FastV), a 0.972162x ratio. See the
+[review and audit limits](smoke_review_20261210.md). Raw attempt/gate artifacts
+and the server output root remain unavailable; quality equivalence and useful
+speedup are not established. Preserve that run and its environment.
+**User's current sequence:** stop after this review; wait for their signal for
+dynamic FastV, then prepare the bounded static r50 pilot with fresh W8 controls,
+then implement DART and SparseVLM with separate checks. Further GPU work remains manual
+and needs the existing approval/budget review. Earlier repair instructions and
+failed attempts below are historical; no smoke rerun is requested by this update.
+
+**Current result-return command — 10 December:** after this collector has been
+reviewed and synchronized, manually export the existing finished smoke on the
+server, from GRACE root:
+
+```bash
+python evaluation/audits/export_run_audit.py export \
+  --run experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_bf16_v3_001/smoke_3 \
+  --gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_bf16_v3_001/report.json \
+  --name static_fastv_sdpa_bf16_smoke3_20261210
+```
+
+Use the actual passed output path if different. Return the entire generated
+`reports/run_audits/static_fastv_sdpa_bf16_smoke3_20261210/` through reviewed child
+commit and parent synchronization; [exact verification/sync commands and file
+inventory](../../evaluation/docs/README_run_audit_handoff.md). This reads saved
+artifacts and needs no GPU or smoke rerun. Collector CPU fixtures pass; no real
+server bundle has been exported or reviewed locally yet. Dynamic FastV still
+awaits the user's next-step signal.
+
 **8 December 2026, Asia/Singapore.** Local implementation and CPU evidence;
 the first user-run server diagnostic failed during packing (see the dtype-fix
 follow-up below). The latest user-supplied smoke traceback has passed v3 gate
@@ -13,7 +51,7 @@ preflight and then failed export-initialization path validation; see the
 Earlier v2/all-logit contracts and attempts below are historical; their failed
 statuses are preserved. No retraining, re-export or new dependencies are required.
 
-**Next action for repeated missing-package errors:** run the
+**Historical repair for repeated missing-package errors:** run the
 [automatic package sweep](../../evaluation/docs/README_migration_packages.md)
 in the same activated server environment:
 

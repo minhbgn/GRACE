@@ -2,6 +2,12 @@
 
 [Score table](SUMMARY.md) · [Merged JSON](merged_results.json) · [Merged CSV](merged_results.csv) · [Experiment synthesis](../experiments/REPORT.md) · [Evaluation commands](../experiments/README.md)
 
+New completed token-reduction run audits belong in `run_audits/UNIQUE_NAME/`.
+The [manual audit handoff](../evaluation/docs/README_run_audit_handoff.md) exports
+small, checksummed numerical evidence from ignored server outputs for Git-based
+local review. These bundles remain separate from the historical merged tables;
+an export is not a new benchmark/gate pass. Review contents before staging.
+
 The JSON contains 120 artifact-verified full configurations, ten timing configurations and 215 historical report-only scores. The CSV combines score rows with an `evidence` column. Historical predictions absent from this checkout remain labelled report-only.
 
 The token-reduction experiment’s [reports/](../experiments/qat_int4_token_reduction_576_seed42/reports/) contains current metrics, plots and report history. Its [outputs/](../experiments/qat_int4_token_reduction_576_seed42/outputs/) contains named raw runs, predictions, attempts, fragments, diagnostics, caches and new reruns; all are ignored by Git. Selected raw artifacts are linked under its `outputs/latest/`.
