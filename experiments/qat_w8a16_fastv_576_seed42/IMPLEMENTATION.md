@@ -1,5 +1,16 @@
 # FastV / W8 implementation handoff
 
+**Latest correction — 10 December preflight failure:** fixed the synthetic
+Video-MMMU probe's empty answers, which the pinned scorer treats as `API Error`
+and excludes. Preflight now uses fixed nonempty `A` responses; real invalid
+scores still fail. **30 focused CPU checks pass**, including actual pinned
+parser/aggregate functions through a simulated harness interface.
+[Correction receipt](local_postquant_preflight_fix_cpu_validation_20261210.json).
+The supplied traceback is before protocol freezing and GPU dispatch. After
+reviewed synchronization, retry the same command below; preserve the output
+directory and original W8 gate. No package/kernel change or repeated smoke is
+needed for this exception.
+
 **Current packet — static image/video implementation, 10 December:** use the
 [full packet guide](../../evaluation/docs/README_postquant_static.md). The user
 selected static FastV first and the predetermined larger video subsets. The

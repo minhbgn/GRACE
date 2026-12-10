@@ -176,8 +176,9 @@ class StaticPacketTests(unittest.TestCase):
         modules['lmms_eval.tasks'].TaskManager = lambda **kwargs: None
         task = 'tempcompass_multi_choice'
         def evaluate(model, **kwargs):
-            model.generate_until([SimpleNamespace(args=('question', {}, None, 0, task, 'test'))])
-            sample = dict(doc_id=0, doc_hash='hash', target='A', resps=[''], avg_accuracy=dict(rating=0))
+            replies = model.generate_until([SimpleNamespace(args=('question', {}, None, 0, task, 'test'))])
+            self.assertEqual(replies, ['A'])
+            sample = dict(doc_id=0, doc_hash='hash', target='B', resps=replies, avg_accuracy=dict(rating=0))
             return dict(results={task: {'avg_accuracy,none': 0.}},
                 **{'n-samples': {task: dict(original=1, effective=1)}}, config=dict(limit=None), samples={task: [sample]})
         modules['lmms_eval'].evaluator = SimpleNamespace(simple_evaluate=evaluate)
@@ -186,9 +187,70 @@ class StaticPacketTests(unittest.TestCase):
         with patch.dict(sys.modules, modules), patch.object(worker, 'configure_tasks', return_value=lmms):
             result = worker.preflight_harness('tempcompass', [{}], [protocol.digest('question')], {})
             self.assertFalse(result['inference_executed'])
+            self.assertTrue(result['synthetic_response_nonempty'])
             self.assertEqual(result['requests'], 1)
             with self.assertRaisesRegex(ValueError, 'prompt'):
                 worker.preflight_harness('tempcompass', [{}], [protocol.digest('different')], {})
+
+    def test_pinned_videommmu_parser_preflight_and_invalid_score_guard(self):
+        """Run real pinned open/perception parser+aggregate, without module imports.
+
+        The harness API is simulated; no pinned parser or scorer is replaced.
+        Set VIDEOMMMU_TEST_SOURCE to the exact source when the checkout is absent.
+        """
+        import ast
+        import os
+        import re
+        from collections import defaultdict
+        from contextlib import nullcontext, redirect_stdout
+        import io
+        from types import ModuleType, SimpleNamespace
+        from evaluation.protocols import postquant_video_worker as worker, video_representative as video
+        from evaluation.runners.run_lmms_matrix import SOURCE, validate_result
+        path = Path(os.environ.get('VIDEOMMMU_TEST_SOURCE', SOURCE / 'lmms_eval/tasks/videommmu/utils.py'))
+        if not path.is_file():
+            self.skipTest('Requires exact pinned Video-MMMU source; set VIDEOMMMU_TEST_SOURCE')
+        self.assertEqual(old_audit.sha(path), video.VIDEOMMMU_SHA256)
+        names = {'videommmu_process_results', 'extract_subset_name', 'videommmu_aggregate_results',
+            'calculate_ins_level_acc', 'eval_multi_choice', 'eval_open', 'evaluate_videommmu',
+            'extract_numbers', 'check_is_number', 'normalize_str', 'parse_open_response'}
+        nodes = [n for n in ast.parse(path.read_text()).body if
+            (isinstance(n, ast.FunctionDef) and n.name in names) or
+            (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'DOMAIN_CAT2SUB_CAT' for t in n.targets))]
+        self.assertEqual({n.name for n in nodes if isinstance(n, ast.FunctionDef)}, names)
+        native = dict(re=re, defaultdict=defaultdict)
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), native)
+        docs = [dict(id=f'test_Math_{i}', question_type=kind, answer='A')
+                for i, kind in enumerate(('perception', 'open'))]
+        invalid = native['videommmu_process_results'](docs[0], [''])
+        self.assertEqual(invalid['mmmu_acc']['parsed_pred'], 'API Error')
+        helpers = video.load_videommmu_scorers(path)
+        with self.assertRaisesRegex(ValueError, r'doc IDs \[0\]'):
+            worker.weighted_result('videommmu_perception', [dict(doc_id=0, **invalid)],
+                [dict(expansion_weight=1.)], 1, helpers)
+        modules = {n: ModuleType(n) for n in ('lmms_eval', 'lmms_eval.api', 'lmms_eval.api.model', 'lmms_eval.tasks')}
+        modules['lmms_eval.api.model'].lmms = object
+        modules['lmms_eval.tasks'].TaskManager = lambda **kwargs: None
+        for suite in protocol.VIDEO_SUITES[2:]:
+            task = 'video_mmmu_' + suite.split('_', 1)[1]
+            def evaluate(model, **kwargs):
+                replies = model.generate_until([SimpleNamespace(args=('question', {}, None, i, task, 'test')) for i in range(2)])
+                samples = [dict(doc_id=i, doc_hash=str(i), target=d['answer'], resps=[reply],
+                               **native['videommmu_process_results'](d, [reply]))
+                           for i, (d, reply) in enumerate(zip(docs, replies, strict=True))]
+                self.assertTrue(all(r['mmmu_acc']['parsed_pred'] != 'API Error' for r in samples))
+                score = native['videommmu_aggregate_results']([s['mmmu_acc'] for s in samples])
+                self.assertEqual(score, .5)
+                return dict(results={task: {'mmmu_acc,none': score}}, config=dict(limit=None),
+                    **{'n-samples': {task: dict(original=2, effective=2)}}, samples={task: samples})
+            modules['lmms_eval'].evaluator = SimpleNamespace(simple_evaluate=evaluate)
+            lmms = SimpleNamespace(video_no_network=nullcontext, video_task=lambda *args: None, SOURCE=path.parent,
+                VIDEO_TASKS={suite: (task, '', 'mmmu_acc,none', 100)}, validate_result=validate_result)
+            with patch.dict(sys.modules, modules), patch.object(worker, 'configure_tasks', return_value=lmms), \
+                    patch.object(video, 'load_videommmu_scorers', return_value=helpers), redirect_stdout(io.StringIO()):
+                result = worker.preflight_harness(suite, docs, [protocol.digest('question')] * 2, {})
+            self.assertEqual(result['requests'], 2)
+            self.assertTrue(result['scalar_aggregate_consistent'])
 
     def test_video_export_requires_gate_and_recomputes_weighted_numeric_scores(self):
         with tempfile.TemporaryDirectory() as directory:

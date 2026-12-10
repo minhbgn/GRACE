@@ -4,6 +4,18 @@ Prepared locally on 10 December 2026. The user selected **static FastV first**
 and authorized one predetermined larger video-subset revision. Dynamic FastV,
 DART and SparseVLM are outside this packet. No GPU execution is claimed here.
 
+**10 December CPU-preflight correction:** the initial user run reached
+Video-MMMU Perception and stopped before GPU dispatch. The synthetic empty
+answers were parsed as `API Error` and excluded by the exact pinned scorer;
+the scalar check correctly refused those missing scores. Preflight now supplies
+fixed nonempty `A` responses, independent of targets, and discards their scores.
+Real missing/invalid scores remain errors. Thirty focused CPU checks pass,
+including the pinned parser/aggregate regression with a simulated harness API.
+See [the correction receipt](../../experiments/qat_w8a16_fastv_576_seed42/local_postquant_preflight_fix_cpu_validation_20261210.json).
+After synchronizing the correction, retry the same combined command below.
+The reported failure precedes protocol freezing, gate creation and CUDA inference;
+do not delete the output folder, bypass guards or reinstall packages for it.
+
 From `reproduction/GRACE`, after reviewing/synchronizing the implementation,
 the combined gate and benchmark command is:
 
@@ -137,7 +149,7 @@ fixed-output profiles help distinguish that effect. No automatic quality or
 deployment pass is assigned.
 
 Before any CUDA inference, server preflight also drives all selected video
-questions through the actual pinned harness using empty CPU answers. It checks
+questions through the actual pinned harness using fixed nonempty CPU answers. It checks
 request order/prompt hashes and native/scalar scorer agreement. These synthetic
 answers are discarded and never treated as model scores. This covers a local
 validation limitation: the pinned lmms-eval checkout and server assets are absent

@@ -49,10 +49,12 @@ def rendered_rows(suite, rows, policy):
 
 
 def preflight_harness(suite, docs, expected_prompts, policy):
-    """Exercise real pinned request construction/scoring with empty CPU answers.
+    """Exercise real pinned request construction/scoring with fixed CPU answers.
 
     This is an interface check, not inference or an accuracy result. The same
     manifest order and prompt identities must reach generate_until on the server.
+    The nonempty response is independent of targets: pinned Video-MMMU treats
+    an empty response as API Error, which its aggregate scorer excludes.
     """
     from lmms_eval import evaluator
     from lmms_eval.api.model import lmms as LmmsModel
@@ -72,7 +74,7 @@ def preflight_harness(suite, docs, expected_prompts, policy):
                 if doc_id != len(seen) or digest(prompt) != expected_prompts[doc_id]:
                     raise ValueError('Pinned harness request order/prompt differs from frozen manifest')
                 seen.append(doc_id)
-                replies.append('')
+                replies.append('A')
             return replies
     with tempfile.TemporaryDirectory(prefix='grace-harness-preflight-') as scratch, lmms.video_no_network():
         task = lmms.video_task(suite, policy, docs)
@@ -91,7 +93,8 @@ def preflight_harness(suite, docs, expected_prompts, policy):
     if not math.isclose(validated['score_percent'], estimates['sample_accuracy_percent'], abs_tol=.00051):
         raise ValueError('Pinned scalar/native aggregate scorer disagreement in CPU preflight')
     return dict(status='passed', requests=len(seen), inference_executed=False,
-                prompt_identity=digest(expected_prompts), scalar_aggregate_consistent=True)
+                prompt_identity=digest(expected_prompts), scalar_aggregate_consistent=True,
+                synthetic_response_nonempty=True)
 
 
 @contextmanager
@@ -164,7 +167,9 @@ def weighted_result(suite, samples, selected, population_count, scoring_helpers)
         raise ValueError('Weighted scoring document identity mismatch')
     correctness = [sample_score(suite, indexed[i], scoring_helpers) for i in range(len(selected))]
     if any(value is None for value in correctness):
-        raise ValueError('Unsupported/missing saved scalar correctness; no judge fallback')
+        missing = [i for i, value in enumerate(correctness) if value is None]
+        raise ValueError(f'Unsupported/missing saved scalar correctness at doc IDs {missing[:10]} '
+                         f'({len(missing)} total); no judge fallback')
     return dict(weighted_estimated_accuracy_percent=100 * sum(item['expansion_weight'] * correct
         for item, correct in zip(selected, correctness)) / population_count,
         sample_accuracy_percent=100 * sum(correctness) / len(correctness),
