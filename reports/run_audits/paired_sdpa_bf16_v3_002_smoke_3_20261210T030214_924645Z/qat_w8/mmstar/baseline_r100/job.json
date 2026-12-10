@@ -1,0 +1,40 @@
+{
+  "controller_pid": 961081,
+  "gpu": "0",
+  "limit": 3,
+  "method": "baseline",
+  "model": "qat_w8",
+  "policy": {
+    "attention": "sdpa",
+    "deployment_validated": false,
+    "fastv_score_layer": 1,
+    "image_max_pixels": 589824,
+    "image_min_pixels": 4096,
+    "max_new_tokens": 256,
+    "methods": [],
+    "profile_repeats": 3,
+    "profile_samples": 3,
+    "profile_tokens": 32,
+    "profile_warmup": 1,
+    "retentions": [
+      1.0,
+      0.5
+    ],
+    "seed": 42,
+    "w8_gate_contract": "w8_fp32_oracle_v3_dtype_scope",
+    "w8_gate_sha256": "2a6174e6889f1cc26a049f92f6d3fa72c555f59607529b4751e9ca2e4e6c64d8",
+    "w8_precision_policy": {
+      "allow_fp16": false,
+      "model_dtype": "torch.bfloat16",
+      "synthetic_dtypes": [
+        "torch.bfloat16"
+      ]
+    },
+    "w8_quality_status": "requires separate paired dense/packed evaluation",
+    "w8_runtime": "packed"
+  },
+  "reserve_gpus": true,
+  "retention": 1.0,
+  "suite": "mmstar",
+  "w8_runtime": "packed"
+}

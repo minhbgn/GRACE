@@ -1,0 +1,205 @@
+{
+  "checkout_at_export": {
+    "branch": "qat-int4-token-reduction",
+    "dirty": false,
+    "head": "aab9d7623fb96011b733febbebbe0322c5657888",
+    "recorded_at": "export time, not run time"
+  },
+  "completion_artifact_hashes_verified_on_export_machine": true,
+  "gate": {
+    "contract": "w8_fp32_oracle_v3_dtype_scope",
+    "original_sha256": "2a6174e6889f1cc26a049f92f6d3fa72c555f59607529b4751e9ca2e4e6c64d8",
+    "status": "passed"
+  },
+  "independent_rescoring_possible": false,
+  "original_model_and_dataset_bytes_rehashed": false,
+  "raw_predictions_included": false,
+  "rows": [
+    {
+      "configuration": "qat_w8/mmstar/baseline_r100",
+      "fused_w8_calls_per_question": [
+        392,
+        392,
+        392
+      ],
+      "missing_fastv_fields": [],
+      "packed_w8_calls_positive": true,
+      "questions": 3
+    },
+    {
+      "configuration": "qat_w8/mmstar/fastv_r050",
+      "fused_w8_calls_per_question": [
+        394,
+        394,
+        394
+      ],
+      "missing_fastv_fields": [],
+      "packed_w8_calls_positive": true,
+      "questions": 3
+    }
+  ],
+  "schema": "grace_run_audit_v1",
+  "scope": "Numerical/runtime audit; source metadata and server-side hash receipt. Not a new scientific gate.",
+  "source_files_at_export": {
+    "evaluation/AI2D/eval_ai2d.py": {
+      "current_sha256": "bd618835ed66a52baf7115a9100964e87aa28729484cee97d95716b06695f992",
+      "expected_sha256": "bd618835ed66a52baf7115a9100964e87aa28729484cee97d95716b06695f992",
+      "matches": true
+    },
+    "evaluation/HallusionBench/eval_hallusion.py": {
+      "current_sha256": "d09941c64d66d17a52a531aa01680bc4b18db60633bf3ec6ad4e93d0f3f57b3b",
+      "expected_sha256": "d09941c64d66d17a52a531aa01680bc4b18db60633bf3ec6ad4e93d0f3f57b3b",
+      "matches": true
+    },
+    "evaluation/MMBench/eval_mmbench.py": {
+      "current_sha256": "f927f0ced5e3e5976fa92d47db064f8f06d78284534b4681eb88c13180832a4c",
+      "expected_sha256": "f927f0ced5e3e5976fa92d47db064f8f06d78284534b4681eb88c13180832a4c",
+      "matches": true
+    },
+    "evaluation/MMStar/eval_mmstar.py": {
+      "current_sha256": "faa44068119a34cbfc45fef0ff8200807b523305d65680001704beb9815975cf",
+      "expected_sha256": "faa44068119a34cbfc45fef0ff8200807b523305d65680001704beb9815975cf",
+      "matches": true
+    },
+    "evaluation/SEEDBench/eval_seedbench.py": {
+      "current_sha256": "2c7a3d28f82bd26aacd2b2419c590cb6a731d771021991d8e8c8a77f837c4177",
+      "expected_sha256": "2c7a3d28f82bd26aacd2b2419c590cb6a731d771021991d8e8c8a77f837c4177",
+      "matches": true
+    },
+    "evaluation/ScienceQA/eval_scienceqa.py": {
+      "current_sha256": "91ece4732a8f9afbc59a18473e99af3df97e1450f4b7cf618cf2c17b43787db9",
+      "expected_sha256": "91ece4732a8f9afbc59a18473e99af3df97e1450f4b7cf618cf2c17b43787db9",
+      "matches": true
+    },
+    "evaluation/audits/summarize_constrained_evals.py": {
+      "current_sha256": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf",
+      "expected_sha256": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf",
+      "matches": true
+    },
+    "evaluation/mmmu/eval_mmmu.py": {
+      "current_sha256": "60cb7336d9c8ee215f7f9d0dcfaa32171f146d719584f7ee299f074e16b22163",
+      "expected_sha256": "60cb7336d9c8ee215f7f9d0dcfaa32171f146d719584f7ee299f074e16b22163",
+      "matches": true
+    },
+    "evaluation/paths.py": {
+      "current_sha256": "1a649c7641be013f04ff7924526345d677dd2ac9b399693a2d076ffe7dbfa5f2",
+      "expected_sha256": "1a649c7641be013f04ff7924526345d677dd2ac9b399693a2d076ffe7dbfa5f2",
+      "matches": true
+    },
+    "evaluation/protocols/artifact_layout.py": {
+      "current_sha256": "dd7b855ce7fd964eba2e5c715ba0e9ba3322565a66c6f8b629208e6264df4fd3",
+      "expected_sha256": "dd7b855ce7fd964eba2e5c715ba0e9ba3322565a66c6f8b629208e6264df4fd3",
+      "matches": true
+    },
+    "evaluation/protocols/evaluation_progress.py": {
+      "current_sha256": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+      "expected_sha256": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+      "matches": true
+    },
+    "evaluation/protocols/fastv_runtime.py": {
+      "current_sha256": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+      "expected_sha256": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+      "matches": true
+    },
+    "evaluation/protocols/gpu_job_queue.py": {
+      "current_sha256": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5",
+      "expected_sha256": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5",
+      "matches": true
+    },
+    "evaluation/protocols/gpu_reservation.py": {
+      "current_sha256": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8",
+      "expected_sha256": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8",
+      "matches": true
+    },
+    "evaluation/protocols/int4_gemm.py": {
+      "current_sha256": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86",
+      "expected_sha256": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86",
+      "matches": true
+    },
+    "evaluation/protocols/int8_gemm.py": {
+      "current_sha256": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+      "expected_sha256": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+      "matches": true
+    },
+    "evaluation/protocols/local_scoring.py": {
+      "current_sha256": "d78063f024b4efa7044806b8113fbfecaf530c2799309cf0d2c1ed3c80a9090b",
+      "expected_sha256": "d78063f024b4efa7044806b8113fbfecaf530c2799309cf0d2c1ed3c80a9090b",
+      "matches": true
+    },
+    "evaluation/protocols/matched_protocol.py": {
+      "current_sha256": "9a35a0d15afac76e1c02a4562b1cc5be63c76777da680910c445e1438b1a7986",
+      "expected_sha256": "9a35a0d15afac76e1c02a4562b1cc5be63c76777da680910c445e1438b1a7986",
+      "matches": true
+    },
+    "evaluation/protocols/qat_w8_runtime.py": {
+      "current_sha256": "237a18b2a1405e4ab3b8f6101832df81a853cbf8599ac7b7c802e925b29cd8d8",
+      "expected_sha256": "237a18b2a1405e4ab3b8f6101832df81a853cbf8599ac7b7c802e925b29cd8d8",
+      "matches": true
+    },
+    "evaluation/protocols/token_reduction_runtime.py": {
+      "current_sha256": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+      "expected_sha256": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+      "matches": true
+    },
+    "evaluation/protocols/video_population.py": {
+      "current_sha256": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661",
+      "expected_sha256": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661",
+      "matches": true
+    },
+    "evaluation/protocols/video_protocol.py": {
+      "current_sha256": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816",
+      "expected_sha256": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816",
+      "matches": true
+    },
+    "evaluation/provenance/output_layout_20261125/paths.json": {
+      "current_sha256": "85b390593917cbfaae1f0568ddd6c92a7e0f1c2504d73a8070256976121697c4",
+      "expected_sha256": "85b390593917cbfaae1f0568ddd6c92a7e0f1c2504d73a8070256976121697c4",
+      "matches": true
+    },
+    "evaluation/provenance/output_layout_20261125/sources.json": {
+      "current_sha256": "1328b0e765c2c1698261f085d300bd6307427c3b2625b167cf985a4375b149c5",
+      "expected_sha256": "1328b0e765c2c1698261f085d300bd6307427c3b2625b167cf985a4375b149c5",
+      "matches": true
+    },
+    "evaluation/runners/run_constrained_matrix_evals.py": {
+      "current_sha256": "7432cff605f0230062cbef8e46f0d232ee69e5e10d9d1e98373fd08906b678cb",
+      "expected_sha256": "7432cff605f0230062cbef8e46f0d232ee69e5e10d9d1e98373fd08906b678cb",
+      "matches": true
+    },
+    "evaluation/runners/run_lmms_matrix.py": {
+      "current_sha256": "216ff8136924e8d88bf3506d3b13afb78cba29db89a8b0614bf7a00d72121c78",
+      "expected_sha256": "216ff8136924e8d88bf3506d3b13afb78cba29db89a8b0614bf7a00d72121c78",
+      "matches": true
+    },
+    "evaluation/runners/run_local_development.py": {
+      "current_sha256": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f",
+      "expected_sha256": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f",
+      "matches": true
+    },
+    "evaluation/runners/run_token_reduction_matrix.py": {
+      "current_sha256": "7b9b26e4d696330e3b0aa06696fb3f5adf5086c9cdc8a044d6c206e641245dad",
+      "expected_sha256": "7b9b26e4d696330e3b0aa06696fb3f5adf5086c9cdc8a044d6c206e641245dad",
+      "matches": true
+    },
+    "evaluation/tests/check_int4_kernel.py": {
+      "current_sha256": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905",
+      "expected_sha256": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905",
+      "matches": true
+    },
+    "qwen-vl-finetune/qwenvl/quantize/awq_linear.py": {
+      "current_sha256": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a",
+      "expected_sha256": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a",
+      "matches": true
+    },
+    "qwen-vl-finetune/qwenvl/quantize/qat_to_awq.py": {
+      "current_sha256": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79",
+      "expected_sha256": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79",
+      "matches": true
+    },
+    "qwen-vl-finetune/scripts/constrained_experiment.py": {
+      "current_sha256": "6d51c8d847b86ed384f17fe27d89f3f86ad257a739f19cffd0672ba3740d37ab",
+      "expected_sha256": "6d51c8d847b86ed384f17fe27d89f3f86ad257a739f19cffd0672ba3740d37ab",
+      "matches": true
+    }
+  }
+}
