@@ -191,6 +191,13 @@ def aggregate_telemetry(rows):
             'model_seconds','peak_gpu_allocated_bytes')
     result = {key:dict(mean=sum(r[key] for r in rows)/len(rows), total=sum(r[key] for r in rows),
                       max=max(r[key] for r in rows)) for key in keys}
+    # First-prefill counts alone hide full-prefix dynamic decode recomputation.
+    for key in ('selector_seconds', 'selection_calls', 'prefix_evaluations',
+                'recomputed_prefix_tokens', 'prefix_assembly_seconds',
+                'decoder_token_layer_workload', 'decode_recompute_token_layer_workload'):
+        if all(key in row for row in rows):
+            values = [row[key] for row in rows]
+            result[key] = dict(mean=sum(values)/len(values), total=sum(values), max=max(values))
     profiles = [sum(r['fixed_output_profile_seconds']) / len(r['fixed_output_profile_seconds'])
                 for r in rows if r['fixed_output_profile_seconds']]
     result['fixed_output_profile'] = dict(samples=len(profiles), mean_seconds=sum(profiles)/len(profiles) if profiles else None)
@@ -273,8 +280,9 @@ def main():
         p.error(str(error))
     exp=Experiment(args.experiment)
     models=selected(args.models,exp.models); suites=selected(args.suites,SUITES)
-    methods=selected(args.methods,['resolution','uniform','merge','fastv'])
-    if 'fastv' in methods:
+    methods=selected(args.methods,['resolution','uniform','merge','fastv','dynamic_fastv'])
+    has_fastv = bool({'fastv', 'dynamic_fastv'} & set(methods))
+    if has_fastv:
         if args.fastv_score_layer is None or args.fastv_score_layer < 0:
             p.error('FastV requires an explicit nonnegative --fastv-score-layer')
         if models != ['qat_w8'] or any(SUITES[s] != 'image' for s in suites):
@@ -300,8 +308,10 @@ def main():
             deployment_validated=False)
     if args.w8_gate is not None:
         policy['w8_gate_sha256'] = sha(args.w8_gate)
-    if 'fastv' in methods:
+    if has_fastv:
         policy['fastv_score_layer'] = args.fastv_score_layer
+    if 'dynamic_fastv' in methods:
+        policy['dynamic_fastv_mode'] = 'uncached_full_prefix'
     for key in ('profile_samples','profile_repeats','profile_tokens'):
         if getattr(args,key) is not None:
             policy[key]=getattr(args,key)
@@ -347,8 +357,8 @@ def main():
         from evaluation.protocols.qat_w8_runtime import validate_w8_gate
         print(f'{dt.datetime.now(dt.timezone.utc).isoformat()} PREFLIGHT validating W8 gate/model hashes', flush=True)
         validate_w8_gate(read(args.w8_gate), exp.paths['qat_w8'], args.attn,
-            args.w8_runtime, args.fastv_score_layer if 'fastv' in methods else None,
-            allow_fp16=args.allow_fp16)
+            args.w8_runtime, args.fastv_score_layer if has_fastv else None,
+            allow_fp16=args.allow_fp16, dynamic_fastv='dynamic_fastv' in methods)
     with ExitStack() as resources:
         reservations=None
         if args.action=='run':
@@ -414,6 +424,8 @@ def main():
         own_files += [ROOT/'evaluation'/item[0] for item in image_scripts().values()]
         if args.w8_runtime:
             own_files += [ROOT/'evaluation/protocols'/name for name in ('fastv_runtime.py', 'qat_w8_runtime.py', 'int8_gemm.py')]
+        if 'dynamic_fastv' in methods:
+            own_files.append(ROOT/'evaluation/protocols/dynamic_fastv_runtime.py')
         frozen=dict(policy=policy,experiment=exp.spec,limit=args.smoke,environment=environment(),triton_version=importlib.metadata.version('triton'),
                     dataset_policy='Per-suite locked annotations/assets; subset runs share the same protocol',
                     code={str(f.relative_to(ROOT)):sha(f) for f in own_files})

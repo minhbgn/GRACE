@@ -34,6 +34,17 @@ class MatrixPlanTests(unittest.TestCase):
         self.assertTrue(policy['allow_fp16'])
         self.assertEqual(policy['synthetic_dtypes'], ['torch.float16', 'torch.bfloat16'])
 
+    def test_dynamic_is_separate_explicit_uncached_method_with_shared_control(self):
+        result = self.command('--methods', 'fastv,dynamic_fastv', '--fastv-score-layer', '1', '--w8-runtime', 'packed')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = json.loads(result.stdout)
+        self.assertEqual(plan['configurations'], [['baseline', 1.], ['fastv', .5], ['dynamic_fastv', .5]])
+        self.assertEqual(plan['policy']['dynamic_fastv_mode'], 'uncached_full_prefix')
+        self.assertEqual(plan['policy']['fastv_score_layer'], 1)
+        self.assertFalse(plan['policy']['w8_precision_policy']['allow_fp16'])
+        for extra in ([], ['--fastv-score-layer', '1', '--w8-runtime', 'packed', '--suites', 'videomme']):
+            self.assertNotEqual(self.command('--methods', 'dynamic_fastv', *extra).returncode, 0)
+
     def test_unsupported_or_implicit_fastv_configuration_fails(self):
         for extra in ([], ['--fastv-score-layer', '1'],
                 ['--fastv-score-layer', '1', '--w8-runtime', 'packed', '--suites', 'videomme'],

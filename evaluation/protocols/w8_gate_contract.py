@@ -42,6 +42,9 @@ def finalize_gate(report):
     mandatory = ('arithmetic', 'adapter')
     passed = report.get('contract') == W8_GATE_CONTRACT and all(
         checks.get(name, {}).get('status') == 'passed' for name in mandatory)
+    # Requested supplemental adapter checks cannot fail or remain unrun while
+    # the report still advertises a passed gate.
+    passed = passed and all(check.get('status') == 'passed' for check in checks.values())
     policy = report.get('precision_policy', {})
     passed = (passed and isinstance(policy, dict) and type(policy.get('allow_fp16')) is bool
               and policy == precision_policy(policy['allow_fp16']))

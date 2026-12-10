@@ -1,0 +1,582 @@
+{
+  "kind": "historical_local_cpu_validation_archive",
+  "consolidated_date": "2026-12-10",
+  "note": "Superseded CPU validation receipts, keyed by their original filenames. Original results, source hashes and original-file SHA256 values are preserved. These historical receipts do not validate the current checkout or certify a GPU gate.",
+  "current_record": "../local_dynamic_fastv_cpu_validation_20261210.json",
+  "records": {
+    "local_cpu_validation.json": {
+      "original_sha256": "e72a19ee8e55be43821f1c26e761b4d6dc890ecb6e92b45cd2169e5f7e894651",
+      "record": {
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "kind": "local_cpu_validation",
+        "status": "passed",
+        "tests": 38,
+        "elapsed_seconds": 10.568,
+        "environment": {
+          "python": "3.12.13",
+          "torch": "2.5.1+cpu",
+          "torchvision": "0.20.1+cpu",
+          "transformers": "5.9.0",
+          "triton": "3.1.0"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "working_directory": "reproduction/GRACE",
+        "offline_compile": {
+          "command": "python evaluation/tests/check_fastv_w8.py --compile-only",
+          "target": "CUDA SM80 A100",
+          "fp16_ptx_bytes": 42469,
+          "bf16_ptx_bytes": 44533,
+          "status": "passed"
+        },
+        "source_commits": {
+          "parent": "196114de1942a98cd0e0bb905e0fff1862c7ed8f",
+          "grace": "055768665a3efa525acbf85f28053a2e555b3896",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Uncommitted local changes; hashes identify checked source files",
+        "code_sha256": {
+          "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+          "evaluation/protocols/qat_w8_runtime.py": "8c6584d267864b9ddef703f856930b3f68b098cd78375c0c22e70b4d29ea1e5b",
+          "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+          "evaluation/protocols/token_reduction_runtime.py": "7a1e6b1f451df6294b52ac228d62ff5f2468726f37f03b70b428024a05faa7de",
+          "evaluation/runners/run_token_reduction_matrix.py": "f76c23ec89c30d99a495664cf416d4ee54637e213dcc76ebb87bd04c2fe24234",
+          "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+          "evaluation/tests/test_fastv_matrix.py": "d45e1edcabc5271437a15e7e55749fe2b174df3996429faa810609cabb166715",
+          "evaluation/tests/test_qat_w8_runtime.py": "c75a0581802ef37b3d373fcf021e6bc0f6c2801633cd2d60b1ccaece1620ac8a",
+          "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+          "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+          "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b",
+          "evaluation/tests/check_fastv_w8.py": "ee970856793e8db06b3ec15793043a9f98a94eee879f69f31a06a790115e7791",
+          "experiments/qat_w8a16_fastv_576_seed42/experiment.json": "c3b46c77087718e202d397ff6181a63ddcf9f794f6c37f2de864f8b403a34069"
+        },
+        "cuda_executed": false,
+        "server_accessed": false,
+        "pretrained_weights_loaded": false,
+        "benchmark_quality_measured": false,
+        "limitations": [
+          "Tiny random model CPU checks do not establish pretrained BF16 CUDA correctness.",
+          "Offline compilation does not execute a CUDA kernel.",
+          "No server weight/sidecar inventory or video subset backtest was performed."
+        ]
+      }
+    },
+    "local_dtype_scope_v3_cpu_validation_20261208.json": {
+      "original_sha256": "5c49bab266e305a04656e1758f5dccd6fa497273f0bc198a95598fdb743afa81",
+      "record": {
+        "kind": "local_w8_dtype_scope_v3_cpu_validation",
+        "status": "passed",
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "recorded_utc": "2026-12-08T09:53:25.145235+00:00",
+        "tests": 73,
+        "elapsed_seconds": 27.728,
+        "contract": "w8_fp32_oracle_v3_dtype_scope",
+        "precision_policy": {
+          "allow_fp16": false,
+          "model_dtype": "torch.bfloat16",
+          "synthetic_dtypes": [
+            "torch.bfloat16"
+          ]
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "working_directory": "reproduction/GRACE",
+        "source_commits": {
+          "parent": "f9d37a6408d6e38b263ae7227e6c814649c213c8",
+          "grace": "7bbf1c05ef42fb025acfc7f0d0d0069f40421668",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Uncommitted approved dtype-scoped implementation; pre-existing changes preserved; Gitlinks unchanged",
+        "code_sha256": {
+          "evaluation/protocols/int8_gemm.py": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+          "evaluation/protocols/qat_w8_runtime.py": "237a18b2a1405e4ab3b8f6101832df81a853cbf8599ac7b7c802e925b29cd8d8",
+          "evaluation/protocols/w8_gate_contract.py": "949ed79b45a3a338c369bdeadf8b5af2e3c1bce2670724161787b8a973006c65",
+          "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+          "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+          "evaluation/runners/run_token_reduction_matrix.py": "f50d626cb6b41c41805d7438a08896f5c5d66b4f87112492b97960625731053e",
+          "evaluation/tests/check_fastv_w8.py": "1908387519fb58ee7ef66a6fd07c0fc51d8a1b25f706c3ccb64bcd8db22f5eb3",
+          "evaluation/tests/test_w8_gate_contract.py": "e2dbb49f1593c9cfe9e211231cbbda9e183665ca482ceafa6e863fe8d3f33f1e",
+          "evaluation/tests/test_qat_w8_runtime.py": "1ca66bf49366e38e95de6e7d376984a467a0cb8e7cd1d889fbef49d4547dbc0a",
+          "evaluation/tests/test_fastv_matrix.py": "c044cc510d9ca47fe14e821b3f1df1c68ea546a2ad5d66e7f7cb1b975021095c"
+        },
+        "supplied_artifact_sha256": {
+          "logs/report.json": "74a6a1791c1909bc38fa32d1aca2f5fc02e16c6bc9f68b28501a08bcbada5698",
+          "logs/diagnostic_summary.json": "d8a923df5f675889336e9c6d22f0651f1bcac8571f0d6adbc9585a05a2965940",
+          "logs/progress.log": "856f535ddb22fb09212e17cbf25a1c8f738e3e6a0a6f9c6cce7be6385478aaf0"
+        },
+        "cuda_executed_by_agent": false,
+        "pretrained_checkpoint_available_locally": false,
+        "training_changed": false,
+        "export_changed": false,
+        "tolerance_values_changed": false,
+        "gemm_algorithm_changed": false,
+        "kernel_entry_guard_changed": true,
+        "dependencies_changed": false,
+        "acceptance_contract_changed_with_user_approval": true,
+        "quality_status": "not_evaluated",
+        "deployment_validated": false,
+        "coverage": [
+          "FP16 packed dispatch and FP16 autocast denied by default before kernel import",
+          "Direct kernel entry cannot bypass dtype permission; opt-in permits mocked dispatch without CUDA",
+          "FP16 export rejection before replacement; explicit opt-in conversion preserves coverage",
+          "Reference linears reject positional/keyword FP16 inputs and FP16 autocast",
+          "Synthetic CPU orchestration runs BF16 only by default and both dtypes with opt-in",
+          "FP16 synthetic failures remain blocking under opt-in; missing dtype coverage rejected",
+          "Gate scope and matrix policy match exactly; previous contracts rejected",
+          "Full tiny-Qwen arithmetic/adapter orchestration and preserved failed arithmetic status",
+          "Existing FastV cache, DeepStack, selection, logging, scoring and W4 regressions"
+        ],
+        "limitation": "CPU fixtures mock device placement/kernel execution; no CUDA arithmetic, real checkpoint quality, latency or memory validated"
+      }
+    },
+    "local_export_provenance_cpu_validation_20261208.json": {
+      "original_sha256": "35cff852caba5bdc112d4b3e89f7175d1ff574572fbc633210d64b217512f258",
+      "record": {
+        "kind": "local_export_initialization_provenance_cpu_validation",
+        "status": "passed",
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "recorded_utc": "2026-12-08T10:13:00.427010+00:00",
+        "tests": 81,
+        "elapsed_seconds": 25.285,
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_export_provenance evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "source_commits": {
+          "parent": "705826a96fa878a23920df0c8f297d731a57dd31",
+          "grace": "9c9c9168214814728ef82f2661fefd54b7dc7655",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Uncommitted local export validation fix; pre-existing parent edits preserved; Gitlinks unchanged",
+        "code_sha256": {
+          "qwen-vl-finetune/scripts/constrained_experiment.py": "6d51c8d847b86ed384f17fe27d89f3f86ad257a739f19cffd0672ba3740d37ab",
+          "evaluation/runners/run_token_reduction_matrix.py": "7b9b26e4d696330e3b0aa06696fb3f5adf5086c9cdc8a044d6c206e641245dad",
+          "evaluation/tests/test_export_provenance.py": "d68574fa437abca0d2ea51788e4d3c811de1c3c3cb9067adccbee88ad03ea586"
+        },
+        "unchanged_gate_critical_sha256": {
+          "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+          "evaluation/protocols/qat_w8_runtime.py": "237a18b2a1405e4ab3b8f6101832df81a853cbf8599ac7b7c802e925b29cd8d8",
+          "evaluation/protocols/int8_gemm.py": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+          "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+          "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+          "evaluation/protocols/w8_gate_contract.py": "949ed79b45a3a338c369bdeadf8b5af2e3c1bce2670724161787b8a973006c65",
+          "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+          "evaluation/tests/check_fastv_w8.py": "1908387519fb58ee7ef66a6fd07c0fc51d8a1b25f706c3ccb64bcd8db22f5eb3"
+        },
+        "expected_initialization_sha256": "4b522cda73d4ebd792e97a89cbca51091287b65c87e705be53f56c035715bfd3",
+        "observed_server_stage": "User-supplied traceback: gate/model preflight accepted; export initialization path validation rejected; no matrix worker shown",
+        "server_full_gate_report_available": false,
+        "actual_server_recipe_or_initialization_hash_verified": false,
+        "cuda_executed_by_agent": false,
+        "pretrained_checkpoint_available_locally": false,
+        "model_or_historical_recipe_modified": false,
+        "dependencies_changed": false,
+        "gate_contract_changed": false,
+        "tolerance_changed": false,
+        "gate_critical_sources_changed": false,
+        "coverage": [
+          "Byte-backed safetensors fixture relocation requires configured, saved and actual current initialization hashes",
+          "Recipe/model metadata remain byte-for-byte unchanged",
+          "Missing/wrong recorded hashes and current weights reject relocation",
+          "Unpinned path mismatches retain strict rejection",
+          "Existing completion, profile, step, bit-width, group, merged and module coverage guards remain",
+          "Experiment.validate_export forwards configured pin and returns initialization receipt",
+          "Prior 73 dtype-scope, FastV, runtime, scoring, relocation and logging regressions"
+        ],
+        "limitation": "Local CPU file fixtures and mocked model/kernel tests only; no server assets, CUDA arithmetic, actual benchmark quality or speed validated"
+      }
+    },
+    "local_fp32_oracle_v2_cpu_validation_20261208.json": {
+      "original_sha256": "7d2b57f68669becca985ee260ed4d2ad317df1303e504369ab63252b5d4d2a79",
+      "record": {
+        "kind": "local_w8_fp32_oracle_v2_cpu_validation",
+        "status": "passed",
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "recorded_utc": "2026-12-08T08:47:20.152312+00:00",
+        "tests": 66,
+        "elapsed_seconds": 19.866,
+        "contract": "w8_fp32_oracle_v2",
+        "environment": {
+          "python": "3.12.13",
+          "torch": "2.5.1+cpu",
+          "torchvision": "0.20.1+cpu",
+          "transformers": "5.9.0",
+          "triton": "3.1.0"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "working_directory": "reproduction/GRACE",
+        "source_commits": {
+          "parent": "7669401a1799f26a01b67cb1484418c1a8c7f635",
+          "grace": "e59a12737e65bc82fe3206d3232b4d614571710b",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Uncommitted v2 validation changes; existing user documentation and ignore changes preserved; Gitlinks unchanged",
+        "code_sha256": {
+          "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+          "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+          "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+          "evaluation/protocols/qat_w8_runtime.py": "98544db841978d753109dbeff7a314f8e50fea038ed8e68defc8a1d6c70cbe5a",
+          "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+          "evaluation/protocols/w8_gate_contract.py": "2f0124847bba63564bd32ee253e036d1c93f7ef379654f27a783c24115a18195",
+          "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+          "evaluation/runners/run_token_reduction_matrix.py": "255cd95f0e74ced43747477e7f2b75e52dc46cc91a0c5eae85b87fbe1117c1ad",
+          "evaluation/tests/check_fastv_w8.py": "0181fa4e7066ca77caa3dc949762b85f47293cfa2238bb9b86b052dbb7f54f3d",
+          "evaluation/tests/test_evaluation_progress.py": "269e228648b1bfdb13dddcea0ea9c889af2211dd10d90e6c8bf941f4b376329c",
+          "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+          "evaluation/tests/test_fastv_matrix.py": "0ab6d6ec0c25cad2d3202d463ac0121f3e296c005d0c4ed16bdce2849de42ed1",
+          "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+          "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b",
+          "evaluation/tests/test_qat_w8_runtime.py": "e7f85754c36da9b21b85c10ad7eeac460f8106a50afb4875d99b68e6bf8087ba",
+          "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+          "evaluation/tests/test_w8_gate_contract.py": "3327ea9c9e08cf8220c7c0269dc72470d956666aa086519b563c1d057f094353",
+          "evaluation/tests/test_w8_parity_diagnostics.py": "89dc8d832380f051fd62586677999e7558f530141d81708128acae650998069a"
+        },
+        "cuda_executed_by_agent": false,
+        "pretrained_checkpoint_available_locally": false,
+        "training_changed": false,
+        "retraining_required": false,
+        "export_changed": false,
+        "kernel_changed": false,
+        "dependencies_changed": false,
+        "tolerance_values_changed": false,
+        "acceptance_contract_changed_with_user_approval": true,
+        "quality_status": "not_evaluated",
+        "deployment_validated": false,
+        "coverage": [
+          "Independent FP32 reference versus FP64 fixture, autocast exclusion, TF32 exclusion and exception-safe restoration",
+          "All real-linear invocations retained, including a failing decode followed by a passing invocation",
+          "Exact weight reconstruction, full module coverage and prefill/decode phases remain mandatory",
+          "CPU-only complete gate path on tiny quantized Qwen3-VL with deliberate legacy logit drift",
+          "Arithmetic failure still runs all three cache replay steps and repeated-request checks; final status remains failed",
+          "Matrix runtime guard rejects obsolete, partial, mismatched or overclaimed reports",
+          "Existing FastV, conversion, progress/health, W4 reduction, matrix completion and model relocation regressions"
+        ],
+        "limitations": [
+          "CPU gate fixtures mock CUDA placement and packed execution; they are not GPU arithmetic or timing evidence.",
+          "Actual model dimensions, all-196 real activations, FP16/BF16 synthetic stress and true CUDA cache checks remain manual server validation.",
+          "No benchmark quality equivalence or performance claim follows from the arithmetic gate."
+        ]
+      }
+    },
+    "local_logging_cpu_validation_20261208.json": {
+      "original_sha256": "9f56496ec11e9e2469345de93438101a551460284c23513a52556bb131913035",
+      "record": {
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "kind": "local_observability_cpu_validation",
+        "status": "passed",
+        "tests": 49,
+        "elapsed_seconds": 12.632,
+        "environment": {
+          "python": "3.12.13",
+          "torch": "2.5.1+cpu",
+          "torchvision": "0.20.1+cpu",
+          "transformers": "5.9.0",
+          "triton": "3.1.0"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "working_directory": "reproduction/GRACE",
+        "new_contracts": [
+          "Readable per-stage/per-request progress, counts and rough ETA",
+          "Heartbeat thread and warning events do not imply forward progress",
+          "Warning capture and uncaught model-load traceback capture",
+          "PID reuse, stale/missing heartbeat, foreign host and no-recent-progress findings",
+          "Missing/corrupt evidence cannot return a healthy assessment",
+          "Read-only snapshot and protected evidence filenames",
+          "Git ignores logs, events, heartbeats and snapshots in experiment output folders"
+        ],
+        "code_sha256": {
+          "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+          "evaluation/runners/evaluation_health.py": "39cd960d09112871c262e5810b7681da320145173b2a36b7f3696185ee6200b1",
+          "evaluation/tests/test_evaluation_progress.py": "269e228648b1bfdb13dddcea0ea9c889af2211dd10d90e6c8bf941f4b376329c",
+          "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+          "evaluation/protocols/qat_w8_runtime.py": "e94b1e84fdc44ea291429e18e0d1210217003cc02fa5114c6e79aa872e58578f",
+          "evaluation/runners/run_token_reduction_matrix.py": "fe9d818e6d388f00beb9dd300746e8292682626fb3340c2e962604fb9cf0da70",
+          "evaluation/tests/check_fastv_w8.py": "4c9e01b4eb37fe7deda8a20077e5fe25c3f1f4b86cac0c7b13aa0fa533745b5d",
+          "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+          "evaluation/tests/test_qat_w8_runtime.py": "c75a0581802ef37b3d373fcf021e6bc0f6c2801633cd2d60b1ccaece1620ac8a",
+          "evaluation/tests/test_fastv_matrix.py": "d45e1edcabc5271437a15e7e55749fe2b174df3996429faa810609cabb166715",
+          "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+          "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+          "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b",
+          "experiments/qat_w8a16_fastv_576_seed42/.gitignore": "9cecd5c3e425f23d1d53c17f14785981c83fdbd7cb8c9d0dbcc21a8df88e71f8"
+        },
+        "source_state": "Uncommitted local changes; original 38-test validation record is retained as historical evidence.",
+        "cuda_executed": false,
+        "server_accessed": false,
+        "numerical_or_performance_claim": false,
+        "limitation": "CPU fixtures and simulated process-health states do not validate protected-server instrumentation or numerical GPU behavior."
+      }
+    },
+    "local_migration_package_cpu_validation_20261208.json": {
+      "original_sha256": "4ebe037b08e5edbb1c2af318e6174e846f9082335fc0ce0450b3680313622f1d",
+      "record": {
+        "kind": "local_migration_package_repair_cpu_validation",
+        "status": "passed",
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "recorded_utc": "2026-12-08T10:51:49.817772+00:00",
+        "tests": 92,
+        "elapsed_seconds": 17.242,
+        "new_policy_tests": 11,
+        "source_commits": {
+          "parent": "bb8914ce63b4e27f8dff05b1a099e2cd1f9ed4b6",
+          "grace": "3211ba68d392ee3808bd9830f1251c8b8eb3fea3",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Uncommitted helper/docs/tests; pre-existing documentation and parent changes preserved; exact Gitlinks unchanged",
+        "code_sha256": {
+          "evaluation/data_tools/repair_migrated_packages.sh": "cefcf6df3e0128886285ae19d4653a2cf7635c4c7538bf081325b5502fb68232",
+          "evaluation/data_tools/repair_migrated_packages.py": "62f8873eb8c02d448b56dafb77869587f590ab59e8463ce3fbf98aa3476b5f91",
+          "evaluation/tests/test_migration_packages.py": "ca2e071e9a2ef68ac78b660558edb74812de69c44f9ed0b5e4c9dd3c4b758fa7"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_migration_packages evaluation.tests.test_export_provenance evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "installations_mocked_in_tests": true,
+        "agent_installed_packages": false,
+        "agent_downloaded_assets": false,
+        "agent_executed_on_server": false,
+        "cuda_executed": false,
+        "bash_syntax_and_help_passed": true,
+        "local_read_only_sweep": {
+          "status": "failed as expected for absent local server dependencies",
+          "missing_metadata": 8,
+          "failed_imports": 8,
+          "repair_errors": 1,
+          "all_installation_actions_planned": true,
+          "changed_existing_versions": {},
+          "note": "Read-only sweep preceded final report/console formatting additions; full final-source regression suite passed afterward"
+        },
+        "gate_critical_sources_changed": false,
+        "limitation": "No real installation or server environment tested; package imports do not validate assets, optional dependencies, GPU arithmetic or benchmarks"
+      }
+    },
+    "local_parity_diagnostics_cpu_validation_20261208.json": {
+      "original_sha256": "16f8c5ceaddb582e510d59c6e25270cc5ac14f59801a4f3d623c7aa88b5793d1",
+      "record": {
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "kind": "local_full_model_parity_diagnostics_cpu_validation",
+        "status": "passed",
+        "tests": 59,
+        "elapsed_seconds": 13.822,
+        "environment": {
+          "python": "3.12.13",
+          "torch": "2.5.1+cpu",
+          "torchvision": "0.20.1+cpu",
+          "transformers": "5.9.0",
+          "triton": "3.1.0"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "working_directory": "reproduction/GRACE",
+        "source_commits": {
+          "parent": "e4c2e45a23206a427a3d6822e55ab2bfe4dc991f",
+          "grace": "8fcadd411e8166a80e120d05be950625e853c7c2",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Local uncommitted diagnostic fix; pre-existing parent plan/log changes preserved",
+        "code_sha256": {
+          "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+          "evaluation/protocols/qat_w8_runtime.py": "ffdf9aca66f1a4f43b70c64764ec913e33191abe86868dd9641fc06fafda39f3",
+          "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+          "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+          "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+          "evaluation/tests/check_fastv_w8.py": "3bef84dc36ea67407748c96679169dc422a79ec01e1a81597a931d24ce9a3234",
+          "evaluation/protocols/w8_parity_diagnostics.py": "7f86bea935dff8aa8da2e2d41c82a9db12c4d887489315cdee0d201b472e1c4a",
+          "evaluation/tests/test_w8_parity_diagnostics.py": "a86fa642bdac6857b3b5066c4df4f3c081cbec0b8c33ff77de42299cf91ca086",
+          "evaluation/tests/test_qat_w8_runtime.py": "c3d2166e500c33f3a9d9949e3a80832e1401fc34f2fc1e3f031ab96539b634a4",
+          "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+          "evaluation/tests/test_evaluation_progress.py": "269e228648b1bfdb13dddcea0ea9c889af2211dd10d90e6c8bf941f4b376329c",
+          "evaluation/tests/test_fastv_matrix.py": "d45e1edcabc5271437a15e7e55749fe2b174df3996429faa810609cabb166715",
+          "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+          "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+          "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b"
+        },
+        "cuda_executed_by_agent": false,
+        "kernel_changed": false,
+        "kernel_recompiled": false,
+        "tolerance_changed": false,
+        "numerical_root_cause_confirmed": false,
+        "coverage": [
+          "Failed metric persistence before assertion",
+          "Same-feature native/static CPU parity",
+          "Scoped decoder/linear hooks",
+          "Exception-safe precision flag restoration",
+          "Original-weight versus same-input packed shadow checks",
+          "Synthetic complete diagnostic path preserves failed gate and strict CPU-fallback refusal"
+        ]
+      }
+    },
+    "local_parity_diagnostics_summary_cpu_validation_20261208.json": {
+      "original_sha256": "0ebf1fb16b06776b70ef173214c85be103a3af6aad6e1b28475c53128ad4d715",
+      "record": {
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "kind": "local_full_model_parity_diagnostics_cpu_validation",
+        "status": "passed",
+        "tests": 59,
+        "elapsed_seconds": 13.101,
+        "environment": {
+          "python": "3.12.13",
+          "torch": "2.5.1+cpu",
+          "torchvision": "0.20.1+cpu",
+          "transformers": "5.9.0",
+          "triton": "3.1.0"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "working_directory": "reproduction/GRACE",
+        "source_commits": {
+          "parent": "e4c2e45a23206a427a3d6822e55ab2bfe4dc991f",
+          "grace": "8fcadd411e8166a80e120d05be950625e853c7c2",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Local uncommitted diagnostic fix; pre-existing parent plan/log changes preserved",
+        "code_sha256": {
+          "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+          "evaluation/protocols/qat_w8_runtime.py": "ffdf9aca66f1a4f43b70c64764ec913e33191abe86868dd9641fc06fafda39f3",
+          "evaluation/protocols/int8_gemm.py": "a569c0d79ca971ccc6af270cd4673c251ec971f845cd55a05c0fe08bf06c56f9",
+          "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+          "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+          "evaluation/tests/check_fastv_w8.py": "06baffef73db0be9164d3ff4a1240d2f6b962267a08fd40a1cf5ce06aa638f63",
+          "evaluation/protocols/w8_parity_diagnostics.py": "da50c1e136f0118cd71065c69d1dfc73eb21b8b303204bd9f3874d1203a9c08d",
+          "evaluation/tests/test_w8_parity_diagnostics.py": "89dc8d832380f051fd62586677999e7558f530141d81708128acae650998069a",
+          "evaluation/tests/test_qat_w8_runtime.py": "c3d2166e500c33f3a9d9949e3a80832e1401fc34f2fc1e3f031ab96539b634a4",
+          "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+          "evaluation/tests/test_evaluation_progress.py": "269e228648b1bfdb13dddcea0ea9c889af2211dd10d90e6c8bf941f4b376329c",
+          "evaluation/tests/test_fastv_matrix.py": "d45e1edcabc5271437a15e7e55749fe2b174df3996429faa810609cabb166715",
+          "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+          "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+          "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b"
+        },
+        "cuda_executed_by_agent": false,
+        "kernel_changed": false,
+        "kernel_recompiled": false,
+        "tolerance_changed": false,
+        "numerical_root_cause_confirmed": false,
+        "coverage": [
+          "Failed metric persistence before assertion",
+          "Same-feature native/static CPU parity",
+          "Scoped decoder/linear hooks",
+          "Exception-safe precision flag restoration",
+          "Original-weight versus same-input packed shadow checks",
+          "Synthetic complete diagnostic path preserves failed gate and strict CPU-fallback refusal",
+          "Compact failed-gate summary preserves failure and bounds returned linear details"
+        ],
+        "previous_record": "local_parity_diagnostics_cpu_validation_20261208.json"
+      }
+    },
+    "local_scale_dtype_cpu_validation_20261208.json": {
+      "original_sha256": "c7c802d0e974dd91e1a6d18f3d54147c773d56c984173e355b2575242d05550e",
+      "record": {
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "kind": "local_saved_scale_dtype_fix_cpu_validation",
+        "status": "passed",
+        "tests": 52,
+        "elapsed_seconds": 13.932,
+        "environment": {
+          "python": "3.12.13",
+          "torch": "2.5.1+cpu",
+          "torchvision": "0.20.1+cpu",
+          "transformers": "5.9.0",
+          "triton": "3.1.0"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_evaluation_progress evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation -v",
+        "working_directory": "reproduction/GRACE",
+        "source_commits": {
+          "parent": "320eabde26583cb73b2c56301ece21b737566b24",
+          "grace": "01e244666fde4a70df229394236f80884bf196fa",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "source_state": "Uncommitted local fix on the committed observability baseline; previous records preserved.",
+        "reproduction": "Actual QuantizedLinear and materialize_quantized_state_dict reproduce the prior dtype assertion after module casts to BF16/FP16.",
+        "new_contracts": [
+          "Accept FP16/BF16/FP32 saved log_scale with exact group count.",
+          "Compute exp(log_scale.float()) exactly as the trainer; packed scales stay FP32.",
+          "Recover exact integer codes and stored weights from real exporter fixtures.",
+          "Do not mutate saved scale tensors or recalibrate them.",
+          "Reject off-grid weights and invalid metadata; report module name, dtype and shape."
+        ],
+        "code_sha256": {
+          "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+          "evaluation/runners/evaluation_health.py": "39cd960d09112871c262e5810b7681da320145173b2a36b7f3696185ee6200b1",
+          "evaluation/tests/test_evaluation_progress.py": "269e228648b1bfdb13dddcea0ea9c889af2211dd10d90e6c8bf941f4b376329c",
+          "evaluation/protocols/token_reduction_runtime.py": "359d0ff53ff1a48b3dfbe99eec3b1a2b52591d458fb9dc8ac0d75132dd7a66e5",
+          "evaluation/protocols/qat_w8_runtime.py": "fba07bfc3d2fc0caee79d3a6bdeadc639d098e687c1f787e167d3412593fc5a2",
+          "evaluation/runners/run_token_reduction_matrix.py": "fe9d818e6d388f00beb9dd300746e8292682626fb3340c2e962604fb9cf0da70",
+          "evaluation/tests/check_fastv_w8.py": "4c9e01b4eb37fe7deda8a20077e5fe25c3f1f4b86cac0c7b13aa0fa533745b5d",
+          "evaluation/tests/test_fastv.py": "731640efceb34b963ab7a25c7c17ff9b44fc13681a58347432f318e31d49fed6",
+          "evaluation/tests/test_qat_w8_runtime.py": "c3d2166e500c33f3a9d9949e3a80832e1401fc34f2fc1e3f031ab96539b634a4",
+          "evaluation/tests/test_fastv_matrix.py": "d45e1edcabc5271437a15e7e55749fe2b174df3996429faa810609cabb166715",
+          "evaluation/tests/test_token_reduction.py": "0fe1adc8dda49ab228b49a0aa8557632a0a1b96129072db368fc840ada1d0e45",
+          "evaluation/tests/test_lmms_matrix.py": "4f96ffced44220835b15bea0ac7ec3f43f1eaa9a4d5f3ca7fbf5e438f0f3733b",
+          "evaluation/tests/test_model_relocation.py": "7b78acaa088c504f714653dcac9c14626ca98c8ebfcf0deb82b34214cc8a699b",
+          "experiments/qat_w8a16_fastv_576_seed42/.gitignore": "9cecd5c3e425f23d1d53c17f14785981c83fdbd7cb8c9d0dbcc21a8df88e71f8",
+          "qwen-vl-finetune/qwenvl/train/qat_modules.py": "8b2896a07d61c3d8923e8bb0fe7c4b2a59b35c88d5f27b7a80391e009e6a7df7"
+        },
+        "cuda_executed_by_agent": false,
+        "server_accessed_by_agent": false,
+        "user_reported_gpu_gate": {
+          "status": "failed",
+          "stage": "packing_w8",
+          "modules_done": 0,
+          "modules_total": 196,
+          "timestamp_utc": "2026-12-08T05:22:56",
+          "error": "Expected one FP32 learned log_scale per group",
+          "saved_tensor_metadata_available": false
+        },
+        "full_checkpoint_conversion_validated": false,
+        "limitations": [
+          "No access to the real server checkpoint/sidecar; actual saved dtype/shape not in supplied trace.",
+          "Fresh manual GPU gate required for the full checkpoint; no tolerance or correctness guard was relaxed."
+        ]
+      }
+    },
+    "local_synthetic_summary_cpu_validation_20261208.json": {
+      "original_sha256": "635e4d8f5debd6e3db56a7d7ae8a226881ecafcd8eded3b1369c6024500a5cb1",
+      "record": {
+        "kind": "local_synthetic_kernel_summary_cpu_validation",
+        "date": "2026-12-08",
+        "timezone": "Asia/Singapore",
+        "status": "passed",
+        "tests": 25,
+        "elapsed_seconds": 15.269,
+        "environment": {
+          "python": "3.12.13",
+          "torch": "2.5.1+cpu",
+          "transformers": "5.9.0",
+          "triton": "3.1.0"
+        },
+        "command": "OMP_NUM_THREADS=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_qat_w8_runtime evaluation.tests.test_fastv_matrix -v",
+        "working_directory": "reproduction/GRACE",
+        "source_commits": {
+          "grace": "7bbf1c05ef42fb025acfc7f0d0d0069f40421668",
+          "parent": "f9d37a6408d6e38b263ae7227e6c814649c213c8",
+          "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+        },
+        "code_sha256": {
+          "evaluation/protocols/w8_gate_contract.py": "221188fb1b0b04e3f4d0796b60296de5b8d23adf7f357969e723833e0efcff1f",
+          "evaluation/tests/test_w8_gate_contract.py": "f4b16590cc908c00665fd4cf90c36d76ab962ad4d11eff93a198daa359f34f06",
+          "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+          "evaluation/protocols/qat_w8_runtime.py": "98544db841978d753109dbeff7a314f8e50fea038ed8e68defc8a1d6c70cbe5a",
+          "evaluation/tests/check_fastv_w8.py": "0181fa4e7066ca77caa3dc949762b85f47293cfa2238bb9b86b052dbb7f54f3d",
+          "evaluation/tests/test_w8_parity_diagnostics.py": "89dc8d832380f051fd62586677999e7558f530141d81708128acae650998069a",
+          "evaluation/tests/test_qat_w8_runtime.py": "e7f85754c36da9b21b85c10ad7eeac460f8106a50afb4875d99b68e6bf8087ba",
+          "evaluation/tests/test_fastv_matrix.py": "0ab6d6ec0c25cad2d3202d463ac0121f3e296c005d0c4ed16bdce2849de42ed1"
+        },
+        "coverage": [
+          "Every synthetic failure survives compact export, including more than five failures",
+          "Summary distinguishes absent and empty kernel evidence",
+          "Failed gate reports no acceptance for measurements",
+          "Existing arithmetic, precision, guard, adapter and complete tiny-model gate regressions"
+        ],
+        "scope": "Targeted CPU suite only; previous full 66-test record preserved",
+        "kernel_changed": false,
+        "tolerances_changed": false,
+        "acceptance_changed": false,
+        "cuda_executed_by_agent": false,
+        "new_gpu_run_requested": false,
+        "synthetic_failure_root_cause": "Unknown; failed case details missing from supplied compact summary",
+        "limitation": "CPU reporting tests do not validate CUDA kernels. Existing full server report contains missing synthetic entries."
+      }
+    }
+  }
+}

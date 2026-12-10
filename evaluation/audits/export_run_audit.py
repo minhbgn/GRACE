@@ -34,7 +34,7 @@ TEXT_FIELDS = set('''status kind contract quality_status attention runtime dtype
  arithmetic_reference budget_rounding w8_gate_contract w8_runtime w8_quality_status
  generation weight_reconstruction student teacher evaluation_protocol actual_dtype
  expected_dtype torch_dtype model_type architectures identity_verification phase
- float32_matmul_precision attempt triton_version mode'''.split())
+ float32_matmul_precision attempt triton_version mode generation_mode dynamic_fastv_mode'''.split())
 PRIVATE_FIELDS = set('''prompt prompts input_ids generated_token_ids original_tokens
  static_tokens reduced_tokens reference_tokens native_tokens packed_tokens target
  targets resps responses prediction predictions answer answers text question
@@ -47,7 +47,11 @@ TELEMETRY_FIELDS = set('''index original_input_visual_tokens input_visual_tokens
  retained_original_visual_ids decoder_layer_visual_tokens cache_lengths_by_step
  final_kv_tokens_by_layer final_kv_bytes_by_layer final_kv_bytes final_kv_tokens
  prefill_token_layer_workload fixed_output_profile_seconds fixed_output_profile_tokens
- peak_gpu_allocated_bytes fused_int4_calls fused_w8_calls max_new_tokens actual_retention'''.split())
+ peak_gpu_allocated_bytes fused_int4_calls fused_w8_calls max_new_tokens actual_retention
+ generation_mode prefix_evaluations prefix_tokens_by_step recomputed_prefix_tokens
+ prefix_assembly_seconds retained_original_positions_by_step retained_original_visual_ids_by_step
+ reentered_visual_tokens_by_step decoder_layer_visual_tokens_by_step decoder_layer_tokens_by_step
+ decoder_token_layer_workload decode_recompute_token_layer_workload'''.split())
 
 
 def sha(path):
@@ -348,7 +352,12 @@ def export(run, output, gate=None, repo=ROOT):
         required_metrics = {'selector_seconds', 'selection_calls', 'retained_original_positions',
                             'retained_original_visual_ids', 'decoder_layer_visual_tokens',
                             'cache_lengths_by_step', 'final_kv_tokens_by_layer', 'final_kv_bytes_by_layer'}
-        missing = sorted({k for t in telemetry for k in required_metrics if k not in t}) if method == 'fastv' else []
+        if method == 'dynamic_fastv':
+            required_metrics |= {'generation_mode', 'prefix_evaluations', 'prefix_tokens_by_step',
+                                 'retained_original_visual_ids_by_step', 'reentered_visual_tokens_by_step',
+                                 'decoder_layer_tokens_by_step', 'decoder_token_layer_workload',
+                                 'decode_recompute_token_layer_workload'}
+        missing = sorted({k for t in telemetry for k in required_metrics if k not in t}) if method in ('fastv', 'dynamic_fastv') else []
         calls = [t.get('fused_w8_calls') for t in telemetry]
         audits.append(dict(configuration=prefix, questions=len(telemetry),
                           missing_fastv_fields=missing,

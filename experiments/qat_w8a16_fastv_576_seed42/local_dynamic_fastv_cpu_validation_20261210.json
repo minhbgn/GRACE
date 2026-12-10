@@ -1,0 +1,95 @@
+{
+  "kind": "local_dynamic_fastv_cpu_validation",
+  "status": "passed",
+  "date": "2026-12-10",
+  "timezone": "Asia/Singapore",
+  "recorded_utc": "2026-12-10T03:21:55.484209+00:00",
+  "tests": 106,
+  "elapsed_seconds": 23.151,
+  "command": "OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /tmp/grace-fastv-cpu/bin/python -m unittest evaluation.tests.test_dynamic_fastv evaluation.tests.test_fastv evaluation.tests.test_qat_w8_runtime evaluation.tests.test_w8_gate_contract evaluation.tests.test_w8_parity_diagnostics evaluation.tests.test_fastv_matrix evaluation.tests.test_token_reduction evaluation.tests.test_evaluation_progress evaluation.tests.test_lmms_matrix evaluation.tests.test_model_relocation evaluation.tests.test_export_run_audit -v",
+  "working_directory": "reproduction/GRACE",
+  "algorithm": "uncached_full_prefix",
+  "contract": "w8_fp32_oracle_v3_dtype_scope",
+  "precision_policy": {
+    "allow_fp16": false,
+    "model_dtype": "torch.bfloat16",
+    "synthetic_dtypes": [
+      "torch.bfloat16"
+    ]
+  },
+  "source_commits": {
+    "parent": "28fc4527d4f14d5e4fe7acff0525eba2f95637dc",
+    "grace": "7200c554deeb5ee192b73f0f51b96d56d2b30d72",
+    "llmc": "b765ab119b8001699ab9cb78c6914ea139488833"
+  },
+  "source_state": "Uncommitted authorized step 2 implementation; pre-existing parent changes preserved; Gitlinks unchanged",
+  "code_sha256": {
+    "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+    "evaluation/protocols/dynamic_fastv_runtime.py": "c5bd9cc1285bbc6adae7d4de1fcf70fac58539aafd2d09f572f8594d00b0fe42",
+    "evaluation/tests/dynamic_fastv_checks.py": "b7bbc3fc4861989b7ad4407e0bc21b10ea3acf8611dfc31c372f66684ceba65c",
+    "evaluation/protocols/qat_w8_runtime.py": "fd9e7f620b9744fc71c58d434fcdb86d31bd5cc820ffd988ef8efe91ec406079",
+    "evaluation/protocols/int8_gemm.py": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+    "evaluation/protocols/token_reduction_runtime.py": "e7c710526c5ed22cf8d8c97aaa28d3dc44933ca5e1b4ede6cda844a08d9c6d17",
+    "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+    "evaluation/protocols/w8_gate_contract.py": "3689177f6955077f08d761dd5b83f51f40eaf63bb0b0ecaa76cc9e1b7d3d4c2d",
+    "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+    "evaluation/tests/check_fastv_w8.py": "037e494b275b6221c6daa4ffc5f1baae5c3a1cccfe8e9a585fecaa1d393eb416",
+    "evaluation/runners/run_token_reduction_matrix.py": "95f4b067c5f831d6a12a3de36a09dd73275eff8b56bdfba67abe37183edac429",
+    "evaluation/audits/export_run_audit.py": "d313119d0bd9c7b331ba7a4843c56fc2a8f6c8cfa0064e2823edf6cb26d246a9",
+    "evaluation/tests/test_dynamic_fastv.py": "579700bb6fe0576265e4d64b23ccfb11bdb42daf6c3b8eb21efd9e50744538b5",
+    "evaluation/tests/test_fastv_matrix.py": "d431d8a5a0dcee96211a7b6583635105d1c88dd4b7fa2ea477ed9bd6fd9dfeef",
+    "evaluation/tests/test_w8_gate_contract.py": "27b1059f161e6179fd72e0183c77af5d8f5b19d7988a15b2a0fc7b23f7f3ca20",
+    "evaluation/tests/test_export_run_audit.py": "8a0a6a8a0286f420a846824285794ae627d885771a64a30b1916d8e5f28e21d3"
+  },
+  "environment": {
+    "python": "3.12.14",
+    "packages": {
+      "torch": "2.5.1+cpu",
+      "transformers": "5.9.0",
+      "triton": "3.1.0",
+      "torchvision": "0.20.1+cpu",
+      "numpy": "2.5.5",
+      "pillow": "13.0.0"
+    }
+  },
+  "initial_broad_run": {
+    "tests": 106,
+    "errors": 1,
+    "reason": "Temporary local test environment lacked torchvision required by existing test_actual_processor_resolution_budget",
+    "resolution": "Installed matching torchvision 0.20.1+cpu into /tmp/grace-fastv-cpu; final full selected suite passed"
+  },
+  "coverage": [
+    "Five native uncached full-retention prefix logit comparisons on eager and SDPA; exact cached greedy tokens",
+    "Forced visual subsets alternate [0,1], [2,3], [0,1] at score layers 0,1,2; all original candidates remain available",
+    "Original M-RoPE, generated text coordinates, pending DeepStack and input immutability checked",
+    "Cache updates forbidden and every decoder invocation requires use_cache=False, past_key_values=None",
+    "EOS, fixed output cap, text-only, invalid context/configuration, nonfinite output and repeated request checks",
+    "MeasuredGenerator dispatch, per-step and aggregate decoder recomputation workload, unsupported inputs",
+    "Supplemental dynamic adapter orchestration, deliberate native mismatch, static-only/mode/layer gate rejection",
+    "Requested failed or unrun supplemental checks prevent overall gate acceptance",
+    "Dynamic trace export and confidentiality filtering, existing W8/static/W4/scoring/processor regressions"
+  ],
+  "checks": {
+    "cpu_regressions": true,
+    "matrix_plan": true,
+    "gate_help": true,
+    "compileall": true,
+    "tracked_whitespace": true
+  },
+  "cuda_executed_by_agent": false,
+  "remote_execution": false,
+  "pretrained_checkpoint_available_locally": false,
+  "training_changed": false,
+  "export_changed": false,
+  "gemm_algorithm_changed": false,
+  "tolerance_values_changed": false,
+  "project_dependency_recipe_changed": false,
+  "server_dependencies_changed": false,
+  "temporary_cpu_test_environment_restored": true,
+  "quality_status": "not_evaluated",
+  "deployment_validated": false,
+  "fresh_gate_required": true,
+  "supplemental_gate_flag": "--check-dynamic-fastv",
+  "limitation": "Random tiny-model CPU fixtures and CPU packed-kernel simulations are not pretrained/CUDA arithmetic, quality, latency, throughput or memory validation. Pruned replay shares the static architecture implementation.",
+  "next_step": "Return after local step 2; GPU packet is proposed only and needs normal approval. Static pilot and DART/SparseVLM await user signal."
+}

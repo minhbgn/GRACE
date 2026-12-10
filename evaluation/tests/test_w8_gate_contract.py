@@ -109,6 +109,10 @@ class GateContractTests(unittest.TestCase):
         self.assertFalse(report['packed_vs_reference_logits']['passed'])
         for changed in ({'contract': 'legacy'}, {'precision_policy': None}, {'precision_policy': {}},
                 {'checks': {'arithmetic': {'status': 'passed'}}},
+                {'checks': {'arithmetic': {'status': 'passed'}, 'adapter': {'status': 'passed'},
+                            'dynamic_fastv': {'status': 'failed'}}},
+                {'checks': {'arithmetic': {'status': 'passed'}, 'adapter': {'status': 'passed'},
+                            'dynamic_fastv': {'status': 'not_run'}}},
                 {'checks': {'arithmetic': {'status': 'failed'}, 'adapter': {'status': 'passed'}}}):
             candidate = dict(report, **changed)
             self.assertFalse(finalize_gate(candidate))
@@ -170,6 +174,17 @@ class GateContractTests(unittest.TestCase):
                 patch('evaluation.protocols.qat_w8_runtime.w8_model_identity', return_value={'model': 'hash'}):
             for runtime in ('reference', 'packed'):
                 self.assertIs(validate_w8_gate(report, '/unused', 'sdpa', runtime, 1), report)
+                with self.assertRaisesRegex(ValueError, 'check-dynamic-fastv'):
+                    validate_w8_gate(report, '/unused', 'sdpa', runtime, 1, dynamic_fastv=True)
+                dynamic = copy.deepcopy(report)
+                dynamic['checks']['dynamic_fastv'] = dict(status='passed',
+                    generation_mode='uncached_full_prefix', score_layer=1)
+                self.assertIs(validate_w8_gate(dynamic, '/unused', 'sdpa', runtime, 1, dynamic_fastv=True), dynamic)
+                for change in ({'status': 'failed'}, {'generation_mode': 'cached'}, {'score_layer': 2}):
+                    bad = copy.deepcopy(dynamic)
+                    bad['checks']['dynamic_fastv'].update(change)
+                    with self.assertRaisesRegex(ValueError, 'check-dynamic-fastv'):
+                        validate_w8_gate(bad, '/unused', 'sdpa', runtime, 1, dynamic_fastv=True)
                 with self.assertRaisesRegex(ValueError, 'precision scope differs'):
                     validate_w8_gate(report, '/unused', 'sdpa', runtime, 1, allow_fp16=True)
                 opted = dict(report, precision_policy=precision_policy(True))
@@ -245,7 +260,7 @@ class GateIntegrationTests(unittest.TestCase):
         return model, sidecar, Processor()
 
     @torch.inference_mode()
-    def exercise_gate(self, kernel_passed):
+    def exercise_gate(self, kernel_passed, dynamic=False):
         from PIL import Image
         gate = gate_module()
         model, sidecar, processor = self.fixture()
@@ -269,7 +284,8 @@ class GateIntegrationTests(unittest.TestCase):
             image = output / 'image.png'
             Image.new('RGB', (4, 4)).save(image)
             torch.save(sidecar, output / 'qat_quantized_weights.bin')
-            args = SimpleNamespace(model=output, image=image, attn='sdpa', score_layer=1, prompt='fixture', allow_fp16=False)
+            args = SimpleNamespace(model=output, image=image, attn='sdpa', score_layer=1, prompt='fixture', allow_fp16=False,
+                check_dynamic_fastv=dynamic)
             report = dict(contract=W8_GATE_CONTRACT, checks={})
             with patch.object(gate, 'kernel_check', side_effect=kernel_fixture), \
                     patch.object(gate, 'environment', return_value={'kind': 'CPU fixture'}), \
@@ -301,6 +317,11 @@ class GateIntegrationTests(unittest.TestCase):
     def test_arithmetic_failure_still_runs_structural_checks_and_stays_failed(self):
         report = self.exercise_gate(False)
         self.assertEqual(report['status'], 'failed')
+
+    def test_dynamic_supplement_is_exercised_in_full_gate_orchestration(self):
+        report = self.exercise_gate(True, dynamic=True)
+        self.assertEqual(report['status'], 'passed')
+        self.assertEqual(report['checks']['dynamic_fastv']['status'], 'passed')
 
 
 if __name__ == '__main__':

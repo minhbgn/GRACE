@@ -24,7 +24,8 @@ def file_sha256(path):
 def w8_source_identity():
     """Exact gate-critical sources, relative to GRACE; independent of Git dirt."""
     root = Path(__file__).resolve().parents[2]
-    files = ('evaluation/protocols/fastv_runtime.py', 'evaluation/protocols/qat_w8_runtime.py',
+    files = ('evaluation/protocols/fastv_runtime.py', 'evaluation/protocols/dynamic_fastv_runtime.py',
+             'evaluation/tests/dynamic_fastv_checks.py', 'evaluation/protocols/qat_w8_runtime.py',
              'evaluation/protocols/int8_gemm.py', 'evaluation/protocols/token_reduction_runtime.py',
              'evaluation/protocols/w8_parity_diagnostics.py',
              'evaluation/protocols/w8_gate_contract.py',
@@ -42,7 +43,7 @@ def w8_model_identity(path):
     return {name: file_sha256(path / name) for name in names}
 
 
-def validate_w8_gate(report, model_path, attention, runtime, score_layer=None, *, allow_fp16=False):
+def validate_w8_gate(report, model_path, attention, runtime, score_layer=None, *, allow_fp16=False, dynamic_fastv=False):
     import importlib.metadata
     import transformers
     if report.get('status') != 'passed' or report.get('kind') != 'bounded_w8_fastv_correctness_gate':
@@ -59,6 +60,12 @@ def validate_w8_gate(report, model_path, attention, runtime, score_layer=None, *
     if any(report.get('checks', {}).get(name, {}).get('status') != 'passed'
            for name in ('arithmetic', 'adapter')):
         raise ValueError('W8 arithmetic and adapter checks must both pass')
+    if dynamic_fastv:
+        from evaluation.protocols.dynamic_fastv_runtime import GENERATION_MODE
+        check = report.get('checks', {}).get('dynamic_fastv', {})
+        if (check.get('status') != 'passed' or check.get('generation_mode') != GENERATION_MODE
+                or check.get('score_layer') != score_layer):
+            raise ValueError('Dynamic FastV requires a matching gate with --check-dynamic-fastv')
     if report.get('quality_status') != 'not_evaluated' or report.get('deployment_validated') is not False:
         raise ValueError('A bounded arithmetic gate cannot certify quality or deployment')
     if report.get('source_identity') != w8_source_identity():

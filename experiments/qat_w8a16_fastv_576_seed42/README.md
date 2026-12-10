@@ -1,5 +1,15 @@
 # Approach A1: post-quantization visual token reduction on LoRA-QAT W8A16
 
+**Navigation — 10 December:** start with [IMPLEMENTATION.md](IMPLEMENTATION.md)
+for current status and the [dynamic FastV guide](../../evaluation/docs/README_dynamic_fastv.md)
+for step 2 commands. The current
+[CPU validation receipt](local_dynamic_fastv_cpu_validation_20261210.json) remains
+here. Ten superseded CPU receipts have been consolidated into
+[one historical archive](archive/local_cpu_validation_history.json), keyed by
+their original filenames with original-file hashes. Server failure/diagnosis
+reports remain separate evidence. The dated updates below retain their
+historical context.
+
 **Created:** 2026-12-08 (Asia/Singapore).  
 **Updated:** 2026-12-08 — static implementation, W4/W8 correction and manual handoff.  
 **Status:** Static FastV and experimental packed W8 implemented locally; BF16-default v3 validation with opt-in `--allow-fp16` is implemented. Fresh GPU validation pending; use the [current manual packet](IMPLEMENTATION.md#current-bf16-default-v3-packet--8-december).
@@ -195,6 +205,13 @@ and record each Qwen3-VL adaptation. Do not copy architecture-specific hooks
 unchanged or merge the LLMC and GRACE environments.
 
 ## Stage 3: integrate the methods in order
+
+**10 December, step 2:** dynamic FastV is implemented locally as a separately
+selectable uncached full-prefix adaptation. See the
+[execution contract, telemetry and proposed validation packet](../../evaluation/docs/README_dynamic_fastv.md).
+Pretrained-model CUDA validation is pending; the historical static smoke does
+not certify this path. The user's step-by-step sequence requires returning
+after local step 2 before pilot preparation or DART/SparseVLM implementation.
 
 | Order | Method | Planned implementation and fidelity checks |
 | --- | --- | --- |

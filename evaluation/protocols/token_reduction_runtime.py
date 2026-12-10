@@ -243,7 +243,7 @@ class MeasuredGenerator:
     def once(self, inputs, cap, fixed=False):
         import torch
         policy = self.job['policy']
-        fastv = self.job['method'] == 'fastv'
+        fastv = self.job['method'] in ('fastv', 'dynamic_fastv')
         if fastv:
             from evaluation.protocols.fastv_runtime import validate_fastv_inputs
             validate_fastv_inputs(self.model, inputs)
@@ -259,7 +259,12 @@ class MeasuredGenerator:
         eos = set(eos if isinstance(eos, list) else [eos])
         if fastv:
             from evaluation.protocols.fastv_runtime import FastVConfig, fastv_greedy
-            generated, timing = fastv_greedy(self.model, features, cap, eos,
+            if self.job['method'] == 'dynamic_fastv':
+                from evaluation.protocols.dynamic_fastv_runtime import dynamic_fastv_greedy
+                generate = dynamic_fastv_greedy
+            else:
+                generate = fastv_greedy
+            generated, timing = generate(self.model, features, cap, eos,
                 FastVConfig(self.job['retention'], policy['fastv_score_layer']), fixed)
         else:
             generated, timing = decoder_greedy(self.model, features, cap, eos, fixed)
@@ -317,6 +322,11 @@ class MeasuredGenerator:
         original = record['original_input_visual_tokens']
         record.setdefault('decoder_layer_visual_tokens', [record['input_visual_tokens']] * self.model.config.text_config.num_hidden_layers)
         record['prefill_token_layer_workload'] = sum(record['input_text_tokens'] + n for n in record['decoder_layer_visual_tokens'])
+        # Cached methods execute one token per layer after prefill. Dynamic
+        # FastV supplies its measured full-prefix lengths instead.
+        record.setdefault('decoder_token_layer_workload', record['prefill_token_layer_workload'] +
+            (record['output_text_tokens'] - 1) * self.model.config.text_config.num_hidden_layers)
+        record.setdefault('decode_recompute_token_layer_workload', 0)
         record.update(
             actual_retention=record['input_visual_tokens'] / original if original else None,
             index=self.index, fixed_output_profile_seconds=profile,

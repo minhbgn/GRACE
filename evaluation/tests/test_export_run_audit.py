@@ -115,6 +115,31 @@ class ExportTests(unittest.TestCase):
             self.export()
         self.assertFalse(self.output.exists())
 
+    def test_dynamic_export_retains_reentry_workload_and_mode_without_text(self):
+        destination = self.config.with_name('dynamic_fastv_r050')
+        self.config.rename(destination)
+        self.config, self.attempt = destination, destination / 'attempt_fixture'
+        row = self.rows[1]
+        row['method'] = 'dynamic_fastv'
+        job = json.loads((self.attempt / 'job.json').read_text())
+        job['method'] = 'dynamic_fastv'
+        self.write(self.attempt / 'job.json', job)
+        self.telemetry(self.attempt / 'telemetry.jsonl', generation_mode='uncached_full_prefix',
+            prefix_evaluations=2, prefix_tokens_by_step=[8, 9], recomputed_prefix_tokens=9,
+            retained_original_visual_ids_by_step=[[0, 2], [1, 3]],
+            retained_original_positions_by_step=[[0, 1, 2, 4, 6, 7], [0, 1, 3, 5, 6, 7]],
+            reentered_visual_tokens_by_step=[0, 2], decoder_layer_tokens_by_step=[[8, 6], [9, 7]],
+            decoder_token_layer_workload=30, decode_recompute_token_layer_workload=16)
+        self.refresh()
+        self.export()
+        result = json.loads((self.output / 'qat_w8/mmstar/dynamic_fastv_r050/telemetry-000.jsonl').read_text())
+        self.assertEqual(result['generation_mode'], 'uncached_full_prefix')
+        self.assertEqual(result['retained_original_visual_ids_by_step'], [[0, 2], [1, 3]])
+        self.assertEqual(result['decoder_token_layer_workload'], 30)
+        self.assertNotIn('generated_token_ids', result)
+        report = json.loads((self.output / 'audit.json').read_text())
+        self.assertEqual(report['rows'][1]['missing_fastv_fields'], [])
+
     def test_missing_raw_artifact_fails(self):
         (self.attempt / 'results.json').unlink()
         with self.assertRaises(FileNotFoundError):

@@ -1,4 +1,30 @@
-# Static FastV / W8 implementation handoff
+# FastV / W8 implementation handoff
+
+**Current step 2 — 10 December 2026:** the user gave the continue signal for
+dynamic FastV. Local implementation now provides separately selectable
+`--methods dynamic_fastv`, uncached full-prefix reranking, candidate re-entry,
+original M-RoPE/DeepStack preservation and per-decision recomputation telemetry.
+The [step 2 guide and current proposed commands](../../evaluation/docs/README_dynamic_fastv.md)
+are the entry point for this method; earlier commands below are historical
+static/migration packets. Dynamic GPU validation is pending. The new shared
+runtime source hashes require a **fresh** matching v3 gate, with
+`--check-dynamic-fastv`; old results remain untouched and static-only gates
+cannot authorize dynamic execution. BF16 remains the default with
+`--allow-fp16` false. Stop after local step 2; do not begin the bounded static
+pilot or DART/SparseVLM without the user's next signal.
+
+**Local validation:** 106 CPU checks pass in 23.151 s, including native 100%
+parity, forced candidate re-entry, position/DeepStack preservation, no KV writes,
+generation bookkeeping, gate rejection and audit export. See the
+[source-hashed validation record](local_dynamic_fastv_cpu_validation_20261210.json).
+CPU fixtures do not validate CUDA arithmetic, checkpoint quality or performance.
+
+**Validation-file cleanup — 10 December:** only the current dynamic FastV CPU
+receipt remains alongside this handoff. Ten superseded CPU receipts are now
+consolidated in [one historical archive](archive/local_cpu_validation_history.json),
+keyed by original filename and preserving all fields and original-file hashes.
+Historical receipt links below point there. Server failure/diagnosis reports,
+the experiment configuration and current validation receipt are unchanged.
 
 **Latest status — 10 December 2026:** the user reports the paired static FastV
 smoke passed. This satisfies the agreed server-start trigger for authorized
@@ -13,8 +39,8 @@ match locally. Fixed 32-token profiles are 1.129542/1.161887 seconds
 [review and audit limits](smoke_review_20261210.md). Raw attempt/gate artifacts
 and the server output root remain unavailable; quality equivalence and useful
 speedup are not established. Preserve that run and its environment.
-**User's current sequence:** stop after this review; wait for their signal for
-dynamic FastV, then prepare the bounded static r50 pilot with fresh W8 controls,
+**User's sequence (step 2 signal now received):** finish local dynamic FastV
+and return for review, then prepare the bounded static r50 pilot with fresh W8 controls,
 then implement DART and SparseVLM with separate checks. Further GPU work remains manual
 and needs the existing approval/budget review. Earlier repair instructions and
 failed attempts below are historical; no smoke rerun is requested by this update.
@@ -35,8 +61,8 @@ matrices exist. Return the entire printed `reports/run_audits/NAME/` through rev
 commit and parent synchronization; [exact verification/sync commands and file
 inventory](../../evaluation/docs/README_run_audit_handoff.md). This reads saved
 artifacts and needs no GPU or smoke rerun. Collector CPU fixtures pass; no real
-server bundle has been exported or reviewed locally yet. Dynamic FastV still
-awaits the user's next-step signal.
+server bundle has been exported or reviewed locally yet. Collection of the old
+smoke remains independent of the now-authorized local dynamic implementation.
 
 **8 December 2026, Asia/Singapore.** Local implementation and CPU evidence;
 the first user-run server diagnostic failed during packing (see the dtype-fix
@@ -146,7 +172,7 @@ by this packet.
 FP16/autocast/direct-entry guards, explicit opt-in, dtype coverage, gate/matrix
 scope matching and the existing FastV/cache/scoring regressions. The tiny-model
 and synthetic CPU fixtures mock CUDA execution; they are not GPU evidence. See
-the [source-hashed validation record](local_dtype_scope_v3_cpu_validation_20261208.json).
+the [source-hashed validation record](archive/local_cpu_validation_history.json).
 The known FP16 synthetic failures remain unexplained and unvalidated; no
 threshold or GEMM arithmetic change was made.
 
@@ -294,7 +320,7 @@ Choose another new suffix if `_002` already exists. Local validation: **81 CPU
 tests pass in 25.285 s**, including eight new relocation/provenance regressions
 with file-backed fixtures and the prior 73 regressions. No new model execution
 or GPU check was performed. See the
-[validation record](local_export_provenance_cpu_validation_20261208.json).
+[validation record](archive/local_cpu_validation_history.json).
 
 The failed controller preflight is not evidence that the static smoke's model
 worker started. Keep local dynamic FastV/DART/SparseVLM implementation behind
@@ -309,7 +335,7 @@ for this version. Do not alter a checkout used by an active GPU job.
 
 **Logging validation:** 49 CPU tests pass (11 progress/health checks plus the
 38 earlier regression checks), 12.632 seconds; see
-[the follow-up validation record](local_logging_cpu_validation_20261208.json).
+[the follow-up validation record](archive/local_cpu_validation_history.json).
 No GPU/server execution was performed. The older CPU record is preserved rather
 than changing its historical source hashes.
 
@@ -476,7 +502,7 @@ Observed checks at implementation time:
   (44,533 bytes). This compiles a kernel; it does not execute CUDA.
 - Final combined run: **38 passed** (23 FastV/W8/matrix/existing-reduction checks
   and 15 completion/model-location checks), 10.568 seconds. See the compact
-  [CPU validation record](local_cpu_validation.json) for commands/source hashes.
+  [CPU validation record](archive/local_cpu_validation_history.json) for commands/source hashes.
 
 No local model weights were downloaded, and no CUDA/server tests were executed.
 The tiny model uses random weights, float32 CPU activations, seed 42 and short
@@ -504,7 +530,7 @@ metadata, so a true count mismatch remains diagnosable and fails safely.
 **Local validation:** 52 CPU tests passed in 13.932 seconds, including actual
 exporter fixtures for three saved dtypes, unchanged saved tensors, exact recovery,
 invalid-grid rejection and module-context failures. See
-[the new validation record](local_scale_dtype_cpu_validation_20261208.json).
+[the new validation record](archive/local_cpu_validation_history.json).
 Historical validation records remain intact. No dependencies, trainer, kernel,
 model export or sidecar were modified. The server assets remain unavailable
 locally; a successful real-checkpoint conversion is not yet established.
@@ -801,7 +827,7 @@ kernel was not recompiled or executed locally in this follow-up.
 
 After adding the compact failure summary, the final regression run passes the
 same **59 tests in 13.101 seconds**; the earlier 13.822-second check is preserved.
-See the [final CPU record](local_parity_diagnostics_summary_cpu_validation_20261208.json)
+See the [final CPU record](archive/local_cpu_validation_history.json)
 for checked-source hashes and the exact command.
 
 After reviewing/synchronizing the exact fix through the normal authorized
@@ -1003,7 +1029,7 @@ a tiny randomly initialized Qwen3-VL, quantizes its decoder weights and mocks
 CUDA placement/packed execution explicitly. It verifies that injected legacy
 logit drift permits all structural checks, while an arithmetic failure still
 runs cache/repeat checks and leaves final status failed. This is not execution
-of the real CUDA kernel. See the [source-hashed validation record](local_fp32_oracle_v2_cpu_validation_20261208.json).
+of the real CUDA kernel. See the [source-hashed validation record](archive/local_cpu_validation_history.json).
 The previous 59-test and failed server records are preserved.
 
 After the normal reviewed synchronization, use the existing one-owned-idle-A100,
@@ -1072,7 +1098,7 @@ instead of the misleading unconditional bounded-measurement description. This
 does not change any acceptance rule, threshold or kernel. **25 targeted CPU tests
 pass in 15.269 s**, including a new regression with seven synthetic failures
 that must all survive compaction. The earlier 66-test full-suite record remains
-historical. See the [reporting-fix validation record](local_synthetic_summary_cpu_validation_20261208.json).
+historical. See the [reporting-fix validation record](archive/local_cpu_validation_history.json).
 
 No new GPU run is required to get the missing evidence. On the machine holding
 the existing full failed report, this reads JSON only and does not import Torch:

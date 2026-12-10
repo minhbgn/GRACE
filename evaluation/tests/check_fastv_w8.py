@@ -261,11 +261,17 @@ def run(args, report, output, progress):
         adapter['failures'].append('No packed W8 execution')
     adapter['status'] = 'failed' if adapter['failures'] else 'passed'
     report['checks']['adapter'] = adapter
+    if getattr(args, 'check_dynamic_fastv', False):
+        from evaluation.tests.dynamic_fastv_checks import dynamic_adapter_checks
+        progress.event('dynamic_fastv_adapter_checks')
+        report['checks']['dynamic_fastv'] = dict(status='running')
+        dynamic_adapter_checks(model, reencoded, args.score_layer, progress,
+            result=report['checks']['dynamic_fastv'])
     report.update(runtime_audit=audit, peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),
         limitation='One diagnostic image; arithmetic and adapter checks only, not benchmark quality, throughput or worst-case memory. Dense oracles are excluded from deployment measurements.')
     if not finalize_gate(report):
         write(output / 'report.json', report)
-        raise AssertionError('W8 dtype-scoped FP32-oracle v3 failed: inspect checks.arithmetic and checks.adapter')
+        raise AssertionError('W8 dtype-scoped FP32-oracle v3 failed: inspect checks')
 
 
 def main():
@@ -279,6 +285,8 @@ def main():
     parser.add_argument('--gpu', help='Physical GPU index; existing idle/ownership guard applies')
     parser.add_argument('--attn', choices=['sdpa', 'flash_attention_2'], default='sdpa')
     parser.add_argument('--score-layer', type=int, default=1, help='Zero based; compact before the following layer')
+    parser.add_argument('--check-dynamic-fastv', action='store_true',
+        help='Also require uncached dynamic FastV parity, reranking/replay and repeat checks')
     parser.add_argument('--prompt', default='Describe the image briefly.')
     args = parser.parse_args()
     if args.compile_only:
@@ -297,6 +305,8 @@ def main():
         started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         source_commit=subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip(),
         dirty_state=subprocess.check_output(['git', '-C', str(ROOT), 'status', '--short'], text=True))
+    if args.check_dynamic_fastv:
+        report['checks']['dynamic_fastv'] = dict(status='not_run')
     write(args.output / 'report.json', report)
     from evaluation.protocols.evaluation_progress import ProgressLog
     with ProgressLog(args.output, kind='w8_fastv_gate') as progress:
