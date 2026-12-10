@@ -41,7 +41,6 @@ def prepare(spec, suites, gate, original_only, gpu):
     from transformers import AutoProcessor
     from evaluation.runners import run_token_reduction_matrix as matrix
     from evaluation.protocols.qat_w8_runtime import validate_w8_gate
-    from evaluation.protocols.w8_gate_contract import precision_policy
     from evaluation.protocols.postquant_video_worker import resolved_rows, rendered_rows, configure_tasks, preflight_harness
     from evaluation.protocols.video_protocol import local_video, probe
     from evaluation.protocols.video_memory_runtime import adaptive_video_geometry
@@ -65,12 +64,7 @@ def prepare(spec, suites, gate, original_only, gpu):
     if blocked:
         raise ValueError('Video accuracy/time backtest blocks suites before GPU: ' + ','.join(blocked))
     images = protocol.full_image_manifests([s for s in suites if s in protocol.IMAGE_SUITES])
-    policy = dict(reviewed['policy'], image_pilot=images,
-        w8_gate_sha256=old_audit.sha(gate), w8_precision_policy=precision_policy(False),
-        max_new_tokens=256, fastv_score_layer=1, attention='sdpa',
-        profile_samples=3, profile_warmup=1, profile_repeats=3, profile_tokens=32,
-        cutoff_policy='record_and_continue')
-    policy.pop('pilot_cutoff_policy', None)
+    policy = protocol.build_policy(reviewed['policy'], images, old_audit.sha(gate), spec)
     data, prompts = {}, {}
     for suite in suites:
         if suite in protocol.IMAGE_SUITES:
@@ -360,7 +354,7 @@ def main(argv=None):
     if args.action == 'plan':
         videos = protocol.prepare_videos(ROOT, spec, original_only=args.video_subsets == 'original')
         print(json.dumps(dict(kind=spec['kind'], suites=suites, methods=spec['methods'],
-            image_scope=spec['image_population'], video_subset_mode=args.video_subsets,
+            image_scope=spec['image_population'], video_fps=spec['video_fps'], video_subset_mode=args.video_subsets,
             video=[dict(suite=s, questions=len(v['selected']), historical_w4_backtest_passed=v['backtest']['passed'],
                 historical_w4_sample_hours=v['historical_w4_sample_model_seconds'] / 3600) for s, v in videos.items()],
             historical_paired_video_model_hours=2 * sum(v['historical_w4_sample_model_seconds'] for s, v in videos.items() if s in suites) / 3600,

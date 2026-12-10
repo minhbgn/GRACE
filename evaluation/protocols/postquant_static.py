@@ -36,6 +36,36 @@ def read(path):
     return json.loads(Path(path).read_text())
 
 
+def build_policy(reviewed, images, gate_sha256, spec):
+    """Compose the image/video policy explicitly, before harness or asset probes.
+
+    The reviewed image pilot has no video_fps. Do not rely on optional fields
+    from that historical protocol to define a new video execution contract.
+    """
+    from evaluation.protocols.w8_gate_contract import precision_policy
+    expected = dict(kind=RUN_CONTRACT, model='qat_w8', methods=['baseline', 'fastv'], retentions=[1., .5],
+        seed=42, attention='sdpa', score_layer=1,
+        max_new_tokens=256, video_fps=2, allow_fp16=False,
+        profile_samples=3, profile_warmup=1, profile_repeats=3, profile_tokens=32,
+        cutoff_policy='record_and_continue')
+    invalid = [k for k, value in expected.items() if k not in spec or spec[k] != value]
+    inherited = dict(seed=42, image_max_pixels=589824, image_min_pixels=4096)
+    invalid += ['reviewed.' + k for k, value in inherited.items() if reviewed.get(k) != value]
+    if 'video_fps' in reviewed and reviewed['video_fps'] != expected['video_fps']:
+        invalid.append('reviewed.video_fps')
+    if invalid:
+        raise ValueError('Missing/unsupported static execution policy: ' + ', '.join(invalid))
+    policy = dict(reviewed, image_pilot=images, video_fps=spec['video_fps'],
+        methods=list(spec['methods']), retentions=list(spec['retentions']), w8_runtime='packed',
+        w8_gate_sha256=gate_sha256, w8_precision_policy=precision_policy(False),
+        max_new_tokens=spec['max_new_tokens'], fastv_score_layer=spec['score_layer'], attention=spec['attention'],
+        profile_samples=spec['profile_samples'], profile_warmup=spec['profile_warmup'],
+        profile_repeats=spec['profile_repeats'], profile_tokens=spec['profile_tokens'],
+        cutoff_policy=spec['cutoff_policy'])
+    policy.pop('pilot_cutoff_policy', None)
+    return policy
+
+
 def pin(path, value):
     path = Path(path)
     if path.exists():

@@ -4,6 +4,18 @@ Prepared locally on 10 December 2026. The user selected **static FastV first**
 and authorized one predetermined larger video-subset revision. Dynamic FastV,
 DART and SparseVLM are outside this packet. No GPU execution is claimed here.
 
+**10 December video-policy correction:** the subsequent user run passed all five
+harness preflights, then raised `KeyError: 'video_fps'` while preparing its first
+fixture. The image-only historical policy has no video sampling field. The new
+spec explicitly freezes `video_fps: 2`; policy composition validates the required
+image/video settings instead of depending on fields absent from the image pilot.
+An integrated CPU regression reaches all six fixture geometries and immutable
+protocol/job writes, then checks the actual worker input adapter against those
+fixtures using simulated assets. [Correction receipt](../../experiments/qat_w8a16_fastv_576_seed42/local_postquant_video_policy_fix_cpu_validation_20261210.json).
+This traceback is still before protocol freezing/GPU dispatch: preserve the
+output directory and retry the same launcher after reviewed synchronization.
+Synthetic preflight scores printed by the harness are not model accuracy.
+
 **10 December CPU-preflight correction:** the initial user run reached
 Video-MMMU Perception and stopped before GPU dispatch. The synthetic empty
 answers were parsed as `API Error` and excluded by the exact pinned scorer;

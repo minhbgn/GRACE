@@ -1,6 +1,18 @@
 # FastV / W8 implementation handoff
 
-**Latest correction — 10 December preflight failure:** fixed the synthetic
+**Latest correction — 10 December missing video policy:** the next user run
+passed all five harness preflights, then stopped before protocol freezing with
+`KeyError: 'video_fps'`. The inherited image-pilot policy does not define video
+sampling. The current spec now explicitly declares 2 fps, and the policy builder
+validates required settings before any harness/fixture probe. An integrated CPU
+test exercises actual preparation, all six fixture geometries, frozen jobs and
+the worker input adapter using simulated assets. **62 focused CPU tests pass.** See the
+[policy correction receipt](local_postquant_video_policy_fix_cpu_validation_20261210.json).
+After reviewed synchronization, use the same run command below and preserve the
+output directory. No GPU work began in this attempt; the printed ~10% synthetic
+Video-MMMU preflight scores are not model accuracy results.
+
+**Previous correction — 10 December preflight failure:** fixed the synthetic
 Video-MMMU probe's empty answers, which the pinned scorer treats as `API Error`
 and excludes. Preflight now uses fixed nonempty `A` responses; real invalid
 scores still fail. **30 focused CPU checks pass**, including actual pinned

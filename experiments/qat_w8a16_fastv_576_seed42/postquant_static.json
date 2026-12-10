@@ -12,6 +12,7 @@
   "score_layer": 1,
   "seed": 42,
   "max_new_tokens": 256,
+  "video_fps": 2,
   "allow_fp16": false,
   "image_population": "all_supported_single_image_rows_with_complete_mmbench_groups",
   "video_revision": {

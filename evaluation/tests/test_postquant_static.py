@@ -165,6 +165,101 @@ def video_packet(repo):
 
 
 class StaticPacketTests(unittest.TestCase):
+    def test_policy_composition_uses_real_image_only_review_and_rejects_incomplete_settings(self):
+        spec = protocol.read(runner.DEFAULT)
+        reviewed = protocol.read(runner.ROOT / spec['review_bundle'] / 'protocol.json')['policy']
+        self.assertNotIn('video_fps', reviewed)
+        original = copy.deepcopy(reviewed)
+        policy = protocol.build_policy(reviewed, {'suites': {}}, 'a' * 64, spec)
+        self.assertEqual(policy['video_fps'], 2)
+        self.assertEqual(policy['methods'], ['baseline', 'fastv'])
+        self.assertEqual(reviewed, original)
+        for key in ('video_fps', 'max_new_tokens', 'profile_tokens'):
+            broken = dict(spec)
+            del broken[key]
+            with self.assertRaisesRegex(ValueError, key):
+                protocol.build_policy(reviewed, {}, 'a' * 64, broken)
+        with self.assertRaisesRegex(ValueError, 'video_fps'):
+            protocol.build_policy(reviewed, {}, 'a' * 64, dict(spec, video_fps=3))
+        with self.assertRaisesRegex(ValueError, 'image_max_pixels'):
+            protocol.build_policy({k: v for k, v in reviewed.items() if k != 'image_max_pixels'}, {}, 'a' * 64, spec)
+
+    def test_prepare_reaches_geometry_and_frozen_jobs_with_complete_video_policy(self):
+        """Exercise actual prepare + geometry + input adapter; simulate assets only."""
+        from contextlib import ExitStack, nullcontext
+        from types import SimpleNamespace
+        from transformers import AutoProcessor
+        from evaluation.protocols import postquant_video_worker as worker, video_protocol, qat_w8_runtime
+        from evaluation.protocols.video_memory_runtime import adaptive_video_inputs
+        from evaluation.runners import run_token_reduction_matrix as matrix
+        spec = protocol.read(runner.DEFAULT)
+        reviewed = protocol.read(runner.ROOT / spec['review_bundle'] / 'protocol.json')
+        images = dict(max_scored_requests=14, suites={s: dict(count=1, excluded_rows=0,
+            source_count=1, source_identity='a' * 64) for s in protocol.IMAGE_SUITES})
+        videos = {s: dict(ready_for_adapter_gated_measurement=True, selected=[dict(index=0)],
+            subset_identity='b' * 64) for s in protocol.VIDEO_SUITES}
+        fixture_suites = ['tempcompass', 'videomme', 'videomme', *protocol.VIDEO_SUITES[2:]]
+        def row(suite):
+            return dict(id='q', video_id='v', asset=suite, prompt='question')
+        def probe(path, policy, processor):
+            self.assertEqual(policy, dict(fps=2, longest_side=0))
+            frames = 6000 if str(path) == 'videommmu_adaptation' else 120
+            return dict(source_height=720, source_width=1280, source_frames=frames * 12,
+                source_fps=24., sampled_frames=frames, frame_indices=list(range(0, frames * 12, 12)),
+                duration_seconds=frames / 2)
+        counts = lambda processor, item, meta: dict(input_text_tokens=14,
+            input_visual_tokens=meta['visual_tokens'], input_tokens=14 + meta['visual_tokens'])
+        processor = SimpleNamespace(video_processor=SimpleNamespace(patch_size=16, merge_size=2, temporal_patch_size=2))
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            root = Path(directory)
+            model = root / 'model'
+            protocol.pin(model / 'config.json', dict(text_config=dict(num_hidden_layers=28, num_key_value_heads=8, head_dim=128)))
+            gate = root / 'gate.json'
+            protocol.pin(gate, dict(model_identity={}, source_identity={}))
+            protocol.pin(root / spec['review_bundle'] / 'protocol.json', reviewed)
+            protocol.pin(root / spec['review_receipt'], dict(proposed_adapter_fixtures=[dict(suite=s,
+                index=0, question_identity=protocol.digest('q'), video_identity=protocol.digest('v')) for s in fixture_suites]))
+            exp = SimpleNamespace(paths={'qat_w8': model}, provenance=lambda name: {}, validate_export=lambda name: None)
+            lmms = SimpleNamespace(source_check=lambda: None, environment=lambda: reviewed['environment'])
+            for target, name, options in (
+                (runner, 'ROOT', dict(new=root)),
+                (matrix, 'Experiment', dict(return_value=exp)),
+                (matrix, 'dataset_fingerprint', dict(return_value={})),
+                (matrix, 'load_video', dict(side_effect=lambda suite, limit: ([row(suite)], {}))),
+                (qat_w8_runtime, 'validate_w8_gate', dict(return_value=None)),
+                (protocol, 'prepare_videos', dict(return_value=videos)),
+                (protocol, 'full_image_manifests', dict(return_value=images)),
+                (protocol, 'code_identity', dict(return_value={})),
+                (worker, 'configure_tasks', dict(return_value=lmms)),
+                (worker, 'resolved_rows', dict(side_effect=lambda suite, manifest: ([row(suite)], {}))),
+                (worker, 'rendered_rows', dict(side_effect=lambda suite, rows, policy: (rows, []))),
+                (worker, 'preflight_harness', dict(return_value=dict(status='passed', inference_executed=False))),
+                (video_protocol, 'local_video', dict(side_effect=lambda asset: nullcontext(asset))),
+                (video_protocol, 'probe', dict(side_effect=probe)),
+                (video_protocol, 'input_counts', dict(side_effect=counts)),
+                (video_protocol, 'build_inputs', dict(side_effect=lambda proc, item, path, meta: ({}, counts(proc, item, meta)))),
+                (AutoProcessor, 'from_pretrained', dict(return_value=processor)),
+            ):
+                stack.enter_context(patch.object(target, name, **options))
+            output, frozen, _ = runner.prepare(spec, protocol.IMAGE_SUITES + protocol.VIDEO_SUITES, gate, False, '0')
+            preparation = protocol.read(output / 'preparation.json')['gate_job']
+            self.assertEqual(preparation['policy']['video_fps'], 2)
+            self.assertEqual(preparation['policy'], frozen['policy'])
+            self.assertEqual(protocol.read(output / 'full/protocol.json'), frozen)
+            self.assertEqual(len(preparation['fixtures']), 6)
+            self.assertEqual(len(list((output / 'full/datasets').glob('*.json'))), 13)
+            for fixture in preparation['fixtures']:
+                actual, sampling = adaptive_video_inputs(processor, fixture['row'], fixture['row']['asset'],
+                    frozen['policy'], 'baseline', 1., 131072)
+                self.assertEqual(protocol.digest(sampling), fixture['sampling_identity'])
+                self.assertEqual(sampling['visual_tokens'] + 14, fixture['decoder_input_tokens'])
+                _, pruned = adaptive_video_inputs(processor, fixture['row'], fixture['row']['asset'],
+                    frozen['policy'], 'fastv', .5, 131072)
+                self.assertEqual(sampling['frame_indices'], pruned['frame_indices'])
+                self.assertEqual(sampling['grid'], pruned['grid'])
+                self.assertLessEqual(fixture['decoder_input_tokens'] + 256, 131072)
+                self.assertEqual(actual['_video_adaptation']['output_reserve'], 256)
+
     def test_cpu_harness_preflight_checks_actual_requests_before_model_execution(self):
         from contextlib import nullcontext
         from types import ModuleType, SimpleNamespace
