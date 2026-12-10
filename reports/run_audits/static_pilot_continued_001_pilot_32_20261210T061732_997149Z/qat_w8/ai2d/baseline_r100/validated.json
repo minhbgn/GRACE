@@ -1,0 +1,89 @@
+{
+  "count": 32,
+  "metric": "accuracy_test__single_image_pilot",
+  "output_cutoffs": 0,
+  "sample_identity": "a026986b3e322f4e8dfcabd6908d9f48415fadcaeead421da64481d3571522ad",
+  "score_percent": 90.625,
+  "scoring": {
+    "errors": 0,
+    "evaluation_population": "single_image_development_subset",
+    "finish_reasons": {
+      "eos": 32
+    },
+    "generated_tokens": 64,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "primary_metric": "accuracy_test__single_image_pilot",
+    "primary_score": 0.90625,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 1.0,
+    "decode_recompute_token_layer_workload": {
+      "max": 0,
+      "mean": 0.0,
+      "total": 0
+    },
+    "decode_seconds": {
+      "max": 0.043069563806056976,
+      "mean": 0.03621243196539581,
+      "total": 1.1587978228926659
+    },
+    "decoder_token_layer_workload": {
+      "max": 17724,
+      "mean": 11095.875,
+      "total": 355068
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 1.1850678697228432
+    },
+    "input_text_tokens": {
+      "max": 81,
+      "mean": 53.8125,
+      "total": 1722
+    },
+    "input_visual_tokens": {
+      "max": 560,
+      "mean": 341.46875,
+      "total": 10927
+    },
+    "model_seconds": {
+      "max": 0.20261678099632263,
+      "mean": 0.1515189374331385,
+      "total": 4.848605997860432
+    },
+    "original_input_visual_tokens": {
+      "max": 560,
+      "mean": 341.46875,
+      "total": 10927
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 64
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 3030944768,
+      "mean": 2979200688.0,
+      "total": 95334422016
+    },
+    "prefill_seconds": {
+      "max": 0.13561777025461197,
+      "mean": 0.09117597015574574,
+      "total": 2.917631044983864
+    },
+    "reduction_seconds": {
+      "max": 8.878111839294434e-05,
+      "mean": 6.538024172186852e-05,
+      "total": 0.0020921677350997925
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.032392390072345734,
+      "mean": 0.023819303372874856,
+      "total": 0.7622177079319954
+    }
+  }
+}
