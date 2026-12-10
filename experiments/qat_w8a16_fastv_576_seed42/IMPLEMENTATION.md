@@ -24,14 +24,14 @@ reviewed and synchronized, manually export the existing finished smoke on the
 server, from GRACE root:
 
 ```bash
-python evaluation/audits/export_run_audit.py export \
-  --run experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_bf16_v3_001/smoke_3 \
-  --gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_bf16_v3_001/report.json \
-  --name static_fastv_sdpa_bf16_smoke3_20261210
+python evaluation/audits/export_run_audit.py \
+  experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_bf16_v3_001
 ```
 
-Use the actual passed output path if different. Return the entire generated
-`reports/run_audits/static_fastv_sdpa_bf16_smoke3_20261210/` through reviewed child
+Use the actual passed output path if different. The collector resolves a single
+`smoke_N`/`full` child, finds the exact gate by its recorded hash, creates a fresh
+timestamped report name and verifies the bundle. Specify the child if several
+matrices exist. Return the entire printed `reports/run_audits/NAME/` through reviewed child
 commit and parent synchronization; [exact verification/sync commands and file
 inventory](../../evaluation/docs/README_run_audit_handoff.md). This reads saved
 artifacts and needs no GPU or smoke rerun. Collector CPU fixtures pass; no real

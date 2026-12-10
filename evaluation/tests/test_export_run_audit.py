@@ -1,5 +1,7 @@
 """Evidence-handoff checks using synthetic files only; no GPU/packages/assets."""
 import copy
+import contextlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -234,6 +236,67 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(result['requests'][0]['request_seconds'], 2.5)
         self.assertTrue(result['request_coverage_complete'])
         self.assertEqual(result['warnings'], 2)
+
+    def run_cli(self, *args):
+        with patch.object(audit, 'ROOT', self.repo), contextlib.redirect_stdout(io.StringIO()) as output:
+            audit.main([str(arg) for arg in args])
+        return output.getvalue()
+
+    def test_folder_only_cli_finds_gate_names_bundle_and_verifies(self):
+        first = self.run_cli(self.run)
+        second = self.run_cli(self.run.parent)
+        bundles = sorted((self.repo / 'reports/run_audits').iterdir())
+        self.assertEqual(len(bundles), 2)
+        self.assertNotEqual(bundles[0].name, bundles[1].name)
+        for bundle in bundles:
+            self.assertTrue(bundle.name.startswith('paired_smoke_1_'))
+            self.assertGreater(audit.verify(bundle), 0)
+            gate = json.loads((bundle / 'gate.json').read_text())
+            self.assertEqual(gate['contract'], 'test_contract')
+        self.assertIn('Exported and verified', first)
+        self.assertIn('Exported and verified', second)
+
+    def test_parent_with_multiple_matrices_is_not_guessed(self):
+        self.write(self.run.parent / 'full/protocol.json', self.protocol)
+        self.write(self.run.parent / 'full/comparison.json', dict(rows=self.rows))
+        with self.assertRaisesRegex(ValueError, 'Multiple run matrices'):
+            audit.resolve_run_folder(self.run.parent)
+
+    def test_gate_discovery_uses_exact_hash_ignoring_other_reports(self):
+        self.write(self.repo / 'outputs/aaa_latest_gate/report.json',
+                   dict(status='passed', contract='unrelated_contract'))
+        self.assertEqual(audit.find_gate(self.run, audit.sha(self.gate)), self.gate)
+
+    def test_gate_discovery_missing_match_requires_explicit_override(self):
+        external = self.repo / 'external/gate.json'
+        external.parent.mkdir()
+        self.gate.rename(external)
+        with self.assertRaisesRegex(ValueError, 'No gate matching.*--gate'):
+            audit.find_gate(self.run, self.protocol['policy']['w8_gate_sha256'])
+        self.run_cli(self.run.parent, '--gate', external, '--name', 'external_gate')
+        self.assertGreater(audit.verify(self.repo / 'reports/run_audits/external_gate'), 0)
+
+    def test_legacy_explicit_command_still_works(self):
+        self.run_cli('export', '--run', self.run, '--gate', self.gate, '--name', 'legacy')
+        self.assertGreater(audit.verify(self.repo / 'reports/run_audits/legacy'), 0)
+
+    def test_folder_only_without_gate_reference_needs_no_gate(self):
+        self.protocol['policy'].pop('w8_gate_sha256')
+        self.write(self.run / 'protocol.json', self.protocol)
+        for row in self.rows:
+            done = row['result']
+            config = self.run / 'qat_w8/mmstar' / f'{row["method"]}_r{round(row["retention"] * 100):03d}'
+            attempt = config / done['attempt']
+            job = json.loads((attempt / 'job.json').read_text())
+            job['policy'] = self.protocol['policy']
+            self.write(attempt / 'job.json', job)
+            done['sha256']['job.json'] = audit.sha(attempt / 'job.json')
+            self.write(config / 'COMPLETE.json', done)
+        self.write(self.run / 'comparison.json', dict(rows=self.rows))
+        self.run_cli(self.run)
+        bundle = next((self.repo / 'reports/run_audits').iterdir())
+        self.assertFalse((bundle / 'gate.json').exists())
+        self.assertGreater(audit.verify(bundle), 0)
 
 
 if __name__ == '__main__':

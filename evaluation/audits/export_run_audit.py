@@ -11,9 +11,11 @@ import datetime as dt
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,6 +75,59 @@ def component(value):
     if not isinstance(value, str) or not COMPONENT.fullmatch(value) or value in ('.', '..'):
         raise ValueError('Expected a simple model/suite/method/attempt/name component')
     return value
+
+
+def resolve_run_folder(folder):
+    """Accept a matrix itself or a runner output containing one smoke/full matrix."""
+    folder = Path(folder).resolve()
+    if not folder.is_dir():
+        raise ValueError(f'Run folder does not exist: {folder}')
+    if (folder / 'protocol.json').is_file() and (folder / 'comparison.json').is_file():
+        return folder
+    candidates = sorted(child for child in folder.iterdir()
+                        if (child.name == 'full' or child.name.startswith('smoke_'))
+                        and (child / 'protocol.json').is_file()
+                        and (child / 'comparison.json').is_file())
+    if len(candidates) == 1:
+        return candidates[0].resolve()
+    if candidates:
+        choices = ', '.join(child.name for child in candidates)
+        raise ValueError(f'Multiple run matrices in {folder}: {choices}. Specify the smoke_N/full folder to export.')
+    raise ValueError(f'No protocol.json/comparison.json matrix found in {folder} or its smoke_N/full children')
+
+
+def find_gate(run, expected):
+    """Find the original gate by bytes, within the enclosing outputs tree only."""
+    if not isinstance(expected, str) or not HEX.fullmatch(expected):
+        raise ValueError('Malformed W8 gate SHA256 in protocol')
+    search_root = next((p for p in (run, *run.parents) if p.name == 'outputs'), run.parent)
+    visited = reports = 0
+    for directory, children, files in os.walk(search_root, followlinks=False):
+        visited += 1
+        if visited > 2000:
+            raise ValueError('Gate search exceeds 2000 directories; provide --gate PATH to its original report.json')
+        path = Path(directory)
+        depth = len(path.relative_to(search_root).parts)
+        children[:] = sorted(name for name in children
+                             if depth < 6 and not name.startswith(('.', 'attempt_'))
+                             and name not in ('cache', 'caches', 'models', 'data', 'datasets', 'assets')
+                             and not (path / name).is_symlink())
+        if 'report.json' not in files:
+            continue
+        reports += 1
+        if reports > 1000:
+            raise ValueError('Gate search exceeds 1000 reports; provide --gate PATH to its original report.json')
+        candidate = path / 'report.json'
+        if not candidate.is_symlink() and candidate.stat().st_size <= 32 * 1024 * 1024 and sha(candidate) == expected:
+            return candidate
+    raise ValueError(f'No gate matching protocol SHA256 found under {search_root}. If moved elsewhere, provide --gate PATH to the original report.json.')
+
+
+def default_bundle_name(run):
+    label = f'{run.parent.name}_{run.name}' if run.name == 'full' or run.name.startswith('smoke_') else run.name
+    label = re.sub(r'[^A-Za-z0-9_.-]+', '_', label).strip('._-')[:120] or 'run'
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')
+    return f'{label}_{stamp}'
 
 
 def curate(value, key=''):
@@ -375,23 +430,35 @@ def verify(bundle):
     return len(manifest['files'])
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] not in ('export', 'verify', '-h', '--help'):
+        argv.insert(0, 'export')
+    parser = argparse.ArgumentParser(description=__doc__,
+        epilog='Shortcut: python evaluation/audits/export_run_audit.py RUN_FOLDER (same as export RUN_FOLDER).')
     sub = parser.add_subparsers(dest='action', required=True)
     collect = sub.add_parser('export', help='Read an existing completed matrix; no model/GPU imports')
-    collect.add_argument('--run', type=Path, required=True, help='Directory containing protocol.json and comparison.json, including smoke_N/full')
-    collect.add_argument('--gate', type=Path, help='Original W8 report.json matching protocol SHA256')
-    collect.add_argument('--name', required=True, help='Fresh reports/run_audits/NAME destination')
+    collect.add_argument('run_folder', metavar='RUN_FOLDER', type=Path, nargs='?', help='Completed matrix, or output folder with one smoke_N/full child')
+    collect.add_argument('--run', type=Path, help='Legacy alternative to positional RUN_FOLDER')
+    collect.add_argument('--gate', type=Path, help='Optional override if the original W8 gate is outside the neighboring outputs tree')
+    collect.add_argument('--name', help='Optional reports/run_audits/NAME override; default is run name plus UTC timestamp')
     check = sub.add_parser('verify', help='Verify transferred bundle bytes without server assets')
     check.add_argument('bundle', type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.action == 'verify':
             print(f'Bundle integrity verified: {verify(args.bundle)} files; raw server artifacts not rechecked')
         else:
-            output = ROOT / 'reports/run_audits' / component(args.name)
-            manifest = export(args.run, output, args.gate)
-            print(f'Exported {len(manifest["files"])} curated files to {output}; review before staging')
+            if (args.run_folder is None) == (args.run is None):
+                parser.error('Specify one run folder, as RUN_FOLDER or --run PATH')
+            run = resolve_run_folder(args.run_folder or args.run)
+            protocol = Evidence(run).read('protocol.json')
+            expected = protocol['policy'].get('w8_gate_sha256')
+            gate = args.gate or (find_gate(run, expected) if expected else None)
+            output = ROOT / 'reports/run_audits' / component(args.name or default_bundle_name(run))
+            export(run, output, gate, repo=ROOT)
+            count = verify(output)
+            print(f'Exported and verified {count} curated files to {output}; review before staging')
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f'Audit export/verification failed: {error}\n')
 

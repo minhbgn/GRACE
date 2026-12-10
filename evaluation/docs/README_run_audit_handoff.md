@@ -15,22 +15,40 @@ for those diagnostics.
 From `reproduction/GRACE` on the server, after the original job has finished:
 
 ```bash
-python evaluation/audits/export_run_audit.py export \
-  --run experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_bf16_v3_001/smoke_3 \
-  --gate experiments/qat_w8a16_fastv_576_seed42/outputs/gate_sdpa_bf16_v3_001/report.json \
-  --name static_fastv_sdpa_bf16_smoke3_20261210
-
-python evaluation/audits/export_run_audit.py verify \
-  reports/run_audits/static_fastv_sdpa_bf16_smoke3_20261210
+python evaluation/audits/export_run_audit.py \
+  experiments/qat_w8a16_fastv_576_seed42/outputs/paired_sdpa_bf16_v3_001
 ```
 
-Use the actual output path if the passed run used a different name. `--run`
-must contain `protocol.json` and `comparison.json`: the runner appends
-`smoke_3`/`full` to its `--output`. `--gate` must be the exact original report
-whose bytes match `protocol.policy.w8_gate_sha256`; omit it for a run without a
-W8 gate reference. Every export requires a fresh `--name`. Exporting this
-finished smoke requires no rerun or GPU allocation. The collector is a separate
-tool and changes none of the gate-critical sources.
+Only the **run folder** is required. Use the actual path if the passed run used
+a different name. You can supply the runner's output folder above, or its exact
+`smoke_3`/`full` child containing `protocol.json` and `comparison.json`. If more
+than one child matrix exists, specify the child explicitly; the collector will
+not guess which run you want.
+
+The command:
+
+1. Reads the completed results and recorded settings from that run.
+2. Finds its original W8 correctness-check report automatically by matching the
+   hash recorded in the protocol, searching the surrounding `outputs/` tree.
+3. Checks that the saved attempt files still match their completion hashes and
+   that the summaries, question populations and telemetry agree.
+4. Collects numerical evidence for local review, leaving prompts, predictions,
+   model weights and datasets on the server.
+5. Writes a fresh timestamped folder under `reports/run_audits/`, verifies the
+   written bundle and prints its location for review and Git synchronization.
+
+It needs no GPU and does not rerun the experiment or commit/push anything.
+For example, the generated folder will look like
+`reports/run_audits/paired_sdpa_bf16_v3_001_smoke_3_<UTC_TIMESTAMP>/`.
+
+Optional overrides remain: `--name NAME` selects a specific fresh folder name;
+`--gate PATH` supplies the original report when it was moved outside the
+surrounding output tree. Automatic gate search is bounded and ignores caches,
+assets, hidden/symlink directories and raw attempt directories. If the exact
+gate cannot be found, collection stops with an actionable message. A run without
+a gate reference needs no gate lookup. The earlier
+`export --run PATH --gate PATH --name NAME` syntax still works. This separate
+collector changes none of the gate-critical sources or historical artifacts.
 
 ## What to transfer next time
 
@@ -88,11 +106,13 @@ conversion does not break the payload hashes.
 From the GRACE root, inspect the generated files and stage only this bundle:
 
 ```bash
-git status --short -- reports/run_audits/static_fastv_sdpa_bf16_smoke3_20261210
+# Replace this value with the reports/run_audits/... path printed by the collector.
+audit_bundle='reports/run_audits/NAME_PRINTED_BY_EXPORTER'
+git status --short -- "$audit_bundle"
 # Read the bundle and check confidentiality/redistribution first.
-git add -- reports/run_audits/static_fastv_sdpa_bf16_smoke3_20261210
+git add -- "$audit_bundle"
 git diff --cached --stat
-git diff --cached -- reports/run_audits/static_fastv_sdpa_bf16_smoke3_20261210
+git diff --cached -- "$audit_bundle"
 # After reviewing the complete staged set, user-approved commit in GRACE:
 git commit -m "Record static FastV smoke audit bundle"
 ```
@@ -113,7 +133,7 @@ receiving machine, with no dependent jobs using the checkout:
 bash scripts/sync_pull.sh
 bash scripts/sync_pull.sh --apply
 python3 reproduction/GRACE/evaluation/audits/export_run_audit.py verify \
-  reproduction/GRACE/reports/run_audits/static_fastv_sdpa_bf16_smoke3_20261210
+  reproduction/GRACE/reports/run_audits/NAME_PRINTED_BY_EXPORTER
 ```
 
 Stop on dirty-check/conflict/divergence/partial-sync failures and inspect them.
@@ -126,5 +146,7 @@ bundle path. Preserve original raw evidence server-side for targeted follow-up.
 From GRACE: `python3 -m unittest evaluation.tests.test_export_run_audit -v`.
 Fixtures check completion/gate/hash and population binding, full cache/selector
 traces, progress timing, content filtering, no overwrite, bounded sharding, explicit missing
-telemetry, source drift, traversal/symlinks and transfer tampering. These are CPU
+telemetry, source drift, traversal/symlinks and transfer tampering. CLI fixtures
+also cover folder-only export, automatic gate matching/naming/verification,
+ambiguous children, moved gates and backward-compatible flags. These are CPU
 checks, not validation of the current server artifacts or CUDA execution.
