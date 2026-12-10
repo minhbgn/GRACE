@@ -4,7 +4,35 @@ Prepared locally on 10 December 2026. The user selected **static FastV first**
 and authorized one predetermined larger video-subset revision. Dynamic FastV,
 DART and SparseVLM are outside this packet. No GPU execution is claimed here.
 
-**Current correction — 10 December environment identity:** the child log shows
+**Current correction — 10 December native SDPA dispatch:** the `_002` gate
+reaches fixture 0 with matching eight greedy tokens, but every BF16 logit
+comparison fails at the unchanged `.01/.01` tolerance (16.45–59.79% mismatch;
+max absolute error .125–.375). See the
+[saved numeric excerpt](../../experiments/qat_w8a16_fastv_576_seed42/server_video_noop_failure_20261210_132859.json).
+Do not ignore this discrepancy or treat matching tokens as a gate pass.
+
+The adapter's additive causal masks changed SDPA/GQA dispatch relative to the
+native decoder. It now uses the pinned Transformers SDPA mask helper at each
+layer's physical cache offset: implicit causality on the initial chunk,
+boolean offset masks for cached multi-token chunks, and unrestricted past/current
+keys for single queries. Independent cache-free/scoring references also match
+native unpadded SDPA dispatch. There is no tolerance, precision, packed-linear,
+baseline or sampling change. **55 focused CPU tests pass**, including actual
+native SDPA dispatch comparisons across real chunk boundaries; additional BF16
+random-model CPU traces have bitwise-equal eight-step logits after correction.
+[Correction receipt](../../experiments/qat_w8a16_fastv_576_seed42/local_postquant_sdpa_dispatch_fix_cpu_validation_20261210.json).
+This confirms a local dispatch bug, not complete causal isolation of the server
+drift. A fresh A100 video gate must still establish correctness/performance.
+
+Synchronize the corrected code **and spec** through the usual reviewed workflow,
+then use the combined command below. Its output is now
+**`outputs/postquant_static_003`**. Preserve failed `_001` and `_002`, including
+their frozen protocols and diagnostic bundles. The original parent W8 gate and
+image pilot are reused after existing identity checks; no repeated image pilot
+or separate diagnostic GPU invocation is required. The video gate still blocks
+benchmark dispatch on any correctness/performance failure.
+
+**Previous correction — 10 December environment identity:** the child log shows
 that `_001` stopped at its initialization environment check before any fixture
 generation. Live capability `(8, 0)` was compared directly with the parent's
 JSON `[8, 0]`, so matching GPUs were falsely rejected. Shared validation now
@@ -14,8 +42,8 @@ values and per-field matches are saved, with informative errors for real drift.
 **53 focused CPU checks pass**, including worker initialization and actual-drift
 rejection by completion reading/export.
 [Correction receipt](../../experiments/qat_w8a16_fastv_576_seed42/local_postquant_environment_fix_cpu_validation_20261210.json).
-The current spec now targets **`outputs/postquant_static_002`** so new source
-identities never overwrite the frozen failed `_001` packet. Synchronize the
+That correction targeted **`outputs/postquant_static_002`** so new source
+identities did not overwrite the frozen failed `_001` packet. Synchronize the
 updated spec together with the code, preserve `_001` and its diagnostic bundle,
 then use the same combined command below. The original parent W8 gate is reused
 after its existing checks; the new video gate must pass afresh. Additional live
@@ -210,7 +238,7 @@ on the coding machine, so their two existing integration tests cannot run here.
 ## One result handoff
 
 Each invocation preserves its raw attempts under
-`experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_002/` and prints
+`experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_003/` and prints
 `RETURN THIS ENTIRE BUNDLE: reports/run_audits/...`. Success, gate failure and
 budget stop all attempt collection. Keep the GPU job in a persistent terminal;
 the controller terminates only its own worker process group on timeout/interrupt.
@@ -220,7 +248,7 @@ process is stopped and no failed scientific gate is relabeled.
 If collection needs repeating, inference is unnecessary:
 
 ```bash
-python evaluation/audits/export_run_audit.py experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_002
+python evaluation/audits/export_run_audit.py experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_003
 # On the receiving local machine, using the printed bundle path:
 python evaluation/audits/export_run_audit.py verify reports/run_audits/PRINTED_BUNDLE_NAME
 ```

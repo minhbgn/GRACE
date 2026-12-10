@@ -24,10 +24,13 @@ def full_prefix_reference(model, features, *, indices=None, score_layer=1, token
     decoder = model.model.language_model
     for index, layer in enumerate(decoder.layers):
         count = hidden.shape[1]
-        causal = torch.full((count, count), torch.finfo(hidden.dtype).min,
-                            device=device, dtype=hidden.dtype).triu(1)[None, None]
+        # Match native unpadded SDPA dispatch, independently of the chunked
+        # adapter: explicit float masks change GQA/kernel selection.
+        causal = (torch.full((count, count), torch.finfo(hidden.dtype).min,
+            device=device, dtype=hidden.dtype).triu(1)[None, None]
+            if decoder.config._attn_implementation == 'eager' else None)
         hidden = layer(hidden, position_embeddings=decoder.rotary_emb(hidden, positions),
-            attention_mask=causal, past_key_values=None, use_cache=False, is_causal=False)
+            attention_mask=causal, past_key_values=None, use_cache=False, is_causal=count > 1)
         if index < len(deep):
             hidden = decoder._deepstack_process(hidden, mask, deep[index])
         if index == score_layer and indices is not None:
@@ -53,10 +56,11 @@ def score_layer_inputs(model, features, score_layer):
         if index == score_layer:
             return layer.input_layernorm(hidden), rope
         count = hidden.shape[1]
-        causal = torch.full((count, count), torch.finfo(hidden.dtype).min,
-                            device=device, dtype=hidden.dtype).triu(1)[None, None]
+        causal = (torch.full((count, count), torch.finfo(hidden.dtype).min,
+            device=device, dtype=hidden.dtype).triu(1)[None, None]
+            if decoder.config._attn_implementation == 'eager' else None)
         hidden = layer(hidden, position_embeddings=rope, attention_mask=causal,
-            past_key_values=None, use_cache=False, is_causal=False)
+            past_key_values=None, use_cache=False, is_causal=count > 1)
         if index < len(deep):
             hidden = decoder._deepstack_process(hidden, mask, deep[index])
     raise ValueError('Missing scoring layer')

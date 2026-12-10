@@ -1,0 +1,35 @@
+{
+  "kind": "user_pasted_video_noop_failure_review",
+  "evidence_origin": "User-pasted traceback and selected saved report fields; full report/bundle not transferred or hash-verified locally",
+  "attempt": "outputs/postquant_static_002/video_gate/attempt_20261210T132859_536017Z",
+  "status": "failed",
+  "failure_stage": "fixture_0",
+  "error_type": "ValueError",
+  "error": "Video full-retention native adapter mismatch",
+  "greedy_exact": true,
+  "no_pruning_passed": false,
+  "logit_shape_each_step": [1, 1, 151936],
+  "actual_and_expected_dtype": "torch.bfloat16",
+  "all_comparisons_finite": true,
+  "rtol": 0.01,
+  "atol": 0.01,
+  "steps": [
+    {"step_1based": 1, "max_abs": 0.125, "mismatched_elements": 24996, "mismatch_fraction": 0.16451663858466722, "rms": 0.016602350398898125, "reference_rms": 1.9451706409454346, "normalized_rms": 0.008535163984805305, "passed": false},
+    {"step_1based": 2, "max_abs": 0.3125, "mismatched_elements": 90841, "mismatch_fraction": 0.597889901010952, "rms": 0.07049790769815445, "reference_rms": 4.317317962646484, "normalized_rms": 0.016329097904788033, "passed": false},
+    {"step_1based": 3, "max_abs": 0.34375, "mismatched_elements": 82178, "mismatch_fraction": 0.5408724726200506, "rms": 0.07271695137023926, "reference_rms": 4.897246837615967, "normalized_rms": 0.0148485371028671, "passed": false},
+    {"step_1based": 4, "max_abs": 0.34375, "mismatched_elements": 71525, "mismatch_fraction": 0.4707574241786015, "rms": 0.07155802100896835, "reference_rms": 5.212041854858398, "normalized_rms": 0.013729364230309401, "passed": false},
+    {"step_1based": 5, "max_abs": 0.3125, "mismatched_elements": 67868, "mismatch_fraction": 0.44668807919123843, "rms": 0.061409734189510345, "reference_rms": 4.931485652923584, "normalized_rms": 0.012452582956031551, "passed": false},
+    {"step_1based": 6, "max_abs": 0.375, "mismatched_elements": 75074, "mismatch_fraction": 0.4941159435551811, "rms": 0.07071367651224136, "reference_rms": 4.612546443939209, "normalized_rms": 0.015330724009328443, "passed": false},
+    {"step_1based": 7, "max_abs": 0.375, "mismatched_elements": 64072, "mismatch_fraction": 0.4217038753159225, "rms": 0.059728316962718964, "reference_rms": 5.092988967895508, "normalized_rms": 0.011727556713597107, "passed": false},
+    {"step_1based": 8, "max_abs": 0.375, "mismatched_elements": 86664, "mismatch_fraction": 0.5703980623420387, "rms": 0.08481373637914658, "reference_rms": 5.1662163734436035, "normalized_rms": 0.016416992678650228, "passed": false}
+  ],
+  "interpretation": {
+    "divergent_greedy_prefixes_excluded_for_these_eight_steps": true,
+    "matching_tokens_do_not_pass_logit_parity": true,
+    "locally_confirmed_dispatch_difference": "Native initial SDPA chunk uses no explicit mask, is_causal true, enable_gqa true; adapter and full-prefix references used additive BF16 causal masks, repeated KV and enable_gqa false. Cached multi-token chunks also differed: native boolean versus adapter additive masks.",
+    "server_causal_isolation_completed": false,
+    "no_tolerance_or_precision_change": true,
+    "preserve_failed_attempt_and_require_fresh_source_bound_video_gate": true,
+    "benchmark_quality_status": "not_evaluated"
+  }
+}

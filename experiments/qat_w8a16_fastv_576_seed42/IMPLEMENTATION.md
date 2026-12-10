@@ -1,6 +1,34 @@
 # FastV / W8 implementation handoff
 
-**Latest correction — 10 December device/runtime comparison:** the supplied
+**Latest correction — 10 December video full-retention logits:** `_002` attempt
+`attempt_20261210T132859_536017Z` fails on fixture 0. The supplied saved metrics
+show all eight greedy tokens match, but **16.45–59.79% of logits fail** the
+unchanged `.01/.01` comparison. Maximum absolute error is .125–.375. This is
+numerical drift before any pruning effect, not a package or migration error.
+[Preserved numerical excerpt](server_video_noop_failure_20261210_132859.json).
+
+Local tracing identifies a concrete dispatch difference: native SDPA uses
+implicit causality/GQA on the initial chunk and boolean masks on cached
+multi-token chunks. The adapter used additive BF16 masks, changing SDPA/GQA
+arithmetic. It now uses the pinned native SDPA mask helper with each layer's
+physical cache offset. Independent full-prefix/scoring references also use
+native unpadded SDPA dispatch. Eager causal masking, precision, token selection
+and tolerances remain unchanged. **55 focused CPU tests pass**, including
+regressions that first failed on the old dispatch across 511/512/513 and
+1023/1024/1025-token boundaries. Additional random-model CPU BF16 traces have
+bitwise-equal native/r100 logits after correction; this does not establish
+pretrained A100 equivalence or isolate every contributor to the server drift.
+[Source-hashed correction receipt](local_postquant_sdpa_dispatch_fix_cpu_validation_20261210.json).
+
+After reviewed synchronization, use the current combined command below. The
+spec now selects **`outputs/postquant_static_003`**; preserve failed `_001` and
+`_002` with their protocols, reports and diagnostic bundles. No repeated parent
+W8 gate or image pilot is needed: its ten critical source files are unchanged.
+The separate corrected video gate must pass afresh before any benchmark cells
+dispatch. Matching eight tokens alone is insufficient. GPU correctness,
+performance and quality remain pending; no server execution occurred locally.
+
+**Previous correction — 10 December device/runtime comparison:** the supplied
 child log identifies the initialization failure as the parent-environment check,
 before any fixture generation. The live helper returns capability `(8, 0)`;
 JSON stores it as `[8, 0]`. Direct equality rejects equivalent capabilities.
@@ -11,8 +39,9 @@ still fail. **53 focused CPU tests pass**, including worker initialization and
 reader/export rejection of actual capability drift.
 [Correction receipt](local_postquant_environment_fix_cpu_validation_20261210.json).
 
-The unchanged launcher command now targets **`outputs/postquant_static_002`**
-through the updated spec. Preserve `_001`, its frozen protocol, failed attempt
+That correction targeted **`outputs/postquant_static_002`** through its updated
+spec; the newer dispatch correction above supersedes this target. Preserve
+`_001`, its frozen protocol, failed attempt
 and diagnostic bundle. Do not edit or relabel the failed gate. The original
 ten W8 gate-critical sources remain unchanged; a repeated parent W8 gate is
 unnecessary for this representation fix. See the

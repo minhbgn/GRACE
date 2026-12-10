@@ -1,6 +1,8 @@
 """CPU Qwen3-VL graph/cache/position contracts; no checkpoints or datasets."""
 import copy
+from collections import Counter
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -26,6 +28,64 @@ def features(count=19):
 
 
 class VideoFastVTests(unittest.TestCase):
+    @torch.inference_mode()
+    def test_independent_full_prefix_and_score_reference_match_native_sdpa_dispatch(self):
+        from evaluation.tests.check_video_fastv_w8 import capture_logits
+        sdpa = torch.nn.functional.scaled_dot_product_attention
+        model = tiny_model().bfloat16()
+        h, p, m, d = features()
+        prepared = h.bfloat16(), p, m, [level.bfloat16() for level in d]
+        def signature(calls):
+            return [(tuple(c.args[0].shape), tuple(c.args[1].shape),
+                c.kwargs['attn_mask'] is None, c.kwargs['is_causal'],
+                c.kwargs.get('enable_gqa', False)) for c in calls]
+        with patch('torch.nn.functional.scaled_dot_product_attention', wraps=sdpa) as forward:
+            with capture_logits(model) as logits:
+                decoder_greedy_chunked(model, prepared, 1, set(), True)
+            native = signature(forward.call_args_list)
+            forward.reset_mock()
+            expected = full_prefix_reference(model, prepared)
+            self.assertEqual(native, signature(forward.call_args_list))
+            torch.testing.assert_close(logits[0], expected, rtol=.01, atol=.01)
+            forward.reset_mock()
+            score_layer_inputs(model, prepared, 1)
+            self.assertEqual(native[:1], signature(forward.call_args_list))
+
+    @torch.inference_mode()
+    def test_bf16_noop_matches_native_sdpa_dispatch_across_chunk_boundaries(self):
+        # Equivalent causal patterns can select different SDPA/GQA arithmetic.
+        # Exercise actual native forward, not a duplicate of our mask builder.
+        from evaluation.tests.check_video_fastv_w8 import capture_logits, check_generated
+        sdpa = torch.nn.functional.scaled_dot_product_attention
+        model = tiny_model().bfloat16()
+        model.config.text_config.max_position_embeddings = 2048
+        for count in (511, 512, 513, 1023, 1024, 1025):
+            with self.subTest(count=count):
+                h, p, m, d = features(count)
+                prepared = h.bfloat16(), p, m, [level.bfloat16() for level in d]
+                calls = []
+                def record(*args, **kwargs):
+                    mask = kwargs.get('attn_mask')
+                    if mask is not None:
+                        q, k = args[0].shape[-2], args[1].shape[-2]
+                        allowed = torch.arange(k)[None, :] <= torch.arange(q)[:, None] + k - q
+                        torch.testing.assert_close(mask[0, 0] if mask.dtype == torch.bool else mask[0, 0] == 0,
+                            allowed, rtol=0, atol=0)
+                    calls.append((tuple(args[0].shape), tuple(args[1].shape), tuple(args[2].shape),
+                        None if mask is None else (str(mask.dtype), tuple(mask.shape)),
+                        kwargs.get('is_causal'), kwargs.get('enable_gqa', False)))
+                    return sdpa(*args, **kwargs)
+                with patch('torch.nn.functional.scaled_dot_product_attention', side_effect=record):
+                    with capture_logits(model) as native_logits:
+                        native, _ = decoder_greedy_chunked(model, prepared, 8, set(), True)
+                    native_calls = Counter(calls)
+                    calls.clear()
+                    with capture_logits(model) as adapted_logits:
+                        adapted, _ = video_fastv_greedy(model, prepared, 8, set(), FastVConfig(1., 1), True)
+                # Two-stage execution changes call order, never the per-shape dispatch.
+                self.assertEqual(native_calls, Counter(calls))
+                self.assertTrue(check_generated(native, adapted, native_logits, adapted_logits)['passed'])
+
     @torch.inference_mode()
     def test_bf16_real_video_encoder_and_worker_paths_restore_hooks(self):
         from evaluation.protocols.postquant_video_worker import streamed_vision, measured_once

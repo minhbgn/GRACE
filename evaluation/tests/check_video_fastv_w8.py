@@ -27,6 +27,8 @@ def check_generated(a, b, logits_a, logits_b):
     from evaluation.protocols.w8_parity_diagnostics import comparison_stats
     comparisons = [comparison_stats(x, y, rtol=.01, atol=.01) for x, y in zip(logits_a, logits_b)]
     return dict(greedy_exact=bool(torch.equal(a, b)), logits=comparisons,
+        captured_logit_steps=dict(baseline=len(logits_a), fastv_r100=len(logits_b)),
+        failed_logit_steps_1based=[i + 1 for i, row in enumerate(comparisons) if not row['passed']],
         passed=bool(torch.equal(a, b)) and len(logits_a) == len(logits_b) == 8 and all(x['passed'] for x in comparisons))
 
 
@@ -196,7 +198,11 @@ def run(job_path):
                     fixture_result['no_pruning'] = check_generated(outputs['baseline'][0], outputs['fastv_r100'][0],
                         outputs['baseline'][1], outputs['fastv_r100'][1])
                     if not fixture_result['no_pruning']['passed']:
-                        raise ValueError('Video full-retention native adapter mismatch')
+                        check = fixture_result['no_pruning']
+                        raise ValueError(f'Video full-retention native adapter mismatch: fixture={ordinal}, '
+                            f"greedy_exact={check['greedy_exact']}, "
+                            f"failed_logit_steps_1based={check['failed_logit_steps_1based']}, "
+                            f"captured_logit_steps={check['captured_logit_steps']}; see report.json")
                     if ordinal == 0:
                         report['checks']['small_independent_reference'] = check_small_references(
                             model, inputs, captured[0], native_video, outputs)

@@ -27,6 +27,28 @@ def offset_causal_mask(length, prefix, *, device, dtype):
         k > q, torch.finfo(dtype).min)[None, None]
 
 
+def chunk_attention_mask(length, prefix, *, backend, device, dtype):
+    """Match native Qwen3-VL's pinned mask/SDPA dispatch at physical offsets.
+
+    A float causal mask and an implicit/boolean mask have the same visibility,
+    but select different GQA and SDPA arithmetic. A layer's physical prefix is
+    essential here: upper FastV layers have shorter caches after compaction.
+    """
+    if type(length) is not int or type(prefix) is not int or length < 1 or prefix < 0:
+        raise ValueError('Invalid causal chunk lengths')
+    if backend == 'eager':
+        return offset_causal_mask(length, prefix, device=device, dtype=dtype), False
+    if backend != 'sdpa':
+        raise ValueError('Unsupported video attention backend')
+    from transformers.masking_utils import sdpa_mask
+    mask = sdpa_mask(batch_size=1, q_length=length, kv_length=prefix + length,
+        q_offset=prefix, device=device)
+    # Native SDPA uses implicit causality only for the initial multi-token
+    # chunk. Cached multi-token chunks need their offset boolean mask; single
+    # queries see all keys, including a one-token ragged prefill tail.
+    return mask, mask is None and length > 1
+
+
 def cached_final_query_scores(attention, normalized_query, rope, keys):
     """Read existing rotated keys without a cache write or repeated full K tensor."""
     from transformers.models.qwen3_vl.modeling_qwen3_vl import apply_rotary_pos_emb
@@ -154,9 +176,10 @@ class ChunkedStaticFastV:
                 if index == self.config.score_layer and end == count and self.config.retention < 1:
                     self.score_input = layer.input_layernorm(local[:, -1:]).clone()
                     self.score_rope = tuple(part[:, -1:].clone() for part in rope)
-                attention_mask = offset_causal_mask(end - start, prefix, device=self.device, dtype=local.dtype)
+                attention_mask, is_causal = chunk_attention_mask(end - start, prefix,
+                    backend=self.decoder.config._attn_implementation, device=self.device, dtype=local.dtype)
                 local = layer(local, position_embeddings=rope, attention_mask=attention_mask,
-                    past_key_values=self.cache, use_cache=True, is_causal=False)
+                    past_key_values=self.cache, use_cache=True, is_causal=is_causal)
                 if index in local_deep:
                     local = self.decoder._deepstack_process(local, local_visual, local_deep[index])
                 del attention_mask
