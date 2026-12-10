@@ -7,7 +7,9 @@ from unittest.mock import patch
 import torch
 
 from evaluation.tests.test_fastv import tiny_model
-from evaluation.tests.video_fastv_checks import full_prefix_reference, score_layer_inputs
+from evaluation.tests.video_fastv_checks import (
+    full_prefix_reference, score_layer_inputs, reconstructed_prefix_reference, reference_selection,
+)
 from evaluation.protocols.fastv_runtime import FastVConfig, final_query_scores, retained_indices
 from evaluation.protocols.video_fastv_runtime import (
     ChunkedStaticFastV, offset_causal_mask, pack_indices, unpack_indices,
@@ -28,6 +30,132 @@ def features(count=19):
 
 
 class VideoFastVTests(unittest.TestCase):
+    @torch.inference_mode()
+    def test_actual_gate_independent_checks_with_video_encoder_and_ragged_prefill(self):
+        from evaluation.tests.check_video_fastv_w8 import capture_logits, check_small_references
+        from evaluation.protocols.postquant_video_worker import streamed_vision, measured_once
+        model = tiny_model().bfloat16()
+        model.config.text_config.max_position_embeddings = 2048
+        model.generation_config.eos_token_id = 127
+        native_video = model.model.get_video_features
+        for count in (16, 513, 1025):
+            with self.subTest(count=count):
+                ids = torch.tensor([[1, 122, 121, 121, 121, 121, 123, 5,
+                    122, 121, 121, 121, 121, 123, *([6] * (count - 15)), 4]])
+                inputs = dict(input_ids=ids, attention_mask=torch.ones_like(ids),
+                    mm_token_type_ids=(ids == 121).long() * 2, video_grid_thw=torch.tensor([[2, 4, 4]]),
+                    pixel_values_videos=torch.randn(32, 3 * 2 * 16 * 16).bfloat16(),
+                    _video_adaptation=dict(temporal_groups=2))
+                outputs, captured = {}, []
+                with streamed_vision(model):
+                    for name, method, retention in [('baseline', 'baseline', 1.),
+                            ('fastv_r100', 'fastv', 1.), ('fastv_r050', 'fastv', .5)]:
+                        with capture_logits(model) as logits:
+                            generated, stats = measured_once(model, inputs, method, 8, fixed=True,
+                                retention=retention, capture_features=captured.append if name == 'baseline' else None)
+                        outputs[name] = generated, logits, stats
+                    result = check_small_references(model, inputs, captured[0], native_video, outputs)
+                self.assertTrue(result['passed'], str(dict(features=[r['passed'] for r in result['features']],
+                    selection=result['global_selected_ids_exact'],
+                    baseline=[(r['passed'], r['max_abs']) for r in result['baseline_replay']],
+                    pruned=[(r['passed'], r['max_abs']) for r in result['fastv_r050_replay']])))
+                if count == 16:
+                    # A passing zip of the surviving tensors cannot hide a
+                    # missing DeepStack level, even if those tensors agree.
+                    missing = (*captured[0][:3], captured[0][3][:-1])
+                    incomplete = check_small_references(model, inputs, missing, native_video, outputs)
+                    self.assertFalse(incomplete['passed'])
+                    self.assertTrue(incomplete['failure_summary']['feature_coverage'])
+                    # Report the failing path and one-based step, while still
+                    # completing the other independent numeric comparisons.
+                    def changed_reference(*args, **kwargs):
+                        value = full_prefix_reference(*args, **kwargs)
+                        return value + 1 if kwargs.get('indices') is not None and len(kwargs.get('tokens', ())) == 3 else value
+                    with patch('evaluation.tests.video_fastv_checks.full_prefix_reference', side_effect=changed_reference):
+                        changed = check_small_references(model, inputs, captured[0], native_video, outputs)
+                    self.assertTrue(changed['passed'])
+                    self.assertFalse(changed['cross_shape_diagnostics']['fastv_r050_replay'][3]['passed'])
+                    def changed_matched(*args, **kwargs):
+                        value = reconstructed_prefix_reference(*args, **kwargs)
+                        if kwargs.get('indices') is not None:
+                            value['logits'][3] = value['logits'][3] + 1
+                        return value
+                    with patch('evaluation.tests.video_fastv_checks.reconstructed_prefix_reference', side_effect=changed_matched):
+                        changed = check_small_references(model, inputs, captured[0], native_video, outputs)
+                    self.assertFalse(changed['passed'])
+                    self.assertEqual(changed['failure_summary']['baseline_steps_1based'], [])
+                    self.assertEqual(changed['failure_summary']['fastv_r050_steps_1based'], [4])
+
+    @torch.inference_mode()
+    def test_prefix_reconstruction_is_independent_and_matches_fp32_full_prefix(self):
+        from transformers.cache_utils import DynamicCache
+        for backend in ('eager', 'sdpa'):
+            model, prepared = tiny_model(backend), features()
+            for score_layer in (0, 1, 2):
+                state = ChunkedStaticFastV(model, prepared, FastVConfig(.5, score_layer), cap=4,
+                    chunk_size=3, require_bf16=False)
+                actual = [state.prefill()]
+                tokens = [10, 11, 12]
+                for token in tokens:
+                    actual.append(state.decode(model.model.get_input_embeddings()(torch.tensor([[token]]))))
+                with patch.object(DynamicCache, 'update', side_effect=AssertionError('reference must not update a cache')), \
+                        patch.object(type(model.model.language_model.layers[0]), 'forward',
+                            side_effect=AssertionError('reference must not call the production layer forward')):
+                    reference = reconstructed_prefix_reference(model, prepared, indices=state.indices,
+                        score_layer=score_layer, tokens=tokens, chunk_size=3)
+                self.assertEqual(reference_selection(reference['scores'], prepared[2][0], .5), state.indices.tolist())
+                for step, value in enumerate(reference['logits']):
+                    torch.testing.assert_close(value, actual[step], rtol=1e-5, atol=1e-6)
+                    expected = full_prefix_reference(model, prepared, indices=state.indices,
+                        score_layer=score_layer, tokens=tokens[:step])
+                    torch.testing.assert_close(value, expected, rtol=1e-5, atol=1e-6)
+                self.assertFalse(reference['dynamic_cache_used'])
+        self.assertEqual(reference_selection(torch.ones(7), torch.tensor([False, True, True, True, True, True, False]), .5),
+            [0, 1, 2, 6])
+
+    @torch.inference_mode()
+    def test_reconstructed_bf16_reference_matches_actual_sdpa_dispatch(self):
+        from evaluation.tests.check_video_fastv_w8 import capture_logits
+        sdpa = torch.nn.functional.scaled_dot_product_attention
+        model = tiny_model().bfloat16()
+        model.config.text_config.max_position_embeddings = 2048
+        for count in (511, 512, 513, 1023, 1024, 1025, 1167):
+            with self.subTest(count=count):
+                h, p, m, d = features(count)
+                if count == 1167:
+                    # Match the returned fixture's 1,080 visual + 87 text
+                    # budget with separated temporal spans: upper r50 chunks
+                    # must be 512/115, rather than 512/512/143 below pruning.
+                    m = torch.zeros((1, count), dtype=torch.bool)
+                    for group in range(24):
+                        m[:, 8 + 48 * group:8 + 48 * group + 45] = True
+                    d = [torch.randn(int(m.sum()), 32) for _ in range(3)]
+                prepared = h.bfloat16(), p, m, [level.bfloat16() for level in d]
+                for retention in (1., .5):
+                    calls = []
+                    def record(*args, **kwargs):
+                        mask = kwargs.get('attn_mask')
+                        calls.append((tuple(args[0].shape), tuple(args[1].shape),
+                            tuple(args[0].stride()), tuple(args[1].stride()), tuple(args[2].stride()),
+                            None if mask is None else (str(mask.dtype), tuple(mask.shape)),
+                            kwargs.get('is_causal'), kwargs.get('enable_gqa', False)))
+                        return sdpa(*args, **kwargs)
+                    with patch('torch.nn.functional.scaled_dot_product_attention', side_effect=record):
+                        with capture_logits(model) as actual:
+                            generated, stats = video_fastv_greedy(model, prepared, 8, set(), FastVConfig(retention, 1), True)
+                        production_calls = Counter(calls)
+                        calls.clear()
+                        selected = unpack_indices(stats['selected_positions']) if retention < 1 else None
+                        reference = reconstructed_prefix_reference(model, prepared, indices=selected,
+                            tokens=generated[0, :7].tolist())
+                    self.assertEqual(production_calls, Counter(calls))
+                    if selected is not None:
+                        self.assertEqual(selected, reference_selection(reference['scores'], m[0], retention))
+                        if count == 1167:
+                            self.assertEqual(reference['query_shapes_by_layer'][2], [512, 115, *([1] * 7)])
+                    for a, b in zip(actual, reference['logits'], strict=True):
+                        torch.testing.assert_close(a, b, rtol=0, atol=0)
+
     @torch.inference_mode()
     def test_independent_full_prefix_and_score_reference_match_native_sdpa_dispatch(self):
         from evaluation.tests.check_video_fastv_w8 import capture_logits

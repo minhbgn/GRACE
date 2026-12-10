@@ -1,0 +1,54 @@
+{
+  "kind": "user_pasted_video_independent_reference_failure_review",
+  "evidence_origin": "User-pasted saved report fields; full report/bundle not transferred or hash-verified locally",
+  "attempt": "outputs/postquant_static_003/video_gate/attempt_20261210T141157_124038Z",
+  "status": "failed",
+  "failure_stage": "fixture_0",
+  "error_type": "ValueError",
+  "error": "Video independent reference/selection/replay mismatch",
+  "full_retention_check_passed_before_failure": true,
+  "global_selected_ids_exact": false,
+  "feature_comparisons": [
+    {"shape": [1, 1167, 2048], "dtype": "torch.bfloat16", "max_abs": 0.0, "mismatched_elements": 0, "passed": true},
+    {"shape": [3, 1, 1167], "dtype": "torch.int64", "max_abs": 0.0, "mismatched_elements": 0, "passed": true},
+    {"shape": [1, 1167], "dtype": "torch.bool", "max_abs": 0.0, "mismatched_elements": 0, "passed": true},
+    {"shape": [1080, 2048], "dtype": "torch.bfloat16", "max_abs": 0.0, "mismatched_elements": 0, "passed": true},
+    {"shape": [1080, 2048], "dtype": "torch.bfloat16", "max_abs": 0.0, "mismatched_elements": 0, "passed": true},
+    {"shape": [1080, 2048], "dtype": "torch.bfloat16", "max_abs": 0.0, "mismatched_elements": 0, "passed": true}
+  ],
+  "replay_contract": {"rtol": 0.03, "atol": 0.03, "shape_each_step": [1, 1, 151936], "dtype": "torch.bfloat16", "all_finite": true},
+  "baseline_replay": [
+    {"step_1based": 1, "max_abs": 0.125, "mismatched_elements": 1628, "mismatch_fraction": 0.010715037910699242, "rms": 0.01982632465660572, "normalized_rms": 0.01018084028021614, "passed": false},
+    {"step_1based": 2, "max_abs": 0.25, "mismatched_elements": 6892, "mismatch_fraction": 0.0453612047177759, "rms": 0.04322143644094467, "normalized_rms": 0.0101015090843116, "passed": false},
+    {"step_1based": 3, "max_abs": 0.2578125, "mismatched_elements": 14015, "mismatch_fraction": 0.09224278643639428, "rms": 0.056346356868743896, "normalized_rms": 0.011425515551710745, "passed": false},
+    {"step_1based": 4, "max_abs": 0.3125, "mismatched_elements": 15495, "mismatch_fraction": 0.1019837299915754, "rms": 0.07189328968524933, "normalized_rms": 0.013829569519998282, "passed": false},
+    {"step_1based": 5, "max_abs": 0.3125, "mismatched_elements": 16180, "mismatch_fraction": 0.10649220724515586, "rms": 0.06344693899154663, "normalized_rms": 0.012818097350119986, "passed": false},
+    {"step_1based": 6, "max_abs": 0.517578125, "mismatched_elements": 34258, "mismatch_fraction": 0.22547651642796968, "rms": 0.11578775942325592, "normalized_rms": 0.024653380491866477, "passed": false},
+    {"step_1based": 7, "max_abs": 0.3125, "mismatched_elements": 14353, "mismatch_fraction": 0.09446740732940186, "rms": 0.06135871633887291, "normalized_rms": 0.012019444919910721, "passed": false},
+    {"step_1based": 8, "max_abs": 0.421875, "mismatched_elements": 17804, "mismatch_fraction": 0.11718091828138164, "rms": 0.07969176024198532, "normalized_rms": 0.015320782955260393, "passed": false}
+  ],
+  "fastv_r050_replay": [
+    {"step_1based": 1, "max_abs": 0.125, "mismatched_elements": 415, "mismatch_fraction": 0.0027314132266217355, "rms": 0.016186431050300598, "normalized_rms": 0.008351665813857264, "passed": false},
+    {"step_1based": 2, "max_abs": 0.375, "mismatched_elements": 13305, "mismatch_fraction": 0.08756976621735467, "rms": 0.07257366180419922, "normalized_rms": 0.017015827387032206, "passed": false},
+    {"step_1based": 3, "max_abs": 0.3125, "mismatched_elements": 23307, "mismatch_fraction": 0.1534001158382477, "rms": 0.07573812454938889, "normalized_rms": 0.01545040586721887, "passed": false},
+    {"step_1based": 4, "max_abs": 0.3125, "mismatched_elements": 13872, "mismatch_fraction": 0.09130160067396799, "rms": 0.07035129517316818, "normalized_rms": 0.013330044525982578, "passed": false},
+    {"step_1based": 5, "max_abs": 0.375, "mismatched_elements": 19444, "mismatch_fraction": 0.12797493681550126, "rms": 0.07922670990228653, "normalized_rms": 0.016066869434389716, "passed": false},
+    {"step_1based": 6, "max_abs": 0.625, "mismatched_elements": 47252, "mismatch_fraction": 0.3109993681550126, "rms": 0.14136213064193726, "normalized_rms": 0.029749539017322912, "passed": false},
+    {"step_1based": 7, "max_abs": 0.4375, "mismatched_elements": 21658, "mismatch_fraction": 0.14254686183656276, "rms": 0.07559516280889511, "normalized_rms": 0.014799312945755488, "passed": false},
+    {"step_1based": 8, "max_abs": 0.5, "mismatched_elements": 20640, "mismatch_fraction": 0.13584667228306654, "rms": 0.10086465626955032, "normalized_rms": 0.019398085252124605, "passed": false}
+  ],
+  "review": {
+    "prompt_tokens": 1167,
+    "visual_tokens": 1080,
+    "text_tokens": 87,
+    "runtime_lower_prefill_query_rows": [512, 512, 143],
+    "runtime_r050_upper_prefill_query_rows": [512, 115],
+    "runtime_decode_query_rows": 1,
+    "old_reference_query_rows": "1167 + generated-prefix length below pruning; 627 + generated-prefix length above pruning",
+    "known_numerical_confound": "Different query shapes, SDPA/GQA mask dispatch and K/V layouts; generated prefixes also change replay prefill matrix shapes",
+    "vision_or_position_feature_error_observed": false,
+    "new_shape_matched_reference_gpu_pass_observed": false,
+    "historical_report_remains_failed": true,
+    "thresholds_and_precision_unchanged": true
+  }
+}

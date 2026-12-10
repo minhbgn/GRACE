@@ -6,6 +6,7 @@ import statistics
 
 
 VIDEO_CONTRACT = 'qwen3vl_global_static_fastv_video_v1'
+REFERENCE_CONTRACT = 'qwen3vl_video_shape_matched_prefix_reconstruction_v2'
 EXECUTION = dict(vision_temporal_group_chunk=1, prefill_chunk_tokens=512,
     adaptive_baseline_decoder_tokens=131072, output_reserve=256,
     adaptation='shared per-clip spatial baseline; preserve full duration and 2 fps',
@@ -104,12 +105,20 @@ def validate_gate_report(report, frozen, fixtures, fixture_identity):
         if not {1, 512} <= shapes or not any(1 < size < 512 for size in shapes):
             raise ValueError('Missing 512/ragged/decode arithmetic shapes')
     reference = checks['small_independent_reference']
-    if (reference.get('global_selected_ids_exact') is not True or len(reference.get('features', [])) < 3 or
+    if (reference.get('contract') != REFERENCE_CONTRACT or
+            reference.get('global_selected_ids_exact') is not True or len(reference.get('features', [])) != 6 or
+            reference.get('feature_coverage') != dict(actual=6, expected=6, required=6, passed=True) or
             not all(r.get('passed') is True for r in reference['features']) or any(
                 len(reference.get(path + '_replay', [])) != 8 or
                 not all(r.get('passed') is True for r in reference[path + '_replay'])
                 for path in ('baseline', 'fastv_r050'))):
         raise ValueError('Incomplete independent features/selection/decode replay')
+    if (any(reference.get(path + '_greedy_exact') is not True for path in ('baseline', 'fastv_r050')) or
+            reference.get('cross_shape_diagnostics', {}).get('blocking') is not False or any(
+                len(reference['cross_shape_diagnostics'].get(path + '_replay', [])) != 8
+                for path in ('baseline', 'fastv_r050')) or
+            not isinstance(reference['cross_shape_diagnostics'].get('global_selected_ids_exact'), bool)):
+        raise ValueError('Missing matched-shape greedy proof or cross-shape diagnostic scope')
     if len(report.get('fixtures', [])) != 6 or len(fixtures) != 6:
         raise ValueError('Video gate requires all six fixtures')
     for index, (case, fixture) in enumerate(zip(report['fixtures'], fixtures)):
@@ -139,6 +148,26 @@ def validate_gate_report(report, frozen, fixtures, fixture_identity):
                 expected_cache = [[text + value + step for value in expected] for step in range(8)]
                 if row.get('cache_lengths_by_step') != expected_cache:
                     raise ValueError('Video gate cache history mismatch')
+    first = report['fixtures'][0]
+    count = fixtures[0]['decoder_input_tokens']
+    reference_ids = unpack_indices(reference['reference_selected_positions'])
+    runtime_ids = unpack_indices(first['paths']['fastv_r050']['selected_positions'])
+    if reference_ids != runtime_ids or reference['reference_selected_positions']['length'] != count:
+        raise ValueError('Independent reconstructed selection differs from runtime receipt')
+    if reference.get('selection_coverage') != dict(actual=len(runtime_ids), expected=len(runtime_ids),
+            symmetric_difference=0, missing_text_tokens=0):
+        raise ValueError('Independent selection coverage/text proof differs')
+    for path in ('baseline', 'fastv_r050'):
+        keep = count if path == 'baseline' else len(runtime_ids)
+        expected_prompts = [count] * 2 + [keep] * 26
+        expected_windows = [[*([512] * (n // 512)), *([n % 512] if n % 512 else []), *([1] * 7)] for n in expected_prompts]
+        proof = reference.get(path + '_reference_execution', {})
+        if (proof.get('prompt_tokens_by_layer') != expected_prompts or
+                proof.get('query_shapes_by_layer') != expected_windows or proof.get('score_layer') != 1 or
+                proof.get('prefill_chunk_tokens') != 512 or proof.get('generated_prefix_tokens') != 7 or
+                proof.get('prefill_final_norm_rows') != ((count % 512 or 512) if path == 'baseline' else 1) or
+                proof.get('dynamic_cache_used') is not False):
+            raise ValueError('Independent reference query shapes/cache contract differs')
     profiles = report.get('profile', [])
     if len(profiles) != 2 or {r.get('fixture_index') for r in profiles} != {0, 2}:
         raise ValueError('Video gate requires both performance probes')

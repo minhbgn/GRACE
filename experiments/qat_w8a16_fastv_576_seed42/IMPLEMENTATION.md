@@ -1,6 +1,77 @@
 # FastV / W8 implementation handoff
 
-**Latest correction — 10 December video full-retention logits:** `_002` attempt
+**Current correction — 10 December shape-matched independent reference v2:**
+the returned `_003` report shows zero error for all six prepared feature tensors
+and a passed native/r100 check. All 16 full-prefix replay comparisons fail, and
+their global top-k reference differs. The old reference changes numerical
+execution: its 1,167-token prefill versus runtime chunks 512/512/143, growing
+full-prefix replay versus one-token decode, and uncached transposed K/V versus
+contiguous cached K/V. These affect SDPA/GQA dispatch and BF16 rounding. See the
+[preserved failed metrics](server_video_reference_failure_20261210_141157.json).
+
+The new explicit `qwen3vl_video_shape_matched_prefix_reconstruction_v2` contract
+requires independent prefix reconstruction with the same query shapes, K/V
+layout, original positions and DeepStack alignment. It bypasses the production
+decoder/layer forward, DynamicCache, adapter mask helper and selector; each
+query reconstructs its full K/V prefix directly from independent projections.
+Exact global selected IDs, all eight greedy outputs and `.03/.03` replay logits
+remain blocking. Reader/export verify version, reference query-shape receipts,
+selected-position bitsets and complete feature evidence. Old full-prefix scores
+and `.03/.03` errors remain visible under `cross_shape_diagnostics` with
+`blocking: false`; this is an explicit change of oracle design, **not a pass of
+the old contract or an increase in tolerance**. All old failed reports stay failed.
+
+**204 available CPU tests pass in 39.010 s**; two real pinned-harness tests remain
+unavailable locally. Tests include both retentions at seven chunk boundaries,
+the returned 1,080-visual/87-text geometry, actual SDPA shapes/strides/masks/GQA,
+eight-step bitwise CPU replay, matched final normalization rows, independent FP32 full-prefix graph checks,
+disabled production cache/layer forwards and deliberate evidence/replay failures.
+[Source-hashed v2 validation receipt](local_postquant_reference_v2_cpu_validation_20261210.json).
+CUDA agreement of this new reference still requires the user-run gate; the
+precise GPU error contribution of each old execution difference is not isolated.
+
+After reviewed synchronization, from **GRACE root**:
+
+```bash
+bash experiments/qat_w8a16_fastv_576_seed42/run_postquant_static.sh run --budget-hours 72
+```
+
+The updated spec selects **`outputs/postquant_static_004`**. Preserve `_001`,
+`_002` and `_003`, their protocols, failed attempts and bundles. This command
+runs one corrected video gate before any benchmark cells; correctness and the
+existing consistent medium-video speedup rule must pass. No repeated image pilot
+or parent W8 gate is needed: all ten parent-critical sources are unchanged.
+Precision, deployed W8 arithmetic, runtime baseline, sampling and scoring stay
+unchanged. No local agent GPU/server execution, commit or synchronization occurred.
+
+**Historical hold — 10 December independent-reference failure:** the user-run log
+at 14:12:47 UTC (22:12:47 SGT) reaches fixture 0's independent checks after
+passing its full-retention comparison. The exception groups native/streamed
+features, exact global selection and eight-step baseline/pruned replays. Their
+saved numerical fields have been requested from the existing `_003` report;
+the traceback alone cannot identify the failing component. **Do not rerun the
+GPU packet yet or relax its checks.** The commands and retry advice below
+describe the previous correction and are on hold pending this diagnosis.
+
+The broader local review now exercises the actual independent-check function
+with a real tiny BF16 video encoder and all three generation paths at 16, 513
+and 1,025 prompt tokens. It also checks missing DeepStack evidence and injected
+single-step replay failures. The checker uses the model's device instead of
+hardcoding CUDA, verifies complete six-tensor feature coverage, and records
+failed component indices, selection overlap and failing decode steps. Worker
+errors now name those branches; readers/export reject incomplete feature proof.
+These are local validation/reporting corrections, **not a demonstrated fix of
+the current server numerical discrepancy**. Precision/tolerances and historical
+reports remain unchanged. Source identity has changed, so the frozen `_003`
+protocol must remain intact; a fresh output will be selected only after the
+actual numerical cause is reviewed.
+
+**Review validation:** 202 available CPU tests pass in 51.509 s; two tests
+requiring the real pinned harness checkout are unavailable locally. See the
+[source-hashed review receipt](local_postquant_independent_review_cpu_validation_20261210.json).
+No pretrained/CUDA parity or remedy for the current server failure is claimed.
+
+**Previous correction — 10 December video full-retention logits:** `_002` attempt
 `attempt_20261210T132859_536017Z` fails on fixture 0. The supplied saved metrics
 show all eight greedy tokens match, but **16.45–59.79% of logits fail** the
 unchanged `.01/.01` comparison. Maximum absolute error is .125–.375. This is
@@ -20,8 +91,8 @@ bitwise-equal native/r100 logits after correction; this does not establish
 pretrained A100 equivalence or isolate every contributor to the server drift.
 [Source-hashed correction receipt](local_postquant_sdpa_dispatch_fix_cpu_validation_20261210.json).
 
-After reviewed synchronization, use the current combined command below. The
-spec now selects **`outputs/postquant_static_003`**; preserve failed `_001` and
+That correction selected **`outputs/postquant_static_003`**; the v2 correction
+above supersedes its retry advice. Preserve failed `_001` and
 `_002` with their protocols, reports and diagnostic bundles. No repeated parent
 W8 gate or image pilot is needed: its ten critical source files are unchanged.
 The separate corrected video gate must pass afresh before any benchmark cells

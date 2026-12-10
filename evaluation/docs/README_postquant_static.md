@@ -4,7 +4,46 @@ Prepared locally on 10 December 2026. The user selected **static FastV first**
 and authorized one predetermined larger video-subset revision. Dynamic FastV,
 DART and SparseVLM are outside this packet. No GPU execution is claimed here.
 
-**Current correction — 10 December native SDPA dispatch:** the `_002` gate
+**Current correction — 10 December independent reference v2:** the returned
+`_003` report has zero prepared-feature error and passed native/r100 parity,
+but all baseline/pruned full-prefix replays and global selection disagree.
+The reference changes query shapes (1,167 versus 512/512/143 below pruning;
+627 versus 512/115 above), growing prefixes versus one-token decode and K/V
+layout. Those change SDPA/GQA numerical execution. The new independent reference
+reconstructs every query's entire K/V prefix directly, without production
+decoder/layer forwards, DynamicCache, adapter masks or selector, while preserving
+the actual numerical shapes, contiguous K/V, final normalization rows and original M-RoPE/DeepStack.
+
+The explicit `qwen3vl_video_shape_matched_prefix_reconstruction_v2` proof requires
+exact global selected IDs, all eight greedy tokens and unchanged `.03/.03`
+replay tolerances. Full-prefix comparisons remain saved as nonblocking
+`cross_shape_diagnostics`, including their original failures. This changes the
+oracle design explicitly; it does not relabel an old report or raise tolerances.
+Reader/export require the new proof, full query-shape receipts and matching
+reference/runtime selection bitsets. **204 available CPU tests pass**; two tests
+require the real pinned harness checkout. CUDA/pretrained correctness and the
+individual GPU numerical contributions remain unverified.
+[Preserved failure](../../experiments/qat_w8a16_fastv_576_seed42/server_video_reference_failure_20261210_141157.json),
+[v2 CPU validation](../../experiments/qat_w8a16_fastv_576_seed42/local_postquant_reference_v2_cpu_validation_20261210.json).
+
+After reviewed synchronization, use the combined command below. It now targets
+**`outputs/postquant_static_004`**, preserves all three failed packets, and runs
+the corrected video gate before any benchmark dispatch. The parent W8 gate and
+image pilot need no repetition. The two-hour video-gate ceiling and selected
+72-hour combined ceiling remain; there is no extra diagnostic GPU invocation.
+
+**Historical hold — 10 December, 22:12 SGT user-run failure:** the next gate passes
+its first full-retention comparison, then fails the grouped independent
+feature/selection/replay check. Its saved numerical results are needed to
+distinguish those branches. Do not rerun inference or relax thresholds based
+on that grouped exception. The previous retry command below is on hold.
+Preserve `_003` and its frozen sources/report; the current local review adds
+actual gate-function CPU coverage, explicit six-tensor feature completeness and
+branch/step diagnostics. Those improvements alone do not resolve an unidentified
+server numerical failure. A fresh source-bound retry target will be prepared
+after the existing numerical evidence is reviewed.
+
+**Previous correction — 10 December native SDPA dispatch:** the `_002` gate
 reaches fixture 0 with matching eight greedy tokens, but every BF16 logit
 comparison fails at the unchanged `.01/.01` tolerance (16.45–59.79% mismatch;
 max absolute error .125–.375). See the
@@ -24,9 +63,8 @@ random-model CPU traces have bitwise-equal eight-step logits after correction.
 This confirms a local dispatch bug, not complete causal isolation of the server
 drift. A fresh A100 video gate must still establish correctness/performance.
 
-Synchronize the corrected code **and spec** through the usual reviewed workflow,
-then use the combined command below. Its output is now
-**`outputs/postquant_static_003`**. Preserve failed `_001` and `_002`, including
+That correction selected **`outputs/postquant_static_003`**; the v2 correction
+above supersedes its retry advice. Preserve failed `_001` and `_002`, including
 their frozen protocols and diagnostic bundles. The original parent W8 gate and
 image pilot are reused after existing identity checks; no repeated image pilot
 or separate diagnostic GPU invocation is required. The video gate still blocks
@@ -202,8 +240,8 @@ human review.
 Six fixtures from the reviewed design cover small TempCompass, VideoMME short
 and medium, Perception/Comprehension sharing a video, and the largest Adaptation
 clip. It checks canonical chunked no-pruning versus new r100 logits and eight
-greedy tokens, exact global selection against a small full-prefix probe,
-independent teacher-forced replay, streamed/native vision and all DeepStack
+greedy tokens, exact global selection against independent shape-matched prefix
+reconstruction, independent eight-step teacher-forced replay, streamed/native vision and all DeepStack
 levels, all 196 real packed linears against FP32 oracles at 512/ragged/decode
 shapes, exact layer budgets and multi-token cache growth. It checks the parent
 gate's hardware/runtime contract and peak memory (at most 36 GiB allocated or
@@ -211,8 +249,10 @@ gate's hardware/runtime contract and peak memory (at most 36 GiB allocated or
 
 Uninstrumented runtime probes follow correctness: one warmup and three
 alternating paired fixed-32 repeats on small and medium fixtures. The gate has
-34 generation passes / 656 generated tokens, plus 16 small full-prefix decoder
-replays and one small native-vision reference. Those checks run once; passed,
+34 generation passes / 656 generated tokens, plus two small shape-matched
+layer-major replays (one per path, eight logit evaluations each), 16 small
+full-prefix diagnostic forwards and one small native-vision reference.
+Reference work stays outside runtime profiles. Those checks run once; passed,
 matching evidence is reused. Full benchmark profiles use the first three frozen
 questions per cell, one warmup and three fixed-32 repeats per question. They are
 separate from scored generation and excluded from request-latency estimates.
@@ -238,7 +278,7 @@ on the coding machine, so their two existing integration tests cannot run here.
 ## One result handoff
 
 Each invocation preserves its raw attempts under
-`experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_003/` and prints
+`experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_004/` and prints
 `RETURN THIS ENTIRE BUNDLE: reports/run_audits/...`. Success, gate failure and
 budget stop all attempt collection. Keep the GPU job in a persistent terminal;
 the controller terminates only its own worker process group on timeout/interrupt.
@@ -248,7 +288,7 @@ process is stopped and no failed scientific gate is relabeled.
 If collection needs repeating, inference is unnecessary:
 
 ```bash
-python evaluation/audits/export_run_audit.py experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_003
+python evaluation/audits/export_run_audit.py experiments/qat_w8a16_fastv_576_seed42/outputs/postquant_static_004
 # On the receiving local machine, using the printed bundle path:
 python evaluation/audits/export_run_audit.py verify reports/run_audits/PRINTED_BUNDLE_NAME
 ```

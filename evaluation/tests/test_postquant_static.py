@@ -12,7 +12,7 @@ from unittest.mock import patch
 from evaluation.protocols import postquant_static as protocol
 from evaluation.protocols.video_fastv_contract import (
     pack_indices, validate_gate_report, VIDEO_CONTRACT, EXECUTION,
-    compare_environments, require_environment, ENVIRONMENT_FIELDS,
+    compare_environments, require_environment, ENVIRONMENT_FIELDS, REFERENCE_CONTRACT,
 )
 from evaluation.protocols.postquant_video_worker import weighted_result
 from evaluation.runners import run_postquant_static as runner
@@ -74,8 +74,20 @@ def gate_fixture():
         source_identity={}, policy=dict(w8_precision_policy={'allow_fp16': False}))
     fixtures = [dict(suite='tempcompass', question_identity=str(i), sampling_identity=str(i),
                      decoder_input_tokens=15) for i in range(6)]
-    reference = dict(passed=True, global_selected_ids_exact=True, features=[{'passed': True}] * 6,
+    reference = dict(contract=REFERENCE_CONTRACT, passed=True, global_selected_ids_exact=True, features=[{'passed': True}] * 6,
+        feature_coverage=dict(actual=6, expected=6, required=6, passed=True),
+        baseline_greedy_exact=True, fastv_r050_greedy_exact=True,
+        reference_selected_positions=pack_indices(list(range(10)), 15),
+        selection_coverage=dict(actual=10, expected=10, symmetric_difference=0, missing_text_tokens=0),
+        cross_shape_diagnostics=dict(blocking=False, global_selected_ids_exact=False,
+            baseline_replay=[{'passed': False}] * 8, fastv_r050_replay=[{'passed': False}] * 8),
         baseline_replay=[{'passed': True}] * 8, fastv_r050_replay=[{'passed': True}] * 8)
+    for name in ('baseline', 'fastv_r050'):
+        prompts = [15] * 2 + [15 if name == 'baseline' else 10] * 26
+        reference[name + '_reference_execution'] = dict(prompt_tokens_by_layer=prompts,
+            query_shapes_by_layer=[[n, *([1] * 7)] for n in prompts], score_layer=1,
+            prefill_chunk_tokens=512, generated_prefix_tokens=7, dynamic_cache_used=False,
+            prefill_final_norm_rows=15 if name == 'baseline' else 1)
     calls = [dict(input_shape=[1, n, 128], weight_reconstruction={'passed': True},
                   packed_vs_fp32={'passed': True}) for n in (512, 17, 1)]
     report = dict(kind='bounded_w8_video_adapter_gate', contract=VIDEO_CONTRACT, status='passed',
@@ -448,6 +460,18 @@ class StaticPacketTests(unittest.TestCase):
         for mutation in (
             lambda r: r['checks']['arithmetic_shapes']['real_linear_checks'].update({'0': []}),
             lambda r: r['checks']['small_independent_reference'].update(baseline_replay=[]),
+            lambda r: r['checks']['small_independent_reference']['features'].pop(),
+            lambda r: r['checks']['small_independent_reference'].pop('feature_coverage'),
+            lambda r: r['checks']['small_independent_reference'].pop('contract'),
+            lambda r: r['checks']['small_independent_reference'].update(global_selected_ids_exact=False),
+            lambda r: r['checks']['small_independent_reference']['baseline_replay'][0].update(passed=False),
+            lambda r: r['checks']['small_independent_reference'].update(baseline_greedy_exact=False),
+            lambda r: r['checks']['small_independent_reference']['baseline_reference_execution'].update(dynamic_cache_used=True),
+            lambda r: r['checks']['small_independent_reference']['baseline_reference_execution'].update(prefill_final_norm_rows=1),
+            lambda r: r['checks']['small_independent_reference']['fastv_r050_reference_execution']['query_shapes_by_layer'][2].pop(),
+            lambda r: r['checks']['small_independent_reference'].update(
+                reference_selected_positions=pack_indices([*range(9), 14], 15)),
+            lambda r: r['checks']['small_independent_reference']['cross_shape_diagnostics'].update(baseline_replay=[]),
             lambda r: r['fixtures'][3]['paths']['fastv_r050'].update(selection_calls=2),
             lambda r: r['fixtures'][4]['paths']['fastv_r050']['cache_lengths_by_step'].pop(),
             lambda r: r['profile'][1].update(median_speedup=100.),

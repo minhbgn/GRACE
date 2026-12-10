@@ -36,27 +36,54 @@ def check_small_references(model, inputs, features, native_video, path_outputs):
     import torch
     from evaluation.protocols.token_reduction_runtime import prepare_features
     from evaluation.protocols.fastv_runtime import final_query_scores, retained_indices
-    from evaluation.protocols.video_fastv_runtime import unpack_indices
+    from evaluation.protocols.video_fastv_contract import unpack_indices, pack_indices, REFERENCE_CONTRACT
     from evaluation.protocols.w8_parity_diagnostics import comparison_stats
-    from evaluation.tests.video_fastv_checks import full_prefix_reference, score_layer_inputs
-    result = {}
+    from evaluation.tests.video_fastv_checks import (
+        full_prefix_reference, score_layer_inputs, reconstructed_prefix_reference, reference_selection,
+    )
+    result = dict(contract=REFERENCE_CONTRACT)
     streamed = model.model.get_video_features
     try:
         model.model.get_video_features = native_video
-        direct = dict(inputs, pixel_values_videos=inputs['pixel_values_videos'].to('cuda:0'))
+        device = model.model.get_input_embeddings().weight.device
+        direct = dict(inputs, pixel_values_videos=inputs['pixel_values_videos'].to(device))
         expected = prepare_features(model, direct)
     finally:
         model.model.get_video_features = streamed
     actual = [*features[:3], *features[3]]
     reference = [x.detach().cpu() for x in [*expected[:3], *expected[3]]]
     del expected, direct
+    feature_count = 3 + len(model.config.vision_config.deepstack_visual_indexes)
+    result['feature_coverage'] = dict(actual=len(actual), expected=len(reference), required=feature_count,
+        passed=len(actual) == len(reference) == feature_count)
     result['features'] = [comparison_stats(a, b, rtol=0 if a.dtype in (torch.bool, torch.long) else .01,
         atol=0 if a.dtype in (torch.bool, torch.long) else .01) for a, b in zip(actual, reference)]
+    selected = unpack_indices(path_outputs['fastv_r050'][2]['selected_positions'])
+    for path in ('baseline', 'fastv_r050'):
+        tokens, logits, stats = path_outputs[path]
+        reference = reconstructed_prefix_reference(model, features,
+            indices=selected if path == 'fastv_r050' else None, score_layer=1, tokens=tokens[0, :7].tolist(),
+            native_final_norm=path == 'baseline')
+        if path == 'baseline':
+            expected_ids = reference_selection(reference['scores'], features[2][0], .5)
+            result['global_selected_ids_exact'] = selected == expected_ids
+            result['reference_selected_positions'] = pack_indices(expected_ids, features[0].shape[1])
+            result['selection_coverage'] = dict(actual=len(selected), expected=len(expected_ids),
+                symmetric_difference=len(set(selected).symmetric_difference(expected_ids)),
+                missing_text_tokens=len(set((~features[2][0]).nonzero().flatten().tolist()) - set(selected)))
+        result[path + '_replay'] = [comparison_stats(a, b, rtol=.03, atol=.03)
+            for a, b in zip(logits, reference['logits'], strict=True)]
+        result[path + '_greedy_exact'] = len(reference['logits']) == 8 and all(
+            int(value.argmax(-1)[0, 0]) == int(tokens[0, step]) for step, value in enumerate(reference['logits']))
+        result[path + '_reference_execution'] = {k: v for k, v in reference.items() if k not in ('scores', 'logits')}
+        del reference
+    # Preserve cross-shape BF16 observations, but never confuse them with a
+    # same-execution cache/selector oracle. New v2 proof above is mandatory.
     normalized, rope = score_layer_inputs(model, features, 1)
     scores = final_query_scores(model.model.language_model.layers[1].self_attn, normalized, rope).cpu()
-    expected_ids = retained_indices(scores, features[2][0], .5).tolist()
-    selected = unpack_indices(path_outputs['fastv_r050'][2]['selected_positions'])
-    result['global_selected_ids_exact'] = selected == expected_ids
+    cross_ids = retained_indices(scores, features[2][0], .5).tolist()
+    cross = dict(blocking=False, global_selected_ids_exact=selected == cross_ids,
+        selection_symmetric_difference=len(set(selected).symmetric_difference(cross_ids)))
     for path in ('baseline', 'fastv_r050'):
         tokens, logits, stats = path_outputs[path]
         prefix, records = [], []
@@ -65,9 +92,15 @@ def check_small_references(model, inputs, features, native_video, path_outputs):
                 indices=selected if path == 'fastv_r050' else None, score_layer=1, tokens=prefix)
             records.append(comparison_stats(logits[step], expected.cpu(), rtol=.03, atol=.03))
             prefix.append(int(tokens[0, step]))
-        result[path + '_replay'] = records
-    result['passed'] = (all(r['passed'] for r in result['features']) and result['global_selected_ids_exact'] and
-        all(r['passed'] for path in ('baseline', 'fastv_r050') for r in result[path + '_replay']))
+        cross[path + '_replay'] = records
+    result['cross_shape_diagnostics'] = cross
+    result['failure_summary'] = dict(feature_coverage=not result['feature_coverage']['passed'],
+        feature_indices_0based=[i for i, row in enumerate(result['features']) if not row['passed']],
+        global_selection=not result['global_selected_ids_exact'],
+        **{path + '_greedy': not result[path + '_greedy_exact'] for path in ('baseline', 'fastv_r050')},
+        **{path + '_steps_1based': [i + 1 for i, row in enumerate(result[path + '_replay']) if not row['passed']]
+           for path in ('baseline', 'fastv_r050')})
+    result['passed'] = not any(result['failure_summary'].values())
     return result
 
 
@@ -207,7 +240,9 @@ def run(job_path):
                         report['checks']['small_independent_reference'] = check_small_references(
                             model, inputs, captured[0], native_video, outputs)
                         if not report['checks']['small_independent_reference']['passed']:
-                            raise ValueError('Video independent reference/selection/replay mismatch')
+                            raise ValueError('Video independent reference/selection/replay mismatch: ' +
+                                json.dumps(report['checks']['small_independent_reference']['failure_summary'], sort_keys=True) +
+                                '; see report.json for numerical comparisons')
                     del outputs, captured, inputs
                     progress.event('fixture_passed', completed=ordinal + 1)
                 # Correctness completed before any uninstrumented profiling.
