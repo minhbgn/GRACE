@@ -37,6 +37,7 @@ TEXT_FIELDS = set('''status kind contract quality_status attention runtime dtype
  float32_matmul_precision attempt triton_version mode generation_mode dynamic_fastv_mode
  source_identity evaluation_population'''.split())
 TEXT_FIELDS.add('cutoff_policy')
+TEXT_FIELDS.update('method_variant pivot_feature duplication_feature priority_feature budget_rule reconstruction oracle_scope'.split())
 PRIVATE_FIELDS = set('''prompt prompts input_ids generated_token_ids original_tokens
  static_tokens reduced_tokens reference_tokens native_tokens packed_tokens target
  targets resps responses prediction predictions answer answers text question
@@ -54,6 +55,7 @@ TELEMETRY_FIELDS = set('''index original_input_visual_tokens input_visual_tokens
  prefix_assembly_seconds retained_original_positions_by_step retained_original_visual_ids_by_step
  reentered_visual_tokens_by_step decoder_layer_visual_tokens_by_step decoder_layer_tokens_by_step
  decoder_token_layer_workload decode_recompute_token_layer_workload'''.split())
+TELEMETRY_FIELDS.update('method_variant method_config selection_events decoder_layer_tokens'.split())
 
 
 def sha(path):
@@ -272,7 +274,7 @@ def checkout_identity(repo):
                 recorded_at='export time, not run time')
 
 
-def export(run, output, gate=None, repo=ROOT):
+def export(run, output, gate=None, repo=ROOT, reduction_gate=None):
     run, output, repo = Path(run).resolve(), Path(output).absolute(), Path(repo).resolve()
     if output.exists() or output.is_symlink():
         raise ValueError('Output already exists; choose a fresh bundle name')
@@ -301,6 +303,18 @@ def export(run, output, gate=None, repo=ROOT):
                              status=report['status'], contract=report['contract'])
     elif gate is not None:
         raise ValueError('Run does not reference a W8 gate; refusing to attach an unrelated gate')
+    feature_gate_evidence = None
+    if policy.get('feature_reduction_gate_sha256'):
+        expected = policy['feature_reduction_gate_sha256']
+        reduction_gate = Path(reduction_gate) if reduction_gate else find_gate(run, expected)
+        report = Evidence(reduction_gate.parent).read(reduction_gate.name, expected)
+        if (report.get('status') != 'passed' or report.get('contract') != 'qwen3vl_feature_reduction_v1'
+                or report.get('w8_gate_sha256') != policy.get('w8_gate_sha256')):
+            raise ValueError('Referenced feature reduction gate is not passed/matching')
+        payloads['feature_reduction_gate.json'] = encode(curate(report))
+        feature_gate_evidence = dict(original_sha256=expected, status=report['status'], contract=report['contract'])
+    elif reduction_gate is not None:
+        raise ValueError('Run does not reference a feature reduction gate')
     identities, seen, audits = {}, set(), []
     continuation = protocol.get('continuation')
     reused = {}
@@ -385,7 +399,9 @@ def export(run, output, gate=None, repo=ROOT):
                                  'retained_original_visual_ids_by_step', 'reentered_visual_tokens_by_step',
                                  'decoder_layer_tokens_by_step', 'decoder_token_layer_workload',
                                  'decode_recompute_token_layer_workload'}
-        missing = sorted({k for t in telemetry for k in required_metrics if k not in t}) if method in ('fastv', 'dynamic_fastv') else []
+        if method in ('dart', 'sparsevlm_fixed', 'sparsevlm'):
+            required_metrics |= {'method_config', 'selection_events', 'decoder_layer_tokens', 'decoder_token_layer_workload'}
+        missing = sorted({k for t in telemetry for k in required_metrics if k not in t}) if method in ('fastv', 'dynamic_fastv', 'dart', 'sparsevlm_fixed', 'sparsevlm') else []
         calls = [t.get('fused_w8_calls') for t in telemetry]
         audits.append(dict(configuration=prefix, questions=len(telemetry),
                           reused_from_source=reused_item is not None,
@@ -432,7 +448,7 @@ def export(run, output, gate=None, repo=ROOT):
         path = safe(repo, name)
         actual = sha(path) if path.is_file() else None
         code[name] = dict(expected_sha256=expected, current_sha256=actual, matches=actual == expected)
-    summary = dict(schema=SCHEMA, rows=audits, gate=gate_evidence,
+    summary = dict(schema=SCHEMA, rows=audits, gate=gate_evidence, feature_reduction_gate=feature_gate_evidence,
                    source_files_at_export=code, checkout_at_export=checkout_identity(repo),
                    completion_artifact_hashes_verified_on_export_machine=True,
                    original_model_and_dataset_bytes_rehashed=False,
@@ -512,6 +528,7 @@ def main(argv=None):
     collect.add_argument('run_folder', metavar='RUN_FOLDER', type=Path, nargs='?', help='Completed matrix, or output folder with one smoke_N/full child')
     collect.add_argument('--run', type=Path, help='Legacy alternative to positional RUN_FOLDER')
     collect.add_argument('--gate', type=Path, help='Optional override if the original W8 gate is outside the neighboring outputs tree')
+    collect.add_argument('--reduction-gate', type=Path, help='Optional override for a moved supplemental DART/SparseVLM gate')
     collect.add_argument('--name', help='Optional reports/run_audits/NAME override; default is run name plus UTC timestamp')
     check = sub.add_parser('verify', help='Verify transferred bundle bytes without server assets')
     check.add_argument('bundle', type=Path)
@@ -533,7 +550,7 @@ def main(argv=None):
             expected = protocol['policy'].get('w8_gate_sha256')
             gate = args.gate or (find_gate(run, expected) if expected else None)
             output = ROOT / 'reports/run_audits' / component(args.name or default_bundle_name(run))
-            export(run, output, gate, repo=ROOT)
+            export(run, output, gate, repo=ROOT, reduction_gate=args.reduction_gate)
             count = verify(output)
             print(f'Exported and verified {count} curated files to {output}; review before staging')
     except (OSError, ValueError, KeyError, TypeError) as error:

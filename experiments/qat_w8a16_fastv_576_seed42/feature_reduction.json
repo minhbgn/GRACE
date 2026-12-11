@@ -1,0 +1,17 @@
+{
+  "dart": {
+    "score_layers": [1],
+    "image_pivots": 4,
+    "text_pivots": 4
+  },
+  "sparsevlm_fixed": {
+    "score_layers": [1]
+  },
+  "sparsevlm": {
+    "score_layers": [1, 5, 14],
+    "recycle_fraction": 0.3,
+    "cluster_fraction": 0.1,
+    "rank_rtol": 0.00001,
+    "rank_atol": 0.00000001
+  }
+}

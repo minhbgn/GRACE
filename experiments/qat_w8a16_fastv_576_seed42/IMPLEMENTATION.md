@@ -1,5 +1,27 @@
 # FastV / W8 implementation handoff
 
+**Latest status — 11 December 2026:** the user reports step 3 implemented and
+the FastV evaluation in progress, awaiting results review. They explicitly
+authorize local DART/SparseVLM implementation during that wait. Added separate
+`dart`, `sparsevlm_fixed` (ranking-only ablation) and `sparsevlm` (rank-adaptive,
+successive pruning and recycling) paths, method-specific source-bound gates,
+matrix dispatch and curated numeric evidence export. See the
+[current method guide and single CPU plan command](../../evaluation/docs/README_feature_reduction.md)
+and [explicit configuration](feature_reduction.json). These are Qwen3-VL
+adaptations; nominal r has different budget semantics across methods.
+
+**Local verification:** 95 tests run, **94 passed / one existing pinned
+Video-MMMU harness test skipped**, in 35.372 s. BF16/eager/SDPA random-model
+checks cover native no-op and frozen-plan cached replay, repeated events,
+recycling/DeepStack/M-RoPE alignment, actual budget accounting, reference
+selector outputs, precision guards, supplemental gate binding and audit export.
+All ten existing W8 gate-critical sources match HEAD. Matrix runner and audit
+collector have new hashes, so do not rewrite old protocols or synchronize
+into a dependent active server job. Existing CPU checks do not establish
+pretrained CUDA correctness, quality or speedup. GPU validation of the new
+methods remains pending; no extra GPU work, commits or synchronization occurred.
+[Source-hashed local validation receipt](local_feature_reduction_cpu_validation_20261211.json).
+
 **Current correction — 10 December shape-matched independent reference v2:**
 the returned `_003` report shows zero error for all six prepared feature tensors
 and a passed native/r100 check. All 16 full-prefix replay comparisons fail, and

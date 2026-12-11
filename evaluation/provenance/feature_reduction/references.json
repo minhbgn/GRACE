@@ -1,0 +1,24 @@
+{
+  "implementation": "Independent Qwen3-VL adaptation; upstream fixtures executed locally on random synthetic tensors only",
+  "dart": {
+    "repository": "https://github.com/ZichenWen1/DART",
+    "commit": "0c888673198b0f2784053a5686f95a519ceef209",
+    "license": "Apache-2.0",
+    "paper": "https://arxiv.org/html/2502.11494v1",
+    "file": "Qwen2_5-VL/Qwen2_5VL_DART/modeling_qwen2_5_vl_self.py",
+    "sha256": "7ea95ba992d25d222efb0eb6895ee7f193f1ecd4c3895180313da6d259dfa9ff"
+  },
+  "sparsevlm": {
+    "repository": "https://github.com/Gumpest/SparseVLMs",
+    "commit": "b9619e61a6f840d7aa9817eadd68bb5e84ce7b95",
+    "license": "Apache-2.0",
+    "paper": "https://arxiv.org/html/2410.04417v2",
+    "version": "Original SparseVLM before SparseVLM+ merge",
+    "files": {
+      "llava/model/language_model/sparse_llava_llama.py": "bb9922cea485c3482fd1df95df9664f1ff2fcd4ef094f0af39df8c58941a8caa",
+      "llava/model/language_model/modelling_sparse_llama.py": "a0f437b8f40ff2504c0afa38498838dcb6f6a087baa8de6783ccdc23aaa755b8",
+      "llava/model/language_model/score.py": "1a89f27468311999e63877e2d93689d3d2d2b3ab254ccbfb910d8fcadfed44e8",
+      "llava/model/language_model/utils.py": "aa35971f2aa9addfd8057910950a50fab432bda48f8f070873eefc7c1e824078"
+    }
+  }
+}

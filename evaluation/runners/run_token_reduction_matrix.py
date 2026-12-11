@@ -123,7 +123,11 @@ def worker_body(job_path, progress):
         model, audit = load_model(job['model_path'], job['model'] == 'qat_w4', job['policy']['attention'],
             job.get('packed_cache'), job.get('sidecar_sha256'), before_device=before_device)
     progress.event('loading_processor')
-    generator = MeasuredGenerator(model, job, attempt, audit, progress=progress)
+    generator_class = MeasuredGenerator
+    if job['method'] in ('dart', 'sparsevlm_fixed', 'sparsevlm'):
+        from evaluation.protocols.feature_reduction_runtime import FeatureMeasuredGenerator
+        generator_class = FeatureMeasuredGenerator
+    generator = generator_class(model, job, attempt, audit, progress=progress)
     model.generate = generator
     processor = AutoProcessor.from_pretrained(job['model_path'], local_files_only=True)
     processor.tokenizer.pad_token_id = processor.tokenizer.eos_token_id
@@ -299,6 +303,8 @@ def main():
     p.add_argument('--fastv-score-layer', type=int, help='Zero-based scoring layer; prune before the next layer')
     p.add_argument('--w8-runtime', choices=['reference', 'packed'], help='Explicit W8 storage/execution path')
     p.add_argument('--w8-gate', type=Path, help='Passed check_fastv_w8.py report for this exact model/code/backend')
+    p.add_argument('--reduction-config', type=Path, help='Explicit DART/SparseVLM event/pivot/rank/recycling settings')
+    p.add_argument('--reduction-gate', type=Path, help='Passed supplemental check_feature_reduction.py report')
     p.add_argument('--allow-fp16', action='store_true', default=False,
         help='Permit W8 FP16 execution; requires a matching gate with FP16 synthetic checks')
     p.add_argument('--retentions',default='1,.5,.25,.1')
@@ -321,7 +327,16 @@ def main():
         p.error(str(error))
     exp=Experiment(args.experiment)
     models=selected(args.models,exp.models); suites=selected(args.suites,SUITES)
-    methods=selected(args.methods,['resolution','uniform','merge','fastv','dynamic_fastv'])
+    methods=selected(args.methods,['resolution','uniform','merge','fastv','dynamic_fastv',
+                                  'dart','sparsevlm_fixed','sparsevlm'])
+    feature_methods = [m for m in methods if m in ('dart','sparsevlm_fixed','sparsevlm')]
+    if feature_methods:
+        if models != ['qat_w8'] or any(SUITES[s] != 'image' for s in suites) or args.w8_runtime is None:
+            p.error('DART/SparseVLM require qat_w8, image suites and explicit --w8-runtime')
+        if args.reduction_config is None:
+            p.error('DART/SparseVLM require explicit --reduction-config')
+    elif args.reduction_config is not None or args.reduction_gate is not None:
+        p.error('Reduction configuration/gate requires DART or SparseVLM')
     has_fastv = bool({'fastv', 'dynamic_fastv'} & set(methods))
     if has_fastv:
         if args.fastv_score_layer is None or args.fastv_score_layer < 0:
@@ -359,6 +374,21 @@ def main():
         policy['fastv_score_layer'] = args.fastv_score_layer
     if 'dynamic_fastv' in methods:
         policy['dynamic_fastv_mode'] = 'uncached_full_prefix'
+    if feature_methods:
+        from evaluation.protocols.feature_selectors import config_from_policy
+        policy['feature_reduction'] = read(args.reduction_config)
+        for method in feature_methods:
+            for ratio in ratios:
+                setting = config_from_policy(method, ratio, policy['feature_reduction'], args.allow_fp16)
+                # Structural check without reading server-only model bytes;
+                # the loaded decoder validates the actual layer bound again.
+                setting.validate(max(setting.score_layers, default=0) + 2)
+        policy['feature_reduction_budget_semantics'] = {
+            'dart': 'per-pivot quota plus image pivots; record actual K/N',
+            'sparsevlm_fixed': 'single-event exact rounded budget; no recycling/rank adaptation',
+            'sparsevlm': 'r controls lambda=1-r per event; final K/N is measured'}
+        if args.reduction_gate is not None:
+            policy['feature_reduction_gate_sha256'] = sha(args.reduction_gate)
     for key in ('profile_samples','profile_repeats','profile_tokens'):
         if getattr(args,key) is not None:
             policy[key]=getattr(args,key)
@@ -427,6 +457,13 @@ def main():
         validate_w8_gate(read(args.w8_gate), exp.paths['qat_w8'], args.attn,
             args.w8_runtime, args.fastv_score_layer if has_fastv else None,
             allow_fp16=args.allow_fp16, dynamic_fastv='dynamic_fastv' in methods)
+        if feature_methods:
+            if args.reduction_gate is None:
+                p.error('DART/SparseVLM run requires --reduction-gate from check_feature_reduction.py')
+            from evaluation.protocols.feature_reduction_contract import validate_gate
+            validate_gate(read(args.reduction_gate), methods=feature_methods, ratios=ratios,
+                options=policy['feature_reduction'], w8_gate_hash=sha(args.w8_gate),
+                attention=args.attn, runtime=args.w8_runtime, allow_fp16=args.allow_fp16)
     with ExitStack() as resources:
         reservations=None
         if args.action=='run':
@@ -498,6 +535,9 @@ def main():
             own_files += [ROOT/'evaluation/protocols'/name for name in ('fastv_runtime.py', 'qat_w8_runtime.py', 'int8_gemm.py')]
         if 'dynamic_fastv' in methods:
             own_files.append(ROOT/'evaluation/protocols/dynamic_fastv_runtime.py')
+        if feature_methods:
+            from evaluation.protocols.feature_reduction_contract import SOURCES
+            own_files += [ROOT / name for name in SOURCES]
         if args.image_pilot_samples is not None:
             own_files += [ROOT/'evaluation/audits/rescore_saved_protocols.py',
                 ROOT/'experiments/qat_w8a16_fastv_576_seed42/run_static_pilot.sh']
