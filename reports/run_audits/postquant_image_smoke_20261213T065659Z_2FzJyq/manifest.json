@@ -1,0 +1,574 @@
+{
+  "created_utc": "2026-12-13T07:03:02.677057+00:00",
+  "exporter_sha256": "b935baf171d9c3609983d4f04021f2438619b8e455d5e30ec62300c86ddc1c79",
+  "files": {
+    "README.md": {
+      "bytes": 945,
+      "sha256": "a6081ade90381fe59ab53e11c92f1835af1251ef6cf28ad22f8a0f0957bf6d53"
+    },
+    "audit.json": {
+      "bytes": 13984,
+      "sha256": "957ac4e7338da1bec96194d43c98c4b7ed89c4b01bc170b0276bb7dec36b9020"
+    },
+    "comparison.json": {
+      "bytes": 28010,
+      "sha256": "f98261e586ff7be6d8b4a726d0f33c127528614ac2007dd5ec0b41a24cb19909"
+    },
+    "datasets/image_assets.json": {
+      "bytes": 6061,
+      "sha256": "fa9cb842e314e106f5ecae50d58d6db81115c828e320ac81e2d737c21549e207"
+    },
+    "datasets/mmstar.json": {
+      "bytes": 113,
+      "sha256": "ded6c106d063fbb0a73c90b5f24ceb390823aea72e9bd4daff4cad1d584cf9a4"
+    },
+    "feature_reduction_gate.json": {
+      "bytes": 43578,
+      "sha256": "b30dfe7ee09780cad4df687b8ee8ec331be0543310ec569d6f3e751a48e1bbef"
+    },
+    "gate.json": {
+      "bytes": 2649805,
+      "sha256": "18f5d896d798bdab67ea51555c055d6f31b6cbb4dff7900d6488334161d803eb"
+    },
+    "protocol.json": {
+      "bytes": 7831,
+      "sha256": "f7b3d2dd90a883a21bf19f209881971edc51cf18a835985f587f48e79187aa3c"
+    },
+    "qat_w8/mmstar/baseline_r100/completion.json": {
+      "bytes": 3358,
+      "sha256": "139ae85400d3889d91e504042330a32ee8c3ae5c3c07e55bb390f232ea5b38f1"
+    },
+    "qat_w8/mmstar/baseline_r100/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/baseline_r100/job.json": {
+      "bytes": 1662,
+      "sha256": "aca5ff4e5a4eb92be1a8c39c8d2a29c273fc1d468c5ab1cb0d2c5eaaff30f42f"
+    },
+    "qat_w8/mmstar/baseline_r100/progress_summary.json": {
+      "bytes": 1021,
+      "sha256": "c4ce2dc3246d13c1802f7b7be08ebf2259fc27090600136388fffe3e761c73cd"
+    },
+    "qat_w8/mmstar/baseline_r100/runtime.json": {
+      "bytes": 58472,
+      "sha256": "ffaa299cc4e60b309ece7214e98c0470f2e93fafb08f140e2fb704e2e8694140"
+    },
+    "qat_w8/mmstar/baseline_r100/telemetry-000.jsonl": {
+      "bytes": 2882,
+      "sha256": "cc6e48eaa01ebb803ce4274297e1b829514973cfa6fe38c86e7ab1aed3c9ad27"
+    },
+    "qat_w8/mmstar/baseline_r100/validated.json": {
+      "bytes": 2146,
+      "sha256": "0ce96623570b194ee44da642bb153311b2caade66f7d3d74bd430c2804c8e798"
+    },
+    "qat_w8/mmstar/dart_r050/completion.json": {
+      "bytes": 3538,
+      "sha256": "d9c915e73dd8c51e05a2147509d42bf0dee8e6999989ca951c65445e60ca9a5e"
+    },
+    "qat_w8/mmstar/dart_r050/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/dart_r050/job.json": {
+      "bytes": 1658,
+      "sha256": "7788d1d8b56e86a0ba64c5ed7e895cf361c54ad37f72d06e034c5b37a083e031"
+    },
+    "qat_w8/mmstar/dart_r050/progress_summary.json": {
+      "bytes": 1017,
+      "sha256": "539a63a208a380014ba46481ba3d8c3f783c2063521ae44a6fb0cd052335fb56"
+    },
+    "qat_w8/mmstar/dart_r050/runtime.json": {
+      "bytes": 58472,
+      "sha256": "641667e03d4b02743ff089a9c0613515a73940cd04c259ecda3c772694a94f1b"
+    },
+    "qat_w8/mmstar/dart_r050/telemetry-000.jsonl": {
+      "bytes": 16579,
+      "sha256": "a86fa1cfe6a9047473bbe2e9d297689bffe10abbef717457393aa149994fcd66"
+    },
+    "qat_w8/mmstar/dart_r050/validated.json": {
+      "bytes": 2326,
+      "sha256": "0b5cdbb839791c939395797463b726684f29a1fdb7145d97a00f44e7c228effd"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/completion.json": {
+      "bytes": 3945,
+      "sha256": "0b333d4d0c0214c3cd2a1f5660eef6957c02a9ef0a7850284bcdec99a44c86ca"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/job.json": {
+      "bytes": 1667,
+      "sha256": "d2aa961da6ae2787e5fea373f0a6f7b461773a037a828152b4aa406021eea259"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/progress_summary.json": {
+      "bytes": 1016,
+      "sha256": "7da690eb37055d7f62d496f219e9011b68ee3c3a3360151b7a357987d0035592"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/runtime.json": {
+      "bytes": 58472,
+      "sha256": "3d3815fbb0ac3b8fb498f7873eac31a97a33fe41f25b9f170590cda71c7058e0"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/telemetry-000.jsonl": {
+      "bytes": 17911,
+      "sha256": "7a2dce26155422268cace56fdb36f28f4e962b9922caab15293f662ae064b329"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/validated.json": {
+      "bytes": 2733,
+      "sha256": "dcb569a0d21fdec12d854eb15e7781c79a5a7352eec24b5c0031c482f49afafe"
+    },
+    "qat_w8/mmstar/fastv_r050/completion.json": {
+      "bytes": 3579,
+      "sha256": "bb8f171adb1a3b853a8ad80df7f1d38a562bdfb12893808fc46ca53342477e03"
+    },
+    "qat_w8/mmstar/fastv_r050/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/fastv_r050/job.json": {
+      "bytes": 1659,
+      "sha256": "e4ba4b342eb4ff033b79f80ec33f1e684f1e24be9a09c5a93982c3919ada1d46"
+    },
+    "qat_w8/mmstar/fastv_r050/progress_summary.json": {
+      "bytes": 1014,
+      "sha256": "d15dad9e352de1b2b613dca6bba29c31974938e23ef47b88ef34168fdfee4445"
+    },
+    "qat_w8/mmstar/fastv_r050/runtime.json": {
+      "bytes": 58472,
+      "sha256": "b2d9fd390920e37fdb1718bc43c6688ef70c2262e052da08d12fb30d5282e0ea"
+    },
+    "qat_w8/mmstar/fastv_r050/telemetry-000.jsonl": {
+      "bytes": 9258,
+      "sha256": "5bd63579902132153326b4d8e3bd8b4ff842ff168eee0816b8b4e3adcfcdfb75"
+    },
+    "qat_w8/mmstar/fastv_r050/validated.json": {
+      "bytes": 2367,
+      "sha256": "e878931961edca81fb559958196449083d18dd14f1336acf3aa5e71d381e0d6b"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/completion.json": {
+      "bytes": 3522,
+      "sha256": "23865ace2fe6a5d64b4d26ab0ce0b32bc5e4da1c902f5b09fe3d0e780a4fbb21"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/job.json": {
+      "bytes": 1669,
+      "sha256": "d4ea40f78bb55ab86d083d6b69556519f8ac9503be74ce99420d33d87a88670c"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/progress_summary.json": {
+      "bytes": 1016,
+      "sha256": "51453206bb541ef361efe08d207373e4d649150187938c1ceede0f2765a126a8"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/runtime.json": {
+      "bytes": 58472,
+      "sha256": "b2d9fd390920e37fdb1718bc43c6688ef70c2262e052da08d12fb30d5282e0ea"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/telemetry-000.jsonl": {
+      "bytes": 16328,
+      "sha256": "f9b439e9bb0e4b473d34deb908348490adf57b1574c319c20138dc29d5513f14"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/validated.json": {
+      "bytes": 2310,
+      "sha256": "797330152c3a94e85bef0b3765765d944bb39862ea100b1372730dd38b1faf7f"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/completion.json": {
+      "bytes": 3534,
+      "sha256": "18ec78388272790dde611222ad2d7014cf9ee36070c9dae980ee6875b5150f91"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/job.json": {
+      "bytes": 1663,
+      "sha256": "214672ee1fe446b69231f0ede6f181d83520e3266521850f55f77c37762c4a86"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/progress_summary.json": {
+      "bytes": 1015,
+      "sha256": "6fb884a9bac8f127ec7ae660e268d54bd7da40649707a408ecbae76976569d8d"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/runtime.json": {
+      "bytes": 58472,
+      "sha256": "b1713f513ef84d824bd6318738f27b952da120e60cf459def6e1743efa7c3ee6"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/telemetry-000.jsonl": {
+      "bytes": 26949,
+      "sha256": "7879c9fd5b9dbfe84fc5c9988023a9b41a389f3aebc63fcba761107d5d4e2907"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/validated.json": {
+      "bytes": 2322,
+      "sha256": "033d56320698910b5cedc4818c2cb517d9124ff5e97af2ad5f06f8815a7ad47a"
+    },
+    "qat_w8/model_provenance.json": {
+      "bytes": 3827,
+      "sha256": "1215be1ee7f5940aa43585ec76b9ad256701faccc5f9c206df1d25c4f82405df"
+    }
+  },
+  "gate": {
+    "contract": "w8_fp32_oracle_v3_dtype_scope",
+    "original_sha256": "c9b3a5c6fc6d8ee73945128c0f062be3b42f39f224c7117cfede934f49b6b4db",
+    "status": "passed"
+  },
+  "original_files_verified": {
+    "comparison.json": {
+      "bytes": 28765,
+      "sha256": "5eb53e8ff4c61acc905f0e4993f2bbc91bb232e57d3c6d6344893cf62dd67d34"
+    },
+    "datasets/image_assets.json": {
+      "bytes": 7396,
+      "sha256": "df497f36608345c4887f57abcf6990b1e8c7a63851baf5c5b234a0abc5bbd745"
+    },
+    "datasets/mmstar.json": {
+      "bytes": 113,
+      "sha256": "ded6c106d063fbb0a73c90b5f24ceb390823aea72e9bd4daff4cad1d584cf9a4"
+    },
+    "protocol.json": {
+      "bytes": 8586,
+      "sha256": "8236f3ccd7709289ebc5a494b8008133e199146208615e9dc739749c05253baa"
+    },
+    "qat_w8/mmstar/baseline_r100/COMPLETE.json": {
+      "bytes": 3378,
+      "sha256": "02c25cb5c97518136ffe46a7aa719a5e146dade54ff3577f0b3772887d7003f0"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/GPU_GO": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/GPU_READY": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/events.jsonl": {
+      "bytes": 28109,
+      "sha256": "a77363080fc19a1656619c8937762579e337c828f580e4acf00ac2071bec328c"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/heartbeat.json": {
+      "bytes": 573,
+      "sha256": "85a0918bb4353c22c76a341437fb88a92979b91fe845ba1d539b478121830fd8"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/job.json": {
+      "bytes": 2116,
+      "sha256": "9199f1b1c2536f0b82d115e3843bef7e37696085e59b3aec01a51454032a5d91"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/progress.log": {
+      "bytes": 6426,
+      "sha256": "32db3d6aae9fafcf76d4ee0ac3264cba4d33426800ac9ef6f1f9d206c94fd5f0"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/results.json": {
+      "bytes": 3080,
+      "sha256": "ad3abd2f73d25df02ccc6193eef014d49777ba41cea4cd3216fd4ba17194e6b3"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/results.json.rank0.jsonl": {
+      "bytes": 1148,
+      "sha256": "081d260f408e376dadc93aa9e0c9cbf33bd7a7f3bef89277dae56481d043a55b"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/runtime.json": {
+      "bytes": 58472,
+      "sha256": "ffaa299cc4e60b309ece7214e98c0470f2e93fafb08f140e2fb704e2e8694140"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/status.json": {
+      "bytes": 565,
+      "sha256": "260593330ca7482fe38e7afc300de2f6d2a5b50f9844afb793134cd151c2d2a9"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/telemetry.jsonl": {
+      "bytes": 2993,
+      "sha256": "bc771c079f133d90bc1e947bded37b1bfd5fb789be2dd7d46c4a3852ece71ccc"
+    },
+    "qat_w8/mmstar/baseline_r100/attempt_20261213T065911_102548Z/validated.json": {
+      "bytes": 2166,
+      "sha256": "c76cc784b9ec4a610e0d87550bd76ca84d448359b925127812576b924753ecf8"
+    },
+    "qat_w8/mmstar/dart_r050/COMPLETE.json": {
+      "bytes": 3558,
+      "sha256": "af90c1a069a14823a22e3b2e0386044d755004dfcddc28624640883ba8e96e86"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/GPU_GO": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/GPU_READY": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/events.jsonl": {
+      "bytes": 27906,
+      "sha256": "f5afab09acb052819cc5baddef2e981cf7d17d018a68e6b00bdf9391685eb1ba"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/heartbeat.json": {
+      "bytes": 569,
+      "sha256": "bb93f79d0155de19c34dfdc354be79f3e50f3b8b4e318c7771329f3dcb27c35e"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/job.json": {
+      "bytes": 2112,
+      "sha256": "ea31333bdd31d898c1f9e2336ba4e31484a469143fc8b812374742b3a33f293b"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/progress.log": {
+      "bytes": 6423,
+      "sha256": "ab6f0edf88796572b9a8a9c1a5032a1708f9e284f71a5f255aeab26f0c79b9d8"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/results.json": {
+      "bytes": 3080,
+      "sha256": "ad3abd2f73d25df02ccc6193eef014d49777ba41cea4cd3216fd4ba17194e6b3"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/results.json.rank0.jsonl": {
+      "bytes": 1148,
+      "sha256": "081d260f408e376dadc93aa9e0c9cbf33bd7a7f3bef89277dae56481d043a55b"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/runtime.json": {
+      "bytes": 58472,
+      "sha256": "641667e03d4b02743ff089a9c0613515a73940cd04c259ecda3c772694a94f1b"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/status.json": {
+      "bytes": 564,
+      "sha256": "e4e57b52075e8a1340201acee9d7cc7ac17ec9c6a55d3b1db40bafbc22cb8897"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/telemetry.jsonl": {
+      "bytes": 16690,
+      "sha256": "68bda92ddd686aa24d1e993a3cc6dd4aed57f5f37576f37045cbddbf461871b9"
+    },
+    "qat_w8/mmstar/dart_r050/attempt_20261213T070108_518443Z/validated.json": {
+      "bytes": 2346,
+      "sha256": "7f53fadaa16194a7c2c02732e8c191d6cd39a00222ecf8be127811da7886a242"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/COMPLETE.json": {
+      "bytes": 3965,
+      "sha256": "9be48138b3219e1bfde4ecf070fd150109be3f45604a8117a698ed5aec41123e"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/GPU_GO": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/GPU_READY": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/events.jsonl": {
+      "bytes": 28321,
+      "sha256": "52c187e0119f0152812e7e829ffe24f62d6d542e321d82211d8a09400d8c82f5"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/heartbeat.json": {
+      "bytes": 578,
+      "sha256": "8d54de13d92d0fa4e814130980216846c75937089c2533da50bfe8fb7f1c0f12"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/job.json": {
+      "bytes": 2121,
+      "sha256": "1fa281204302443db1888d3d2a95243be66273b609f7fdc75d966488b2b7addc"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/progress.log": {
+      "bytes": 6408,
+      "sha256": "0eacb2c43abe31339db6be354f6959a58d8d395c502e896b76723ce7f97e404c"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/results.json": {
+      "bytes": 3080,
+      "sha256": "ad3abd2f73d25df02ccc6193eef014d49777ba41cea4cd3216fd4ba17194e6b3"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/results.json.rank0.jsonl": {
+      "bytes": 1148,
+      "sha256": "081d260f408e376dadc93aa9e0c9cbf33bd7a7f3bef89277dae56481d043a55b"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/runtime.json": {
+      "bytes": 58472,
+      "sha256": "3d3815fbb0ac3b8fb498f7873eac31a97a33fe41f25b9f170590cda71c7058e0"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/status.json": {
+      "bytes": 571,
+      "sha256": "34d80d44f5223b2bff9209089f6fb930d3e25d767c7bad4d32925a045ef591d4"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/telemetry.jsonl": {
+      "bytes": 18022,
+      "sha256": "dab89a62cf81bc3de7db48119480b9ddad1cf76d8f165dffb10820fd6f813348"
+    },
+    "qat_w8/mmstar/dynamic_fastv_r050/attempt_20261213T070023_215897Z/validated.json": {
+      "bytes": 2753,
+      "sha256": "2afb4dcb0fc065f599fa7fa073c01780a1462a02e5096fe635d43b4c7db2b0b4"
+    },
+    "qat_w8/mmstar/fastv_r050/COMPLETE.json": {
+      "bytes": 3599,
+      "sha256": "b1d1d19e2e669c4046023fbe9df3732e79ea2622a6a73d7db524051a7e2f6738"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/GPU_GO": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/GPU_READY": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/events.jsonl": {
+      "bytes": 27962,
+      "sha256": "458d18c20b0d0ddc4a19878b1b760863c081ef9260f8da8b2f5a42b1ad12562a"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/heartbeat.json": {
+      "bytes": 571,
+      "sha256": "51bb0edf7d02bdb557966956b52b9c4e78db3bcea831d6d7df4bdfebd2771e1d"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/job.json": {
+      "bytes": 2113,
+      "sha256": "1f908b7f2f97e5e19c1326f91a0d188a1af7eed349fb471069dd72bc951109f4"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/progress.log": {
+      "bytes": 6421,
+      "sha256": "e0f5171c072217dc29310befeae4c33b91136230ffdadf5d261dfe25216c2294"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/results.json": {
+      "bytes": 3080,
+      "sha256": "ad3abd2f73d25df02ccc6193eef014d49777ba41cea4cd3216fd4ba17194e6b3"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/results.json.rank0.jsonl": {
+      "bytes": 1148,
+      "sha256": "081d260f408e376dadc93aa9e0c9cbf33bd7a7f3bef89277dae56481d043a55b"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/runtime.json": {
+      "bytes": 58472,
+      "sha256": "b2d9fd390920e37fdb1718bc43c6688ef70c2262e052da08d12fb30d5282e0ea"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/status.json": {
+      "bytes": 566,
+      "sha256": "38e0cdfe6a91f968987c8a1993b4f79fbbb9b5d73bb8010c6198ccd8b97ccfd7"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/telemetry.jsonl": {
+      "bytes": 9369,
+      "sha256": "542882646182aab0ba6f93db703d522c3090f390db178578c0c30b3691bd449c"
+    },
+    "qat_w8/mmstar/fastv_r050/attempt_20261213T065947_834360Z/validated.json": {
+      "bytes": 2387,
+      "sha256": "8a54359428e7b3989bad77f271c351e77644cf59f3c5ccd55911693e030038a6"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/COMPLETE.json": {
+      "bytes": 3542,
+      "sha256": "a3b3b6ec0caddf6c607c64e9d99bbc22062857ec14e354af1b442e7adce2a610"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/GPU_GO": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/GPU_READY": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/events.jsonl": {
+      "bytes": 28405,
+      "sha256": "8142145754509e369976f97c3348e4cbfc68ce0f3dbce2ee902490f8041ead39"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/heartbeat.json": {
+      "bytes": 580,
+      "sha256": "f2edc2e817972dba28448b84766b66444a30609a83f925fc43576a8bef45f80e"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/job.json": {
+      "bytes": 2123,
+      "sha256": "43aad10f51f6a8f938f82055f31e0733a4f4c317fb341c1e832efdb95ca8e61c"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/progress.log": {
+      "bytes": 6422,
+      "sha256": "d2005e35b9b4879f700b0f94a7b94514894d237391a99ffa01a50a5106f33805"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/results.json": {
+      "bytes": 3080,
+      "sha256": "ad3abd2f73d25df02ccc6193eef014d49777ba41cea4cd3216fd4ba17194e6b3"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/results.json.rank0.jsonl": {
+      "bytes": 1148,
+      "sha256": "081d260f408e376dadc93aa9e0c9cbf33bd7a7f3bef89277dae56481d043a55b"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/runtime.json": {
+      "bytes": 58472,
+      "sha256": "b2d9fd390920e37fdb1718bc43c6688ef70c2262e052da08d12fb30d5282e0ea"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/status.json": {
+      "bytes": 575,
+      "sha256": "bbda0c3b58b7b700a1dc9d909f73e4e4acdaa69151d6134c9912ecab58f85a43"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/telemetry.jsonl": {
+      "bytes": 16439,
+      "sha256": "ea4f9b083aaca110db82462a1e51a93716aa5fbf3d1766e9648c6e0026640c10"
+    },
+    "qat_w8/mmstar/sparsevlm_fixed_r050/attempt_20261213T070144_431604Z/validated.json": {
+      "bytes": 2330,
+      "sha256": "a1deaf06b43a288523f946b5f763ca01ef01254f9825fdd1c831c34af2f5d355"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/COMPLETE.json": {
+      "bytes": 3554,
+      "sha256": "75ca816fabf82f6013342e40c3fdaaf36c56874cd1529167392c2baa01b15f99"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/GPU_GO": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/GPU_READY": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/events.jsonl": {
+      "bytes": 28145,
+      "sha256": "f890c3af70c0e1ffa33e0f56a04dee069bb0059ad9d283acf6c521afd090ee6b"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/exit.json": {
+      "bytes": 22,
+      "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/heartbeat.json": {
+      "bytes": 573,
+      "sha256": "70199da31395d3cdb4b35e36f40c430402386a93dc56a962657b889e49cbfe4d"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/job.json": {
+      "bytes": 2117,
+      "sha256": "b7a16352ed3ae93e36c7b4d657aadd0de601608aaac4dbccf763cc1bb721ec00"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/progress.log": {
+      "bytes": 6422,
+      "sha256": "fb996ecf249f6eaa514eababb44e9f6b9abe106d8b13f31f4c85c789bb1af0ed"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/results.json": {
+      "bytes": 3080,
+      "sha256": "ad3abd2f73d25df02ccc6193eef014d49777ba41cea4cd3216fd4ba17194e6b3"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/results.json.rank0.jsonl": {
+      "bytes": 1148,
+      "sha256": "081d260f408e376dadc93aa9e0c9cbf33bd7a7f3bef89277dae56481d043a55b"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/runtime.json": {
+      "bytes": 58472,
+      "sha256": "b1713f513ef84d824bd6318738f27b952da120e60cf459def6e1743efa7c3ee6"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/status.json": {
+      "bytes": 567,
+      "sha256": "8e9c247e28e2f44e9a539eaadd117b7e622f443d87b9c1e961929f529d2a6479"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/telemetry.jsonl": {
+      "bytes": 27060,
+      "sha256": "3b357afe844204fc5c493ec01d135f550439b40b7c54693857847edf69221b45"
+    },
+    "qat_w8/mmstar/sparsevlm_r050/attempt_20261213T070220_734258Z/validated.json": {
+      "bytes": 2342,
+      "sha256": "8466902c7d62833ea6f641865b5605e76d31ba1018efea1acc144f7d8520f6fe"
+    },
+    "qat_w8/model_provenance.json": {
+      "bytes": 4734,
+      "sha256": "aa66560a21ce7d4b4898b0a30bd92759aa94e5b6c55288b28acd16856d4be1f5"
+    }
+  },
+  "schema": "grace_run_audit_v1"
+}

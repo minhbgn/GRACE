@@ -1,0 +1,36 @@
+{
+  "available": true,
+  "errors": 0,
+  "first_event_utc": "2026-12-13T06:59:11.188339+00:00",
+  "last_event_utc": "2026-12-13T06:59:44.855343+00:00",
+  "request_coverage_complete": true,
+  "requests": [
+    {
+      "completed": 1,
+      "elapsed_seconds": 24.353384256362915,
+      "generated_tokens": 2,
+      "index": 0,
+      "input_visual_tokens": 192,
+      "request_seconds": 6.0925673469901085
+    },
+    {
+      "completed": 2,
+      "elapsed_seconds": 28.95474886894226,
+      "generated_tokens": 2,
+      "index": 1,
+      "input_visual_tokens": 176,
+      "request_seconds": 4.546898387372494
+    },
+    {
+      "completed": 3,
+      "elapsed_seconds": 33.580509662628174,
+      "generated_tokens": 2,
+      "index": 2,
+      "input_visual_tokens": 176,
+      "request_seconds": 4.608455203473568
+    }
+  ],
+  "timing_scope": "Worker elapsed includes loading; request time includes fixed-output profiles. Controller preflight/queue excluded.",
+  "warnings": 0,
+  "worker_elapsed_seconds": 33.66719627380371
+}

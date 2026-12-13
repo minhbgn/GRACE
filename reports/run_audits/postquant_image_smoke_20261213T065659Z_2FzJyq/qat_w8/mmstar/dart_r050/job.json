@@ -1,0 +1,68 @@
+{
+  "controller_pid": 263488,
+  "gpu": "0",
+  "limit": 3,
+  "method": "dart",
+  "model": "qat_w8",
+  "policy": {
+    "attention": "sdpa",
+    "deployment_validated": false,
+    "dynamic_fastv_mode": "uncached_full_prefix",
+    "fastv_score_layer": 1,
+    "feature_reduction": {
+      "dart": {
+        "image_pivots": 4,
+        "score_layers": [
+          1
+        ],
+        "text_pivots": 4
+      },
+      "sparsevlm": {
+        "cluster_fraction": 0.1,
+        "rank_atol": 1e-08,
+        "rank_rtol": 1e-05,
+        "recycle_fraction": 0.3,
+        "score_layers": [
+          1,
+          5,
+          14
+        ]
+      },
+      "sparsevlm_fixed": {
+        "score_layers": [
+          1
+        ]
+      }
+    },
+    "feature_reduction_budget_semantics": {},
+    "feature_reduction_gate_sha256": "4632d96982485fbb89c9df4e65bb3fbbde707f1785ca594bb4c55d7455967322",
+    "image_max_pixels": 589824,
+    "image_min_pixels": 4096,
+    "max_new_tokens": 256,
+    "methods": [],
+    "profile_repeats": 3,
+    "profile_samples": 3,
+    "profile_tokens": 32,
+    "profile_warmup": 1,
+    "retentions": [
+      1.0,
+      0.5
+    ],
+    "seed": 42,
+    "w8_gate_contract": "w8_fp32_oracle_v3_dtype_scope",
+    "w8_gate_sha256": "c9b3a5c6fc6d8ee73945128c0f062be3b42f39f224c7117cfede934f49b6b4db",
+    "w8_precision_policy": {
+      "allow_fp16": false,
+      "model_dtype": "torch.bfloat16",
+      "synthetic_dtypes": [
+        "torch.bfloat16"
+      ]
+    },
+    "w8_quality_status": "requires separate paired dense/packed evaluation",
+    "w8_runtime": "packed"
+  },
+  "reserve_gpus": true,
+  "retention": 0.5,
+  "suite": "mmstar",
+  "w8_runtime": "packed"
+}
