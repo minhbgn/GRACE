@@ -1,6 +1,21 @@
 # Approach A1: post-quantization visual token reduction on LoRA-QAT W8A16
 
-**Current implementation packet — 10 December:** start at
+**13 December 2026 · Static 004 reviewed.** All 24 cells completed. Read the
+[image and video results](static_004_review_20261213.md) and the
+[proposed next GPU commands](static_004_review_20261213.md#proposed-server-packet).
+Preserve the static packet. Next are method-specific correctness checks and a
+single-image smoke after budget approval. Dynamic FastV, DART and SparseVLM
+have no pretrained GPU results in this bundle. Earlier commands and status
+tables below describe previous stages.
+
+[Current implementation and Dec 13 diary](IMPLEMENTATION.md) ·
+[Future investigation](#future-investigation-of-input-length-adaptive-pruning) ·
+[Historical fixes](IMPLEMENTATION_HISTORY.md)
+
+<details>
+<summary>Historical status and commands from 8–10 December 2026</summary>
+
+**Historical implementation packet — 10 December:** start at
 [IMPLEMENTATION.md](IMPLEMENTATION.md) and the
 [static image/video run guide](../../evaluation/docs/README_postquant_static.md).
 Static FastV is prepared with deployed W8 controls, all supported single-image
@@ -31,7 +46,7 @@ historical context.
 
 **Created:** 2026-12-08 (Asia/Singapore).  
 **Updated:** 2026-12-08 — static implementation, W4/W8 correction and manual handoff.  
-**Status:** Static FastV and experimental packed W8 implemented locally; BF16-default v3 validation with opt-in `--allow-fp16` is implemented. Fresh GPU validation pending; use the [current manual packet](IMPLEMENTATION.md#current-bf16-default-v3-packet--8-december).
+**Status:** Static FastV and experimental packed W8 implemented locally; BF16-default v3 validation with opt-in `--allow-fp16` is implemented. Fresh GPU validation pending; use the [current manual packet](IMPLEMENTATION_HISTORY.md#current-bf16-default-v3-packet--8-december).
 **Target:** `Qwen3-VL-2B-LoRA-QAT-W8A16`, frozen CE-only LoRA-QAT checkpoint.  
 **Method order:** fresh W8 controls → static FastV → dynamic FastV, DART and SparseVLM local development after user-reported server start.
 
@@ -40,9 +55,9 @@ full-model packed/dense logit parity, before FastV selection. All 196 CUDA weigh
 reconstructions and same-feature packed native/static outputs are bitwise exact;
 eight greedy tokens match. Retained real-activation probes identify default dense
 BF16 reduction as a large contributor, but disabling it alone does not make the
-full-model comparison pass. See the [diagnosis and proposed gate correction](IMPLEMENTATION.md#diagnostic-review--8-december-1618-sgt).
+full-model comparison pass. See the [diagnosis and proposed gate correction](IMPLEMENTATION_HISTORY.md#diagnostic-review--8-december-1618-sgt).
 The original failed status remains. The user approved the numerical contract
-revision; [FP32-oracle v2 is implemented](IMPLEMENTATION.md#approved-fp32-oracle-v2-implementation)
+revision; [FP32-oracle v2 is implemented](IMPLEMENTATION_HISTORY.md#approved-fp32-oracle-v2-implementation)
 and **66 CPU tests pass**. Fresh real-checkpoint GPU validation remains pending.
 This validation change requires **no retraining, re-export or new dependencies**.
 
@@ -50,13 +65,13 @@ This validation change requires **no retraining, re-export or new dependencies**
 linear invocations and the complete static FastV adapter/cache checks. Only
 synthetic kernel checks block acceptance. The old compact summary omitted the
 failed cases; this reporting defect is fixed locally (25 targeted CPU tests
-pass). Read the [new diagnosis and JSON-only extraction](IMPLEMENTATION.md#v2-synthetic-kernel-failure-review--8-december-1724-sgt)
+pass). Read the [new diagnosis and JSON-only extraction](IMPLEMENTATION_HISTORY.md#v2-synthetic-kernel-failure-review--8-december-1724-sgt)
 before requesting any further GPU run. The synthetic root cause remains unknown
 until those existing report entries are inspected; acceptance remains failed.
 
 **Monitoring:** New launches print readable progress, warnings/errors and 30-second
 heartbeats to per-attempt `progress.log` under this experiment's ignored
-`outputs/`. See the [manual health workflow](IMPLEMENTATION.md#logging-and-health-checks-without-agent-server-access)
+`outputs/`. See the [manual health workflow](IMPLEMENTATION_HISTORY.md#logging-and-health-checks-without-agent-server-access)
 for live viewing, saved controller logs and compact diagnostics to share with the
 local agent. A heartbeat establishes liveness, not correctness or progress.
 
@@ -69,6 +84,8 @@ checks, environment setup and bounded manual commands. The first user-run GPU
 diagnostic reached W8 packing and failed the loader's FP32 saved-scale assertion.
 Subsequent user-run attempts passed conversion and reached full-model numerical
 comparison; see the latest evidence above. These are not passed FastV GPU gates.
+
+</details>
 
 ## Research scope and A1 reference
 
@@ -314,6 +331,29 @@ Fresh W8 baseline-ablation accuracy/runtime measurements are required. W4
 within-run subset backtests remain useful without asserting that old W4 timing
 predicts future W8 wall time within 5%.
 
+## Future investigation of input-length-adaptive pruning
+
+**Defer until the planned method comparisons are complete.** Could the
+original visual-token count help decide when to prune and how much to retain?
+In [static FastV 004](static_004_review_20261213.md#image-results), model-time
+speedups at 50% retention were 0.914×, 0.957×, 1.058× and 1.210× across the
+0–128, 129–256, 257–384 and 385–576 visual-token bins. The pattern persisted
+when paired answers had equal lengths. All seven image suite scores fell.
+The audit lacks per-bin image quality, and the mix of tasks varies by bin.
+Treat 256 tokens as a bin boundary, not a validated cutoff.
+
+A later experiment could bypass pruning on short visual inputs and test
+higher retention on intermediate inputs. Choose the mapping on development
+data, freeze it, then compare against unpruned W8 and the same selector at
+fixed retention on disjoint examples. Choose once from the original visual
+count before pruning. Dynamic FastV separately changes which tokens survive
+at each generation step.
+
+Report per-suite and within-suite bin quality, cutoffs, actual decoder work,
+selector overhead, peak memory and both actual and fixed-output latency.
+Check whether savings persist beyond SEED-Bench image and whether the policy
+reduces the worst task-specific accuracy loss. Keep video thresholds separate.
+
 ## Fixed video subsets for ongoing integration research
 
 Full video evaluation can take days. After image correctness, use one frozen,
@@ -463,7 +503,7 @@ code in GRACE, experiment configuration/results here, and project planning in
 Distillation. Commit/synchronize only with authorization through the established
 workflow.
 
-| Milestone | Status / required evidence |
+| Milestone | Historical planning status from 8 December |
 | --- | --- |
 | W8-first A1 plan | Static implementation exists; no server inference performed |
 | Completed W4 baseline and full evaluated video populations | Historical reference and within-W4 subset backtesting; rerun baseline ablations on W8 |

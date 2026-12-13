@@ -1,0 +1,64 @@
+{
+  "schema": "grace_method_comparison_plan_v1",
+  "revision": "2026-12-12-proposed-1",
+  "approval_status": "proposed",
+  "human_review_required": true,
+  "scope": "CPU analysis of curated single-image W8 method matrices; no GPU dispatch or scientific gate promotion",
+  "registration": "Prospective proposal for unseen follow-on results. Historical pilot results were already reviewed and the current server run was already in progress; this is not preregistration of either.",
+  "methods": ["baseline", "fastv", "dynamic_fastv", "dart", "sparsevlm_fixed", "sparsevlm"],
+  "required_image_suites": ["hallusionbench", "mmbench", "scienceqa", "ai2d", "mmmu", "seedbench_img", "mmstar"],
+  "visual_token_bin_upper_bounds": [128, 256, 384, 576],
+  "hypotheses": [
+    {
+      "id": "H1",
+      "claim": "Decoder savings from visual pruning increase with the original visual-token count.",
+      "diagnostic": "Within each suite and matched control population, show paired latency, token-layer work and output-length equality in the fixed original-input bins. Use fixed-output profiles where recorded; mark absent bins and small profile samples. Do not substitute final retained count for original input length.",
+      "falsification": "Larger-input bins show no greater savings, or the apparent trend disappears when output lengths/profile coverage are considered.",
+      "limitation": "Descriptive timing bins do not establish a causal trend or per-bin quality; curated image scores are suite aggregates. No significance test or minimum sample size is approved."
+    },
+    {
+      "id": "H2",
+      "claim": "Selection overhead can erase decoder savings, particularly for short visual inputs and repeated dynamic selection.",
+      "diagnostic": "Show measured selector seconds/calls, decoder seconds and net control-minus-method decoder time. Compare net savings with the algebraic savings after subtracting selector time from method decoder time; selector is already inside decoder.",
+      "falsification": "No observed positive algebraic decoder saving becomes zero/negative net saving in the measured paired cells.",
+      "limitation": "This subtraction is bookkeeping, not a selector-disabled causal ablation; probes, scheduling and other effects may interact."
+    },
+    {
+      "id": "H3",
+      "claim": "Quality sensitivity differs by suite; a pooled score can hide a harmful task-specific regression.",
+      "diagnostic": "Report each suite's recorded task score, absolute percentage-point change and cutoff count. Apply every proposed loss limit per suite, requiring coverage of all seven image suites. Do not average distinct task scores for selection.",
+      "falsification": "No suite exceeds the selected proposed loss limit once completion/cutoff/scoring issues are resolved.",
+      "limitation": "Point estimates are screening observations, not noninferiority evidence. Group-aware task-score uncertainty and resolution of truncations are required in human scientific review."
+    },
+    {
+      "id": "H4",
+      "claim": "Dynamic reranking may preserve useful candidates, but uncached prefix recomputation can overwhelm pruning savings.",
+      "diagnostic": "Compare full measured per-step/layer work, recomputation work, selection calls, task-score changes and actual/fixed-output timing against static FastV on the same population. No speed claim from final KV size or nominal retention.",
+      "falsification": "No quality gain is observed, or a gain is accompanied by runtime/memory costs outside the proposed tradeoff profile.",
+      "limitation": "Different output lengths are explicitly flagged. Actual-answer work is not a measurement of work in separate fixed-output profiles."
+    }
+  ],
+  "screening_profiles": {
+    "no_observed_quality_loss": {
+      "max_score_loss_pp": 0,
+      "min_fixed_output_speedup": 1.05,
+      "min_actual_speedup": 1.0,
+      "max_peak_memory_growth_fraction": 0
+    },
+    "bounded_quality_tradeoff": {
+      "max_score_loss_pp": 1.0,
+      "min_fixed_output_speedup": 1.10,
+      "min_actual_speedup": 1.0,
+      "max_peak_memory_growth_fraction": 0
+    }
+  },
+  "screening_rules": [
+    "Both profiles are unapproved proposals. Meeting a screen means needs human review, never accepted or scientific_gate_pass.",
+    "Require complete paired controls, reconciled work, positive packed-W8 calls, known zero cutoffs in both arms and recorded passed method-specific numerical prerequisites.",
+    "Reject point-estimate screen when any required suite violates a bound; missing suite/evidence makes the all-suite decision incomplete. Retentions are not selected from the best suite.",
+    "Threshold equality meets the mechanical bound. Speedup is control/method latency; 1.05x is not a claim of 5 percent lower latency.",
+    "Preserve BF16 default/FP16 opt-in guards, source/model/data/policy binding, native/cache/positions/DeepStack checks and all existing numerical tolerances.",
+    "Video remains outside these image screening profiles. Preserve the existing 5 percent relative accuracy/runtime subset backtest and medium-video fixed-output median >1 with every paired repeat >1; neither alone establishes scientific quality acceptance.",
+    "Do not authorize configurations, tune nominal retentions to new equal-work budgets, change a running experiment, or launch GPU work from this analysis."
+  ]
+}

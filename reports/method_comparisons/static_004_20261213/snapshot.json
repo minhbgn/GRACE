@@ -1,0 +1,13 @@
+{
+  "schema": "grace_method_plan_snapshot_v1",
+  "plan_sha256": "6dcde56139afdd49b817781a39c66ae172f70ca8cd0b37c8fadb3e1db1facfa8",
+  "frozen_at_utc": "2026-12-13T05:54:36.242596+00:00",
+  "approval_status": "proposed",
+  "retrospective_registration": false,
+  "reads_results": true,
+  "source_sha256": {
+    "evaluation/audits/compare_token_methods.py": "83b14fe719f92c8de23b2e2c0da0aaff859558db61f4dd251af7e2bc3c7c3c1c",
+    "evaluation/audits/review_run_audit.py": "aabf17ddba9d2b64ffa2637abef2fb0a3e0d0bb324254a248312055b416e6d00",
+    "evaluation/audits/export_run_audit.py": "b935baf171d9c3609983d4f04021f2438619b8e455d5e30ec62300c86ddc1c79"
+  }
+}
