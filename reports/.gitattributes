@@ -1,2 +1,4 @@
 # Bundle manifests hash LF bytes; keep checkout line endings stable across machines.
 run_audits/** text eol=lf
+# CRLF inside a compressed telemetry stream is part of the hashed payload.
+run_audits/**/*.jsonl.gz binary !eol

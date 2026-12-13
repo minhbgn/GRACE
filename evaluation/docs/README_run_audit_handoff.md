@@ -1,5 +1,57 @@
 # Return a completed run for local audit
 
+## Full static image and video results
+
+For a completed `postquant_static_w8_v1` run, use the
+[dedicated exporter](README_postquant_static.md#one-result-handoff) if the
+48 MiB packet limit is reached. The 13 December user export of
+`postquant_static_004_20261213T050159_935831Z` already succeeded with
+`--max-total-mib 128`. Keep that bundle intact. No new export is needed.
+
+Before staging, confirm that the exporting GRACE checkout has the binary
+rule in `reports/.gitattributes`. From the GRACE root run
+
+```bash
+BUNDLE=reports/run_audits/postquant_static_004_20261213T050159_935831Z
+python evaluation/audits/export_postquant_static.py verify "$BUNDLE"
+git check-attr text eol -- "$BUNDLE/qat_w8/videommmu_perception/fastv_r050/telemetry-000.jsonl.gz"
+sha256sum "$BUNDLE/manifest.json"
+```
+
+Expect `text: unset` and `eol: unspecified`. Stop if Git would normalize
+gzip bytes. Retain the manifest digest for comparison on receipt.
+Review all files for confidentiality and redistribution, including compressed
+records. After approved staging of the exact bundle, check what Git will store
+before any commit. This check compares the entire index subtree with the
+verified working files, including the manifest.
+
+```bash
+python evaluation/audits/export_postquant_static.py verify "$BUNDLE" &&
+python - "$BUNDLE" <<'PY'
+from pathlib import Path
+import subprocess, sys
+root = Path(sys.argv[1])
+files = {p.as_posix() for p in root.rglob('*') if p.is_file()}
+entries = subprocess.check_output(['git', 'ls-files', '-s', '-z', '--', str(root)]).decode().split('\0')
+for entry in filter(None, entries):
+    metadata, name = entry.split('\t', 1)
+    mode, oid, stage = metadata.split()
+    raw = subprocess.check_output(['git', 'hash-object', '--no-filters', '--', name], text=True).strip()
+    if stage != '0' or mode != '100644' or name not in files or raw != oid:
+        raise SystemExit(f'Unexpected or changed staged file: {name}')
+    files.remove(name)
+if files:
+    raise SystemExit(f'Missing {len(files)} staged files')
+print('Every staged bundle file matches the verified bytes.')
+PY
+```
+
+The [synchronization procedure below](#review-commit-and-synchronize-manually)
+requires clean children and compatible history. Stop if either side has
+uncommitted work or divergent commits. On receipt compare the manifest digest,
+repeat the packet verification and run the
+[bounded CPU review](README_cpu_review_and_reference.md#review-a-returned-audit-bundle).
+
 Coding agents stay on the local machine. After reviewed code has been committed
 and synchronized, the user runs this collector manually on the server holding
 the outputs. It reads saved evidence with the Python standard library; no GPU,
