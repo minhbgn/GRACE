@@ -207,7 +207,7 @@ def main():
     parser.add_argument('--retry-failed', action='store_true', help='Only after diagnosing worker failure')
     args = parser.parse_args()
     if args.output is None:
-        args.output = p.EXP/'outputs/postquant_joint_001' if args.with_video else DEFAULT
+        args.output = p.EXP/'outputs/postquant_joint_002' if args.with_video else DEFAULT
     if args.action == 'gate':
         if not args.with_video or not args.gpus or len(args.gpus) != 1:
             parser.error('gate requires --with-video and one --gpus index')
@@ -270,7 +270,10 @@ def main():
                 print('Verified existing video gate',gate)
             elif args.action == 'gate':
                 from evaluation.tests.check_video_reducers import run_gate
-                report = run_gate(model,frozen,gpu)
+                # Retain numerical evidence even if a later gate assertion fails.
+                diagnostic = gate.parent / ('vision_' + stamp() + '.json')
+                print('Vision diagnostics:', diagnostic, flush=True)
+                report = run_gate(model,frozen,gpu,save_vision=lambda value: pin(diagnostic,value))
                 v.validate_gate(frozen,report)
                 pin(gate,report)
                 print('Video gate passed',gate)

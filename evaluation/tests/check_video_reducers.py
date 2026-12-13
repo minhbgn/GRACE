@@ -119,15 +119,126 @@ def adapter_checks(model, features, policy, method, groups, chunk=512, cap=3):
     return checks, trace
 
 
-def run_gate(model_path, frozen, gpu):
+def _vision_features(visual, pixels, grid):
+    """Native vision calls on a preloaded clip, independent of streaming and its offsets."""
+    result = visual(pixels, grid_thw=grid, return_dict=True)
+    return [result.pooler_output, *result.deepstack_features]
+
+
+def _grouped_reference(visual, pixels, grid):
+    groups, h, w = grid[0].tolist()
+    group_grid = grid.new_tensor([[1, h, w]])
+    outputs = [_vision_features(visual, part, group_grid)
+               for part in pixels.reshape(groups, h*w, -1).unbind()]
+    return [torch.cat(parts).cpu() for parts in zip(*outputs, strict=True)]
+
+
+def _fp32_control(visual, pixels, grid):
+    """Compare both launch geometries on a separate vision-only copy of the stored weights."""
+    import copy
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+    from evaluation.protocols.w8_parity_diagnostics import fp32_reference_precision
+
+    cudnn = torch.backends.cudnn
+    with fp32_reference_precision(pixels.device.type), sdpa_kernel(SDPBackend.MATH), cudnn.flags(
+            enabled=cudnn.enabled, benchmark=cudnn.benchmark, deterministic=cudnn.deterministic,
+            allow_tf32=False):
+        reference = copy.deepcopy(visual).float().eval()
+        rounded = pixels.float()
+        whole = [x.cpu() for x in _vision_features(reference, rounded, grid)]
+        grouped = _grouped_reference(reference, rounded, grid)
+    return grouped, whole
+
+
+def _vision_stats(actual, expected, tolerance):
+    from evaluation.protocols.w8_parity_diagnostics import comparison_stats
+    return [comparison_stats(a, b, atol=tolerance, rtol=tolerance)
+            for a, b in zip(actual, expected, strict=True)]
+
+
+@torch.no_grad()
+def check_vision(model, inputs):
+    """Separate streaming correctness from native BF16 batch-shape sensitivity."""
+    from contextlib import ExitStack
+    from evaluation.protocols import postquant_videos as v
+    from evaluation.protocols.postquant_video_worker import streamed_vision
+    from evaluation.protocols.video_memory_runtime import host_features
+    from evaluation.protocols.token_reduction_runtime import prepare_features
+    from evaluation.protocols.w8_parity_diagnostics import full_precision_reduction, precision_settings
+
+    grid = inputs['video_grid_thw']
+    groups, height, width = grid[0].tolist()
+    pixels = inputs['pixel_values_videos'].to(grid.device)
+    visual = model.model.visual
+    rounded = pixels.to(torch.bfloat16)
+    # Capture where the two *native* launches first differ. Keep activations
+    # only for this small clip and only on the host. No tensors go in reports.
+    stages = [('patch_embed', visual.patch_embed)]
+    stages.extend((f'block_{i}', block) for i,block in enumerate(visual.blocks))
+    stages.append(('merger', visual.merger))
+    snapshots = {name: [] for name,_ in stages}
+
+    def capture(name):
+        def hook(module, args, output):
+            snapshots[name].append(output.detach().cpu())
+        return hook
+
+    with ExitStack() as stack:
+        for name,module in stages:
+            stack.callback(module.register_forward_hook(capture(name)).remove)
+        full = host_features(prepare_features(model, dict(inputs,pixel_values_videos=pixels)))
+        grouped = _grouped_reference(visual, rounded, grid)
+    stage_stats = []
+    for name,_ in stages:
+        whole,*parts = snapshots.pop(name)
+        p.require(len(parts) == groups, 'Incomplete vision probe: ' + name)
+        diff = (torch.cat(parts).float()-whole.float()).abs()
+        stage_stats.append(dict(name=name, max_abs=float(diff.max()), different=int(diff.count_nonzero())))
+    with streamed_vision(model):
+        features = host_features(prepare_features(model, inputs))
+    with streamed_vision(model, chunk=groups):
+        uncut = host_features(prepare_features(model, inputs))
+
+    mask = inputs['input_ids'].cpu() == model.config.video_token_id
+    text = model.model.get_input_embeddings()(inputs['input_ids']).cpu()
+    p.require(all(torch.equal(x[2],mask) and torch.equal(x[1],full[1])
+                  and torch.equal(x[0][~mask],text[~mask]) for x in (features,uncut,full)),
+              'Video mask, positions or text embeddings changed')
+    n = int(mask.sum())
+    p.require(n == groups*height*width//visual.spatial_merge_size**2 and
+              len(grouped) == 1 + len(visual.deepstack_visual_indexes),
+              'Incomplete visual or DeepStack coverage')
+    # Native per-group outputs must match in their original temporal order.
+    # Also exercise the entire streaming path with one whole-clip chunk.
+    def rows(x):
+        return [x[0][mask], *x[3]]
+    # Repeat the historical GEMM diagnostic on native vision alone. Never
+    # change the precision settings used to produce the decoder input.
+    settings = precision_settings()
+    with full_precision_reduction():
+        precise = _grouped_reference(visual, rounded, grid)
+        precise_full = [x.cpu() for x in _vision_features(visual, rounded, grid)]
+    split32, full32 = _fp32_control(visual, rounded, grid)
+    p.require(precision_settings() == settings, 'Vision diagnostic altered matmul settings')
+    report = dict(contract=v.VISION_CONTRACT, grid=grid[0].tolist(), structure_exact=True,
+                  precision_settings=settings,
+                  bf16_reduced_reduction_disabled=_vision_stats(precise,precise_full,.01),
+                  grouped_bf16=_vision_stats(rows(features),grouped,0.),
+                  whole_bf16=_vision_stats(rows(uncut),rows(full),0.),
+                  cross_shape_fp32=_vision_stats(split32,full32,.01),
+                  cross_shape_bf16=_vision_stats([features[0],*features[3]],[full[0],*full[3]],.01),
+                  stages=stage_stats)
+    return features,report
+
+
+def run_gate(model_path, frozen, gpu, *, save_vision=None):
     from transformers import AutoProcessor
     from evaluation.protocols import postquant_videos as v
-    from evaluation.protocols.postquant_video_worker import resolved_rows, rendered_rows, streamed_vision
+    from evaluation.protocols.postquant_video_worker import resolved_rows, rendered_rows
     from evaluation.protocols.video_protocol import local_video
-    from evaluation.protocols.video_memory_runtime import adaptive_video_inputs, host_features
+    from evaluation.protocols.video_memory_runtime import adaptive_video_inputs
     from evaluation.protocols.video_fastv_runtime import validate_video_inputs
     from evaluation.protocols.video_fastv_contract import require_environment
-    from evaluation.protocols.token_reduction_runtime import prepare_features
     from evaluation.protocols.qat_w8_runtime import load_w8
     from evaluation.tests.check_fastv_w8 import environment
 
@@ -151,12 +262,19 @@ def run_gate(model_path, frozen, gpu):
     model, audit = load_w8(str(model_path), 'sdpa', packed=True, allow_fp16=False)
     inputs = inputs.to('cuda:0')
     validate_video_inputs(model, inputs)
-    with streamed_vision(model):
-        features = host_features(prepare_features(model, inputs))
-    direct = dict(inputs,pixel_values_videos=inputs['pixel_values_videos'].to('cuda:0'))
-    full = host_features(prepare_features(model,direct))
-    torch.testing.assert_close(features, full, rtol=.01, atol=.01)
-    del direct, full
+    p.require(inputs['video_grid_thw'].tolist() == [[7,18,36]] and inputs['input_ids'].numel() == 1234,
+              'Expected bounded Static 004 gate fixture')
+    features,vision = check_vision(model,inputs)
+    if save_vision is not None:
+        save_vision(vision)
+    for name in v.VISION_CHECKS:
+        print(name, 'mismatched elements', [r.get('mismatched_elements') for r in vision[name]],
+              'max abs', [r.get('max_abs') for r in vision[name]], flush=True)
+    print('First native BF16 difference:', next((s for s in vision['stages'] if s['different']),None),flush=True)
+    v.validate_vision(vision)
+    if not all(r['passed'] for r in vision['cross_shape_bf16']):
+        print('Native BF16 cross-shape disagreement. Inspect the vision diagnostics before benchmarking.',
+              flush=True)
     p.require(audit['converted_modules'] == 196 and audit['exact_export_reconstruction']
               and audit['sidecar_sha256'] == frozen['model_identity']['qat_quantized_weights.bin'],
               'Video gate packing or model mismatch')
@@ -174,4 +292,4 @@ def run_gate(model_path, frozen, gpu):
         results[method] = dict(checks=checks, fused_w8_calls=audit['fused_calls']-before,
             peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(), trace=trace)
     return dict(status='passed', binding=v.binding(frozen), environment=live, gpu=int(gpu),
-                baseline_sampling_identity=v.sampling(meta), native_features_match=True, adapter_checks=results, quality_pass=False)
+                baseline_sampling_identity=v.sampling(meta), vision=vision, adapter_checks=results, quality_pass=False)

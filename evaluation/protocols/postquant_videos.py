@@ -75,11 +75,51 @@ def binding(frozen):
     return digest({k:v for k,v in frozen.items() if k != 'video_gate_sha256'})
 
 
+VISION_CONTRACT = 'qwen3vl_native_group_and_clip_v2'
+VISION_CHECKS = ('grouped_bf16','whole_bf16','cross_shape_fp32','cross_shape_bf16',
+                 'bf16_reduced_reduction_disabled')
+
+
+def validate_vision(report, *, grid=(7,18,36), width=2048, text=100):
+    """Require both native BF16 controls and the independent full-precision check."""
+    require(report.get('contract') == VISION_CONTRACT and report.get('grid') == list(grid)
+            and report.get('structure_exact') is True, 'Video feature identity or layout mismatch')
+    n = math.prod(grid)//4
+    for name in VISION_CHECKS:
+        rows = report.get(name,[])
+        require(len(rows) == 4, 'Expected pooled and three DeepStack tensors for '+name)
+        dtype = 'torch.float32' if name == 'cross_shape_fp32' else 'torch.bfloat16'
+        tolerance = 0. if name in ('grouped_bf16','whole_bf16') else .01
+        for i,r in enumerate(rows):
+            shape = [1,n+text,width] if name == 'cross_shape_bf16' and i == 0 else [n,width]
+            require(r.get('actual_shape') == r.get('expected_shape') == shape
+                    and r.get('actual_dtype') == r.get('expected_dtype') == dtype
+                    and r.get('finite') is True and r['elements'] == math.prod(shape)
+                    and r['atol'] == r['rtol'] == tolerance and 0 <= r['max_abs'] < math.inf
+                    and 0 <= r['mismatched_elements'] <= r['elements']
+                    and r['passed'] is (r['mismatched_elements'] == 0),
+                    f'Incomplete vision evidence for {name} tensor {i}')
+            if name in ('grouped_bf16','whole_bf16','cross_shape_fp32'):
+                require(r['passed'] and (tolerance > 0 or r['max_abs'] == 0),
+                        f'Vision mismatch for {name} tensor {i}, max abs {r["max_abs"]}')
+    stages = report.get('stages',[])
+    names = ['patch_embed', *[f'block_{i}' for i in range(len(stages)-2)], 'merger']
+    require(len(stages) >= 3 and [s['name'] for s in stages] == names and
+            all(0 <= s['max_abs'] < math.inf and (s['different'] == 0) == (s['max_abs'] == 0)
+                for s in stages), 'Incomplete native vision diagnostics')
+    require(stages[-1]['max_abs'] == report['cross_shape_bf16'][0]['max_abs'],
+            'Native merger does not explain the streamed embedding difference')
+
+
 def validate_gate(frozen, gate):
     require(gate['status'] == 'passed' and gate['binding'] == binding(frozen)
             and gate['baseline_sampling_identity'] == next(controls('tempcompass'))['baseline_sampling_identity']
-            and gate['native_features_match'] and set(gate['adapter_checks']) == set(p.METHODS), 'Video gate binding or coverage mismatch')
-    require_environment(gate['environment'], read(p.SMOKE/'gate.json')['environment'])
+            and set(gate['adapter_checks']) == set(p.METHODS), 'Video gate binding or coverage mismatch')
+    validate_vision(gate.get('vision',{}))
+    original = read(p.SMOKE/'gate.json')
+    require(gate['vision']['precision_settings'] == original['precision_settings'],
+            'Video vision precision differs from W8 gate')
+    require_environment(gate['environment'], original['environment'])
     for m,r in gate['adapter_checks'].items():
         checks = r['checks']
         require(r['fused_w8_calls'] > 0 and 0 < r['peak_gpu_allocated_bytes'] <= LIMIT

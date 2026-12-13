@@ -61,7 +61,7 @@ class PreparationTests(unittest.TestCase):
                 with patch.object(sys, 'argv', argv):
                     runner.main()
 
-            root = exp / 'outputs/postquant_joint_001'
+            root = exp / 'outputs/postquant_joint_002'
             invoke('check')
             preflight = p.read(root / 'preflight/protocol.json')
             self.assertEqual(preflight['model_identity'], w8['model_identity'])

@@ -16,7 +16,7 @@ from evaluation.protocols import postquant_images as p, postquant_videos as v
 from evaluation.protocols.feature_selectors import density_clusters, select_raters
 from evaluation.protocols.postquant_video_worker import streamed_vision
 from evaluation.protocols.video_reducers import cluster_tiled, measured_video, raters_for_video, video_generate
-from evaluation.tests.check_video_reducers import adapter_checks
+from evaluation.tests.check_video_reducers import adapter_checks, check_vision
 from evaluation.tests.test_fastv import tiny_model
 from evaluation.tests.test_video_fastv import features
 from evaluation.workers.postquant_videos import Journal
@@ -74,6 +74,72 @@ class VideoReducers(unittest.TestCase):
                 video_generate(model,f,method,cap,set(),self.policy,groups=groups,require_bf16=False)
         tokens,t = video_generate(model,f,'dynamic_fastv',4,set(range(128)),self.policy,require_bf16=False)
         self.assertEqual(t['prefix_evaluations'],1)
+
+    @staticmethod
+    def vision_inputs(groups, height, width, suffix=15):
+        span = [6]*9 + [122] + [121]*(height*width//4) + [123,7]
+        ids = torch.tensor([[1] + span*groups + [5]*suffix])
+        return dict(input_ids=ids,attention_mask=torch.ones_like(ids),mm_token_type_ids=(ids==121).long()*2,
+                    video_grid_thw=torch.tensor([[groups,height,width]]),
+                    pixel_values_videos=torch.randn(groups*height*width,1536))
+
+    def test_native_vision_real_gate_geometry_and_corruption(self):
+        from evaluation.protocols.w8_parity_diagnostics import precision_settings
+        from evaluation.audits.export_postquant_static import curate
+        model = tiny_model().bfloat16()
+        model.config.text_config.max_position_embeddings = 2048
+        original = model.model.get_video_features
+        settings = precision_settings()
+        features,report = check_vision(model,self.vision_inputs(7,18,36))
+        self.assertEqual(features[0].shape,(1,1234,32))
+        self.assertEqual(report['cross_shape_bf16'][0]['elements'],1234*32)
+        self.assertEqual(original,model.model.get_video_features)
+        self.assertEqual(settings,precision_settings())
+        self.assertEqual(model.model.visual.dtype,torch.bfloat16)
+        self.assertFalse(model.model.visual.patch_embed._forward_hooks)
+        v.validate_vision(json.loads(json.dumps(curate(report))),width=32)
+        for check in v.VISION_CHECKS:
+            broken = copy.deepcopy(report)
+            broken[check].pop()
+            with self.assertRaisesRegex(ValueError,'DeepStack'):
+                v.validate_vision(broken,width=32)
+        for check in ('grouped_bf16','whole_bf16','cross_shape_fp32'):
+            broken = copy.deepcopy(report)
+            broken[check][2].update(max_abs=1.,passed=False,mismatched_elements=1)
+            with self.assertRaisesRegex(ValueError,'Vision mismatch'):
+                v.validate_vision(broken,width=32)
+        with self.assertRaisesRegex(ValueError,'identity or layout'):
+            v.validate_vision(dict(native_features_match=True))
+
+    def test_stream_reordering_cannot_be_explained_by_native_shape_drift(self):
+        from evaluation.protocols import video_memory_runtime as memory
+        stream = memory.stream_video_features
+        def reordered(*args):
+            output = stream(*args)
+            output.pooler_output = (output.pooler_output[0].flip(0),)
+            return output
+        with patch.object(memory,'stream_video_features',reordered):
+            _,report = check_vision(self.model,self.vision_inputs(2,4,4))
+        with self.assertRaisesRegex(ValueError,'grouped_bf16 tensor 0'):
+            v.validate_vision(report,grid=(2,4,4),width=32,text=40)
+
+    def test_shape_effect_requires_native_and_fp32_confirmation(self):
+        # A controlled BF16-only batch effect distinguishes the old failing
+        # comparison from a corrupt adapter. This is not a CUDA reproduction.
+        visual = self.model.model.visual
+        def change(module, args, out):
+            if out.dtype == torch.bfloat16 and len(out) == 8:
+                return out + 1
+        handle = visual.merger.register_forward_hook(change)
+        try:
+            _,report = check_vision(self.model,self.vision_inputs(2,4,4))
+        finally:
+            handle.remove()
+        self.assertFalse(report['cross_shape_bf16'][0]['passed'])
+        v.validate_vision(report,grid=(2,4,4),width=32,text=40)
+        report['stages'][-1].update(max_abs=0.,different=0)
+        with self.assertRaisesRegex(ValueError,'Native merger'):
+            v.validate_vision(report,grid=(2,4,4),width=32,text=40)
 
     def test_tiles_global_ties_and_raters(self):
         for x in (torch.randn(280,8),torch.ones(280,8)):

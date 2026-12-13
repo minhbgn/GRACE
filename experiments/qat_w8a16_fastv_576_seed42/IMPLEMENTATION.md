@@ -20,7 +20,7 @@ Preserve the returned smoke gates and both static 004 controls.
 | 2 | Validate dynamic FastV, DART and both SparseVLM variants on images | **Complete.** Both gates passed, with 18 scored MMStar requests. |
 | 3 | Review the image smoke | **Complete.** [Reviewed smoke and prepared the four-method full run](image_smoke_review_20261213.md). Full execution pending. |
 | 4 | Implement global video selection for all four methods | **Local CPU checks passed.** [Adapter, contracts and joint queue](joint_run_20261213.md). |
-| 5 | Check the packed video adapters and evaluate both modalities | **GPU work pending.** Review the bounded gate before launching 48 cells. |
+| 5 | Check the packed video adapters and evaluate both modalities | **First vision comparison failed.** [Review the revised vision checks](joint_run_20261213.md#vision-checks-for-the-second-attempt) and rerun the bounded gate before launching 48 cells. |
 
 Static r50 lowered every supported image score by 1.89–6.20 pp. The sampled
 video runs achieved 1.25–1.99× model speedups. These results justify comparing
@@ -100,7 +100,7 @@ artifacts retain their original source hashes.
 
 The [new gate](../../evaluation/tests/check_video_reducers.py) compares streamed
 and native features, full retention and pruned replay. The local CPU regression
-run passed 137 tests with one skipped pinned Video-MMMU parser test. The
+run after the vision revision passed 141 tests with one skipped pinned Video-MMMU parser test. The
 [server preflight](joint_run_20261213.md#manual-server-sequence) checks the
 actual harness and sample manifests. Inspect the bounded GPU gate and resource
 requirements before starting the queue. Long-context performance is unknown.
