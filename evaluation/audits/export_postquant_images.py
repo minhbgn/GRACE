@@ -1,0 +1,176 @@
+"""Image and joint image/video audit export. Private checkpoint and prediction files never leave the server."""
+import datetime as dt
+import hashlib
+import json
+import math
+from pathlib import Path
+import tempfile
+
+from evaluation.audits import export_run_audit as audit
+from evaluation.audits.export_postquant_static import numeric_shards, curate
+from evaluation.protocols import postquant_images as p, postquant_videos as v
+from evaluation.workers.postquant_images import records
+
+MAX_TOTAL = 512 * 1024**2
+
+
+def traces(folder, attempt, job):
+    """Reconcile each committed prediction with the final merged numeric stream."""
+    binding = [job['protocol_identity'], job['suite'], job['method']]
+    with (attempt / 'telemetry.jsonl').open() as stream:
+        for index, (line, pair) in enumerate(zip(stream, records(folder, binding), strict=True)):
+            _, t = pair
+            actual = json.loads(line)
+            p.require(all(t[k] == v for k, v in actual.items()), 'Checkpoint/telemetry drift')
+            p.validate_trace(job['method'], t, index)
+            yield {k: v for k, v in t.items() if k in audit.TELEMETRY_FIELDS or
+                   k in ('physical_gpu', 'gpu_uuid_sha256')}
+
+
+def video_rows(folder, attempt, job, done, save, prefix):
+    binding = [job['protocol_identity'],job['suite'],job['method']]
+    weighted = correct = 0
+    with (attempt/'telemetry.jsonl').open() as stream, (attempt/'scoring_numeric.jsonl').open() as scores:
+        for line,score,pair,control in zip(stream,scores,records(folder,binding),v.controls(job['suite']),strict=True):
+            row,t = pair
+            point = json.loads(score)
+            p.require(t == json.loads(line) and v.sampling(row['sampling']) == t['baseline_sampling_identity']
+                      and p.digest(row['sampling']) == t['sampling_identity']
+                      and all(point[k] == t[k] for k in ('index','source_index','question_identity','expansion_weight'))
+                      and point['correct'] in (0,1), 'Video checkpoint or scoring drift')
+            v.validate_trace(job['method'],t,control)
+            t['correct'] = point['correct']
+            weighted += t['expansion_weight']*t['correct']
+            correct += t['correct']
+            # A 256-decision selection history can exceed the decompressed shard bound.
+            if len(t.get('selected_visual_ids_by_step',[])) > 64:
+                history = t.pop('selected_visual_ids_by_step')
+                name = str(prefix / f"selection-{t['index']:04d}")
+                for file,data in numeric_shards((dict(index=t['index'],step=i,selected_visual_ids=h)
+                                                for i,h in enumerate(history)),name):
+                    save(file,data)
+                t['selection_sidecar_steps'] = len(history)
+            yield t
+    estimates = done['population_estimates']
+    p.require(math.isclose(100*correct/done['count'],done['score_percent'],abs_tol=.00051) and
+              math.isclose(100*weighted/job['video_manifest']['population_count'],
+                           estimates['weighted_estimated_accuracy_percent']), 'Weighted video result drift')
+
+
+def export(root, original):
+    frozen = p.read(root / 'protocol.json')
+    p.require(frozen['kind'] == (v.CONTRACT if 'videos' in frozen else p.CONTRACT), 'Wrong packet')
+    p.review()
+    evidence = audit.Evidence(root)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')
+    parent = p.ROOT / 'reports/run_audits'
+    target = parent / (audit.component(root.parent.name) + '_' + stamp)
+    receipts, rows, total = {}, [], 0
+    with tempfile.TemporaryDirectory(dir=parent, prefix='.images-') as tmp:
+        bundle = Path(tmp) / 'bundle'
+
+        def save(name, value):
+            nonlocal total
+            name = str(name)
+            data = value if isinstance(value, bytes) else audit.encode(value)
+            total += len(data)
+            p.require(len(data) <= audit.MAX_FILE and total <= MAX_TOTAL, 'Audit size limit')
+            path = audit.safe(bundle, name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open('xb') as stream:
+                stream.write(data)
+            receipts[name] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+
+        protocol = curate(evidence.read('protocol.json'))
+        if 'videos' in frozen:
+            gate = audit.Evidence(root.parent/'video_gate').read('report.json',frozen['video_gate_sha256'])
+            v.validate_gate(frozen,gate)
+            save('video_gate.json',curate(gate))
+        protocol['policy']['methods'] = list(p.METHODS)
+        save('protocol.json', protocol)
+        for name in ['qat_w8/model_provenance.json', 'datasets/image_assets.json',
+                     *['datasets/' + s + '.json' for s in p.COUNTS]]:
+            save(name, audit.curate(evidence.read(name)))
+        for path in sorted((root / 'sessions').glob('*.json')):
+            save(path.relative_to(root), audit.curate(evidence.read(path.relative_to(root))))
+        for name, report, key in [('w8', 'gate.json', 'w8_gate_sha256'),
+                                  ('features', 'feature_reduction_gate.json', 'feature_reduction_gate_sha256')]:
+            tracker = audit.Evidence(original / name)
+            value = tracker.read('report.json', frozen['policy'][key])
+            p.require(value['status'] == 'passed' and audit.curate(value) == p.read(p.SMOKE / report),
+                      'Gate differs from the reviewed smoke')
+            save(report, audit.curate(value))
+        for suite, method in p.cells(frozen):
+            done = p.completion(root, frozen, suite, method, evidence)
+            p.require(done, f'Incomplete {suite}/{method}')
+            prefix = p.cell(suite, method)
+            folder = root / prefix
+            attempt = prefix / audit.component(done['attempt'])
+            save(prefix / 'completion.json', audit.curate(done))
+            for name in ['job.json', 'runtime.json', 'validated.json', 'exit.json']:
+                save(prefix / name, audit.curate(evidence.read(attempt / name)))
+            for path in sorted(folder.glob('attempt_*')):
+                for name in ('job.json','exit.json','status.json','runtime.json'):
+                    if path == root / attempt and name != 'status.json':
+                        continue
+                    if (path / name).is_file():
+                        rel = path.relative_to(root) / name
+                        save(rel, audit.curate(evidence.read(rel)))
+                private = path / 'private.jsonl'
+                if private.exists():
+                    evidence.check(private.relative_to(root))
+            job = evidence.read(attempt / 'job.json')
+            count = 0
+
+            def checked_rows():
+                nonlocal count
+                if suite in frozen.get('videos',{}):
+                    for record in video_rows(folder,root/attempt,job,done,save,prefix):
+                        count += 1
+                        yield record
+                    return
+                for record, control in zip(traces(folder, root / attempt, job), p.controls(suite), strict=True):
+                    p.require(control == (count, record['original_input_visual_tokens'], record['input_text_tokens']),
+                              'Control alignment mismatch')
+                    count += 1
+                    yield record
+
+            for name, data in numeric_shards(checked_rows(), str(prefix / 'telemetry')):
+                save(name, data)
+            p.require(count == done['count'], 'Missing telemetry')
+            item = dict(model='qat_w8', suite=suite, method=method, retention=.5,
+                        status='complete', result=audit.curate(done), controls={})
+            for reference in ('baseline', 'fastv'):
+                other = p.read(p.STATIC / p.cell(suite, reference) / 'completion.json')
+                p.require((done['sample_identity'], done['metric'], count) ==
+                          (other['sample_identity'], other['metric'], other['count']), 'Control mismatch')
+                item['controls'][reference] = dict(score_delta_pp=done['score_percent']-other['score_percent'],
+                    control_cutoffs=other['output_cutoffs'], control_score_percent=other['score_percent'],
+                    cross_run_model_time_ratio=other['telemetry']['model_seconds']['total'] /
+                                               done['telemetry']['model_seconds']['total'])
+                if suite in frozen.get('videos',{}):
+                    key = 'weighted_estimated_accuracy_percent'
+                    item['controls'][reference]['weighted_delta_pp'] = (
+                        done['population_estimates'][key] - other['population_estimates'][key])
+            rows.append(item)
+        save('comparison.json', dict(rows=rows, controls=p.STATIC.name, quality_pass=False,
+             timing_scope='Historical controls. GPU identity, interruptions and concurrent host load may differ.'))
+        save('audit.json', dict(complete_cells=len(rows), scored_requests=sum(r['result']['count'] for r in rows),
+             controls_manifest_sha256=frozen['controls_manifest_sha256'], checkout_at_export=audit.checkout_identity(p.ROOT),
+             source_files_at_export={name:dict(expected_sha256=v, matches=audit.sha(p.ROOT/name)==v)
+                                     for name,v in (frozen['code'] | frozen.get('video_code',{})).items()},
+             completion_artifact_hashes_verified_on_export_machine=True, raw_predictions_included=False,
+             original_model_and_dataset_bytes_rehashed=False, independent_rescoring_possible=False,
+             quality_pass=False, deployment_validated=False))
+        save('README.md', b'# Post-quantization follow-up\n\nSee comparison.json and audit.json. '
+             b'Controls come from static 004. Inspect per-request GPU IDs, cutoffs and timing before interpretation. '
+             b'Server-side completion hashes and local payload integrity are distinct checks.\n')
+        manifest = audit.encode(dict(schema=audit.SCHEMA, created_utc=stamp, files=receipts,
+            exporter_sha256=audit.sha(Path(__file__)), original_files_verified=evidence.files))
+        p.require(len(manifest) <= audit.MAX_FILE and total+len(manifest) <= MAX_TOTAL, 'Manifest size limit')
+        (bundle / 'manifest.json').write_bytes(manifest)
+        evidence.unchanged()
+        audit.verify(bundle)
+        p.require(not target.exists(), 'Destination exists')
+        bundle.rename(target)
+    return target

@@ -75,7 +75,7 @@ def reference_selection(scores, visual_mask, retention):
 
 
 def reconstructed_prefix_reference(model, features, *, indices=None, score_layer=1, tokens=(), chunk_size=512,
-                                   native_final_norm=False):
+                                   native_final_norm=False, transform=None):
     """Layer-major teacher-forced replay with independent prefix reconstruction.
 
     No DynamicCache, production decoder/layer forward, adapter mask builder or
@@ -164,7 +164,12 @@ def reconstructed_prefix_reference(model, features, *, indices=None, score_layer
                     deep[layer_index][visual_offset:visual_offset + visual_count])
             visual_offset += visual_count
             output.append(local)
+        previous = hidden
         hidden = torch.cat(output, dim=1)
+        if transform is not None:
+            hidden, positions, mask, deep, prompt_count = transform(layer_index, previous, hidden,
+                positions, mask, deep, prompt_count, keys)
+        del previous
         if layer_index == score_layer and indices is not None:
             gather = torch.cat((selected, torch.arange(prompt_count, hidden.shape[1], device=device)))
             ranks = mask[0].long().cumsum(0) - 1

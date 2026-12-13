@@ -1,12 +1,10 @@
 # Approach A1: post-quantization visual token reduction on LoRA-QAT W8A16
 
-**13 December 2026 · Static 004 reviewed.** All 24 cells completed. Read the
-[image and video results](static_004_review_20261213.md) and the
-[proposed next GPU commands](static_004_review_20261213.md#proposed-server-packet).
-Preserve the static packet. Next are method-specific correctness checks and a
-single-image smoke after budget approval. Dynamic FastV, DART and SparseVLM
-have no pretrained GPU results in this bundle. Earlier commands and status
-tables below describe previous stages.
+**13 December 2026 · [Joint image and video run guide](joint_run_20261213.md).**
+The [returned image smoke](image_smoke_review_20261213.md) passed. Dynamic FastV,
+DART and both SparseVLM variants now have video adapters and a shared resumable
+queue. The new packed video gate and full measurements await manual execution.
+Reuse [Static 004](static_004_review_20261213.md) controls on matching populations.
 
 [Current implementation and Dec 13 diary](IMPLEMENTATION.md) ·
 [Future investigation](#future-investigation-of-input-length-adaptive-pruning) ·
@@ -355,6 +353,9 @@ Check whether savings persist beyond SEED-Bench image and whether the policy
 reduces the worst task-specific accuracy loss. Keep video thresholds separate.
 
 ## Fixed video subsets for ongoing integration research
+
+**13 December revision.** Use the [Static 004 samples and sizes](joint_run_20261213.md#coverage)
+for this comparison. The December 8 targets below are historical.
 
 Full video evaluation can take days. After image correctness, use one frozen,
 validated subset per video suite/split for routine integration, tuning and

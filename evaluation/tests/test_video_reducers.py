@@ -1,0 +1,131 @@
+"""CPU global multispan replay, packing receipts and video interruption recovery."""
+import copy
+import gzip
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import torch
+from transformers import Qwen3VLForConditionalGeneration
+
+from evaluation.audits.export_postquant_images import video_rows
+from evaluation.audits.export_postquant_static import numeric_shards
+from evaluation.protocols import postquant_images as p, postquant_videos as v
+from evaluation.protocols.feature_selectors import density_clusters, select_raters
+from evaluation.protocols.postquant_video_worker import streamed_vision
+from evaluation.protocols.video_reducers import cluster_tiled, measured_video, raters_for_video, video_generate
+from evaluation.tests.check_video_reducers import adapter_checks
+from evaluation.tests.test_fastv import tiny_model
+from evaluation.tests.test_video_fastv import features
+from evaluation.workers.postquant_videos import Journal
+
+
+class VideoReducers(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        torch.manual_seed(6)
+        cfg = tiny_model().config
+        cfg.text_config.num_hidden_layers = 28
+        cls.model = Qwen3VLForConditionalGeneration(cfg).eval().bfloat16()
+        cls.model.generation_config.eos_token_id = 127
+        cls.policy = p.read(p.EXP/'feature_reduction.json')
+
+    @torch.inference_mode()
+    def test_gate_full_schedule_independent_dense_reference(self):
+        h,pos,m,d = features(83)
+        f = h.bfloat16(),pos,m,[x.bfloat16() for x in d]
+        original = copy.deepcopy(f)
+        n = int(m.sum())
+        for method in p.METHODS:
+            with self.subTest(method=method):
+                checks,t = adapter_checks(self.model,f,self.policy,method,7,chunk=10)
+                self.assertEqual([c['greedy_exact'] for c in checks],[True,True])
+                v.validate_generation(method,t,n,83-n,3,7,kv_bytes=64,chunk=10)
+                if method == 'dynamic_fastv':
+                    self.assertGreater(sum(t['reentered_visual_tokens_by_step']),0)
+                    t['temporary_kv_tokens_by_step'][1][2] += 1
+                elif method == 'dart':
+                    t['selection_events'][0]['per_pivot_quota'] += 1
+                elif method == 'sparsevlm':
+                    t['selection_events'][0]['recycled_groups'][0][1].append(0)
+                else:
+                    t['final_kv_bytes'] += 1
+                with self.assertRaises(ValueError):
+                    v.validate_generation(method,t,n,83-n,3,7,kv_bytes=64,chunk=10)
+        torch.testing.assert_close(f,original,atol=0,rtol=0)
+
+    @torch.inference_mode()
+    def test_real_encoder_temporal_spans_ragged_tail_and_eos(self):
+        ids = torch.tensor([[1,122,121,121,121,121,123,5,122,121,121,121,121,123,*([6]*498),4]])
+        inputs = dict(input_ids=ids,attention_mask=torch.ones_like(ids),mm_token_type_ids=(ids==121).long()*2,
+            video_grid_thw=torch.tensor([[2,4,4]]),pixel_values_videos=torch.randn(32,1536).bfloat16(),
+            _video_adaptation=dict(temporal_groups=2))
+        with streamed_vision(self.model):
+            for method in p.METHODS:
+                tokens,t = measured_video(self.model,inputs,method,2,self.policy,fixed=True)
+                self.assertEqual(tuple(tokens.shape),(1,2))
+                v.validate_generation(method,t,8,505,2,2,kv_bytes=64)
+        model = tiny_model()
+        f = features()
+        for method,groups,cap in [('bad',1,3),('dart',4,1),('dynamic_fastv',1,0)]:
+            with self.assertRaises(ValueError):
+                video_generate(model,f,method,cap,set(),self.policy,groups=groups,require_bf16=False)
+        tokens,t = video_generate(model,f,'dynamic_fastv',4,set(range(128)),self.policy,require_bf16=False)
+        self.assertEqual(t['prefix_evaluations'],1)
+
+    def test_tiles_global_ties_and_raters(self):
+        for x in (torch.randn(280,8),torch.ones(280,8)):
+            _,centers,groups = density_clusters(x,8)
+            a,b = cluster_tiled(x,8,tile=37)
+            self.assertTrue(torch.equal(a,centers) and torch.equal(b,groups))
+        hidden = torch.randn(1120,32)
+        mask = torch.arange(len(hidden))%3 != 0
+        mask[-32:] = False
+        raters = raters_for_video(hidden,mask,'cpu')
+        self.assertTrue(torch.equal(raters,select_raters(hidden,mask)))
+        self.assertGreater(int(raters.min()),int(mask.nonzero().max()))
+
+    def test_video_restore_mixed_gpus_and_private_export(self):
+        meta = dict(adaptation=dict(requested_method='dynamic_fastv',requested_retention=.5))
+        controls = [dict(index=i,baseline_sampling_identity=v.sampling(meta)) for i in range(2)]
+        job = dict(protocol_identity='frozen',suite='tempcompass',method='dynamic_fastv',
+                   video_manifest=dict(population_count=2),gpu='4',gpu_uuid_sha256=p.digest('4'))
+        with TemporaryDirectory() as tmp, patch.object(v,'controls',return_value=controls), \
+                patch.object(v,'validate_trace'):
+            folder = Path(tmp)
+            for i,gpu in enumerate(('4','1')):
+                job.update(gpu=gpu,gpu_uuid_sha256=p.digest(gpu))
+                attempt = folder/f'attempt_{i}'
+                attempt.mkdir()
+                with (attempt/'private.jsonl').open('xb') as stream:
+                    journal = Journal(attempt,job,stream)
+                    self.assertEqual(len(journal.saved),i)
+                    trace = dict(index=i,source_index=i,question_identity=p.digest(i),expansion_weight=1,
+                        generated_token_ids=[7]*65,output_text_tokens=65,sampling_identity=p.digest(meta),
+                        selected_visual_ids_by_step=list(range(65)),baseline_sampling_identity=v.sampling(meta))
+                    journal.persist('private reply',trace,meta)
+                    if not i:
+                        stream.write(b'torn')
+            merged = [journal.saved[0][1],trace]
+            journal.validate(job,merged,28)
+            self.assertEqual([t['physical_gpu'] for t in merged],[4,1])
+            (attempt/'telemetry.jsonl').write_text(''.join(json.dumps(t)+'\n' for t in merged))
+            (attempt/'scoring_numeric.jsonl').write_text(''.join(json.dumps(dict(t,correct=1))+'\n' for t in merged))
+            done = dict(count=2,score_percent=100,population_estimates=dict(weighted_estimated_accuracy_percent=100))
+            sidecars = {}
+            rows = video_rows(folder,attempt,job,done,sidecars.__setitem__,Path('example'))
+            data = gzip.decompress(next(iter(numeric_shards(rows,'test')))[1])
+            self.assertNotIn(b'generated_token_ids',data)
+            self.assertNotIn(b'private reply',data)
+            self.assertEqual(len(sidecars),2)
+            self.assertTrue(all(len(gzip.decompress(v).splitlines()) == 65 for v in sidecars.values()))
+
+    def test_joint_cells_and_bad_gate(self):
+        previous = p.read(p.STATIC/'protocol.json')
+        self.assertEqual(len(p.cells(previous)),48)
+        self.assertEqual(p.cells(previous)[:28],p.CELLS)
+        self.assertEqual(sum((p.COUNTS | v.COUNTS)[s] for s,m in p.cells(previous)),113200)
+        with self.assertRaises(ValueError):
+            v.validate_gate(previous,dict(status='passed',binding='wrong'))

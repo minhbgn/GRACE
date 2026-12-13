@@ -178,7 +178,7 @@ def weighted_result(suite, samples, selected, population_count, scoring_helpers)
         estimator='Horvitz_Thompson_known_population_total', fresh_w8_full_population_validated=False)
 
 
-def video_worker(job_path, progress):
+def video_worker(job_path, progress, *, measure=measured_once, validate=numerical_video_check, journal=None):
     import torch
     from transformers import AutoProcessor, GenerationConfig
     from lmms_eval.api.model import lmms as LmmsModel
@@ -237,6 +237,14 @@ def video_worker(job_path, progress):
                 row = dict(json.loads(self.task_dict[task_name][split][doc_id]['_grace_row']), prompt=prompt)
                 if digest(prompt) != job['video_prompt_hashes'][doc_id]:
                     raise ValueError('Actual harness request prompt differs from CPU preflight')
+                if journal is not None and doc_id < len(journal.saved):
+                    raw, result = journal.saved[doc_id]
+                    telemetry.append(result)
+                    answers.append(raw)
+                    with (attempt / 'telemetry.jsonl').open('a') as stream:
+                        stream.write(json.dumps(result) + '\n')
+                    progress.event('restored_prefix', index=doc_id, completed=len(telemetry))
+                    continue
                 progress.event('request_preprocessing', index=doc_id, total=len(rows))
                 with local_video(row['asset']) as path:
                     inputs, meta = adaptive_video_inputs(processor, row, path, policy,
@@ -247,7 +255,7 @@ def video_worker(job_path, progress):
                 def profile_once(kind, repeat):
                     calls = audit['fused_calls']
                     torch.cuda.reset_peak_memory_stats()
-                    _, measured = measured_once(model, inputs, job['method'], policy['profile_tokens'], fixed=True,
+                    _, measured = measure(model, inputs, job['method'], policy['profile_tokens'], fixed=True,
                         memory_limit_bytes=memory_limit)
                     measured.update(kind=kind, repeat=repeat, fused_w8_calls=audit['fused_calls'] - calls,
                         peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),
@@ -267,7 +275,7 @@ def video_worker(job_path, progress):
                 torch.cuda.reset_peak_memory_stats()
                 before = audit['fused_calls']
                 progress.event('generation_start', index=doc_id)
-                generated, result = measured_once(model, inputs, job['method'], 256, memory_limit_bytes=memory_limit)
+                generated, result = measure(model, inputs, job['method'], 256, memory_limit_bytes=memory_limit)
                 raw = processor.tokenizer.decode(generated[0], skip_special_tokens=True)
                 elapsed = time.perf_counter() - request_started
                 result.update(index=doc_id, source_index=manifest['selected'][doc_id]['index'],
@@ -288,6 +296,8 @@ def video_worker(job_path, progress):
                     actual_retention=result['input_visual_tokens'] / result['original_input_visual_tokens'])
                 if result['peak_gpu_allocated_bytes'] > memory_limit:
                     raise RuntimeError('Peak video memory exceeds declared budget')
+                if journal is not None:
+                    journal.persist(raw, result, meta)
                 telemetry.append(result)
                 with (attempt / 'telemetry.jsonl').open('a') as stream:
                     stream.write(json.dumps(result) + '\n')
@@ -313,7 +323,7 @@ def video_worker(job_path, progress):
         validated = lmms.validate_result(result, samples, job['suite'], None, lmms.VIDEO_TASKS)
         if validated['count'] != len(rows):
             raise ValueError('Video selected population was not fully evaluated')
-        numerical_video_check(job, telemetry, len(model.model.language_model.layers))
+        validate(job, telemetry, len(model.model.language_model.layers))
         helpers = load_videommmu_scorers(lmms.SOURCE / 'lmms_eval/tasks/videommmu/utils.py') if job['suite'].startswith('videommmu') else None
         estimates = weighted_result(job['suite'], samples, manifest['selected'], manifest['population_count'], helpers)
         correctness = estimates.pop('correctness_by_doc')
@@ -330,6 +340,8 @@ def video_worker(job_path, progress):
         validated.update(metric='sample_accuracy_and_weighted_population_estimate',
             population_estimates=estimates, output_cutoffs=sum(r['hit_token_cap'] for r in telemetry),
             telemetry=aggregate_telemetry(telemetry), quality_pass=False)
+        if journal is not None:
+            validated['restored_rows'] = len(journal.saved)
         write(attempt / 'dataset.json', info)
         write(attempt / 'validated.json', validated)
         progress.event('validation_passed', count=len(rows), score=validated['score_percent'])

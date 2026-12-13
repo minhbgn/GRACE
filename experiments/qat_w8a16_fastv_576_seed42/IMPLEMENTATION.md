@@ -1,6 +1,7 @@
 # FastV / W8 implementation handoff
 
-**13 December 2026 · Next step** — [Validate the image methods on one A100](static_004_review_20261213.md#proposed-server-packet) after budget approval. Static FastV 004 is complete. Keep its outputs and skip the old static launch commands.
+**13 December 2026 · Next step** — [Joint preflight, packed video gate and resumable image/video queue](joint_run_20261213.md#manual-server-sequence).
+Preserve the returned smoke gates and both static 004 controls.
 
 ## Table of contents
 
@@ -16,10 +17,10 @@
 | Order | Task | Status and completion evidence |
 |---|---|---|
 | 1 | Review static FastV 004 | **Complete.** [All 24 cells and 12 comparison pairs reviewed](static_004_review_20261213.md). |
-| 2 | Validate dynamic FastV, DART and both SparseVLM variants on images | **Next session.** Return two matching passed GPU reports and the six-cell MMStar smoke audit. |
-| 3 | Review the image smoke | **Pending.** Check execution and decide whether to propose a larger image pilot. Three questions cannot establish quality. |
-| 4 | Design and implement DART and SparseVLM video adapters | **Pending image review.** Specify global selection and streamed execution for each method, then test chunk boundaries and memory use. |
-| 5 | Validate each video adapter | **Pending implementation.** Require method-specific numerical and cache evidence before any video benchmark. |
+| 2 | Validate dynamic FastV, DART and both SparseVLM variants on images | **Complete.** Both gates passed, with 18 scored MMStar requests. |
+| 3 | Review the image smoke | **Complete.** [Reviewed smoke and prepared the four-method full run](image_smoke_review_20261213.md). Full execution pending. |
+| 4 | Implement global video selection for all four methods | **Local CPU checks passed.** [Adapter, contracts and joint queue](joint_run_20261213.md). |
+| 5 | Check the packed video adapters and evaluate both modalities | **GPU work pending.** Review the bounded gate before launching 48 cells. |
 
 Static r50 lowered every supported image score by 1.89–6.20 pp. The sampled
 video runs achieved 1.25–1.99× model speedups. These results justify comparing
@@ -60,9 +61,11 @@ and recycling. The CLI sets the requested methods. Inspect the plan's
 `configurations` and each job, since the inherited `policy.methods` field
 still lists FastV alone. Consult the [dynamic design](../../evaluation/docs/README_dynamic_fastv.md)
 and [DART and SparseVLM design](../../evaluation/docs/README_feature_reduction.md)
-for method details. Use the combined packet below for the next run.
+for method details. Use the joint guide above for the next run.
 
 ## Image validation sequence
+
+**Completed smoke.** The commands below document the original measurement. Keep both passed reports for the full run.
 
 **[Open the single Bash block for both gates, the smoke and export](static_004_review_20261213.md#proposed-server-packet).**
 Run manually from GRACE root on the reviewed server checkout after approval.
@@ -85,32 +88,22 @@ A later multi-token pilot can test reranking more directly.
 
 ## Next implementation work for video
 
-**Planned for DART and SparseVLM.** The current feature methods accept single
-images only. [Static video FastV](../../evaluation/protocols/video_fastv_runtime.py)
-provides a tested reference for streamed vision, 512-token prefill chunks
-and per-layer caches. Its [gate](../../evaluation/protocols/video_fastv_contract.py)
-covers static FastV only. Dynamic video reranking has separate full-prefix
-memory and compute requirements and remains deferred.
+The [joint guide](joint_run_20261213.md) supersedes the earlier image-first
+deferral. The [adapter](../../evaluation/protocols/video_reducers.py) reuses
+streamed vision, original coordinates and layer-specific physical cache offsets.
+Dynamic FastV rebuilds each prefix with temporary KV. DART and both SparseVLM
+variants select across the clip and reuse their compact caches. Adaptive events
+record recycled groups and preserve pending DeepStack features. The shared
+video worker now accepts optional measurement, validation and journal hooks.
+The independent prefix reference accepts a per-layer transform. Historical
+artifacts retain their original source hashes.
 
-1. **Specify the adapters.** Preserve the frozen video sampling and spatial
-   policy, temporal groups, original positions and text. Define what must
-   survive each chunk and bound accelerator and host memory before scaling.
-   Compare global selection with a small unchunked reference. Independent
-   chunk-local quotas would change the algorithm.
-2. **DART.** Determine global image and text pivots, preserve sequential pivot
-   order and quotas, then restore selected tokens to prompt order. Test pivots
-   and selected IDs spanning multiple chunks and temporal groups.
-3. **SparseVLM.** Start with fixed-budget ranking. Verify global text raters
-   and attention normalization across chunks. Then implement the successive
-   adaptive events and track rank, deletion counts, cluster membership,
-   recycled features, anchor coordinates and pending DeepStack alignment.
-4. **Build separate correctness gates.** Use small deterministic CPU fixtures
-   with boundary and ragged chunks, then propose bounded pretrained GPU checks.
-   Require native full-retention parity, reference selection or group agreement,
-   text and temporal coverage, layer-specific KV lengths, multi-step replay,
-   repeatability, positive packed calls and measured peak memory. Match execution
-   shapes for numerical comparisons and retain cross-shape diagnostics.
-   Stop on discrepancies and review each adapter before benchmarking.
+The [new gate](../../evaluation/tests/check_video_reducers.py) compares streamed
+and native features, full retention and pruned replay. The local CPU regression
+run passed 137 tests with one skipped pinned Video-MMMU parser test. The
+[server preflight](joint_run_20261213.md#manual-server-sequence) checks the
+actual harness and sample manifests. Inspect the bounded GPU gate and resource
+requirements before starting the queue. Long-context performance is unknown.
 
 ## Evidence and troubleshooting
 
