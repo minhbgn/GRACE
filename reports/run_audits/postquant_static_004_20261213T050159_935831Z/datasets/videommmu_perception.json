@@ -1,0 +1,22 @@
+{
+  "dataset": {
+    "annotation_sha256": {
+      "path_sha256_b2617654d7e771250e1f844742d654c039b6e7cba7ed6e165cf69e704106aca6": "5407df62e13542da1a32f4359a400d2ae5f0d98d24d11ebe188e19ff8ce5b6d5"
+    },
+    "missing_videos": [],
+    "questions": 300,
+    "sample_identity": "856336df2a30994532db25f1d302d78119b7d0b19a5162d7316ca1c8e761e5c9",
+    "status": "ready",
+    "videos": 300
+  },
+  "harness_cpu_preflight": {
+    "inference_executed": false,
+    "prompt_identity": "e64739a5ee35d01d567a3e3bacd831162f27727d5db26172640567b880ecfd90",
+    "requests": 270,
+    "scalar_aggregate_consistent": true,
+    "status": "passed",
+    "synthetic_response_nonempty": true
+  },
+  "selected_asset_identity": "6982e1c8ace85d8885b420adf13b8137ebf58437f14e58c17bc1159810800d33",
+  "subset_identity": "b75b51644465f9dd0b2b139494df092110e28d2598eb8786b4f34e2caea5247f"
+}

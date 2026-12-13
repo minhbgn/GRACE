@@ -1,0 +1,16 @@
+{
+  "active_stage": "worker_complete",
+  "completed": 6,
+  "elapsed_seconds": 923.1589274406433,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1796915211.1072066,
+  "pid": 859106,
+  "processing_seconds": 0.0,
+  "stage": "worker_complete",
+  "started_unix": 1796914287.9482791,
+  "status": "completed",
+  "time_unix": 1796915211.1072066,
+  "total": 6,
+  "warnings": 0
+}

@@ -1,0 +1,14 @@
+{
+  "attempt": "attempt_20261210T145052_405119Z",
+  "sha256": {
+    "GPU_GO": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GPU_READY": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "events.jsonl": "05bd98605ecd1bfeddc3a1c3859f42f9778f814679cbb2a3a477786da614abfb",
+    "exit.json": "4f01642d02d292a527f9aa822d0602c950f92d56c1d26deff05d9dd14f5d96ee",
+    "heartbeat.json": "efd6dd05caaff1e956df2cc5bef865b5763436c014559b0df369488b9175f102",
+    "job.json": "6eceedf9b878c41cfb5dbdd20c38aa7afd3025638b51a3714b7fbfe092375d0d",
+    "progress.log": "6ada492926413da0522dde8eb2379249f49e4538657dc0737212e20a9a10a43d",
+    "report.json": "e601a62065f6ad169a62e1903e3a3add1e309463be7ad355bd518657f6e6c2bb",
+    "status.json": "704d9cc53384cc3aab844493db7c1b820fae8f01aae9137fbacfeadbad6ede58"
+  }
+}

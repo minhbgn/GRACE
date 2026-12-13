@@ -1,0 +1,40 @@
+{
+  "dataset": {
+    "annotation_sha256": {
+      "path_sha256_8d35fd43e75f5964243d479dafba90a15aa2a8113c2eec399b258e5d2704e6ee": "7fffab8ed38ecc2f9f0eca4c44d8a11636f0ee96116ede83580c8b9ae0faf986"
+    },
+    "excluded_ids": [],
+    "excluded_sample_identity": "52b9709a31f4faf8ae5a3ab7ad0c7486c661151100fd127e380ccfe62e6a2c76",
+    "missing_videos": [],
+    "population": {
+      "excluded_questions": 900,
+      "name": "short_medium",
+      "selected_questions": 1800,
+      "source_questions": 2700
+    },
+    "questions": 1800,
+    "sample_identity": "d9ead51d7eeda51a5c5ef7c5c3eae028d5e8867b457aebf1431855351731a9d0",
+    "source_population": {
+      "annotation_sha256": {
+        "path_sha256_8d35fd43e75f5964243d479dafba90a15aa2a8113c2eec399b258e5d2704e6ee": "7fffab8ed38ecc2f9f0eca4c44d8a11636f0ee96116ede83580c8b9ae0faf986"
+      },
+      "missing_videos": [],
+      "questions": 2700,
+      "sample_identity": "37794d8dc7fde4b343197d46def300113ff835ef6754419e68042d2d9bec9259",
+      "status": "incomplete",
+      "videos": 900
+    },
+    "status": "ready",
+    "videos": 600
+  },
+  "harness_cpu_preflight": {
+    "inference_executed": false,
+    "prompt_identity": "487695da23ed106bbe128888a1afa6a6432a30df42a8a27c703fae958d5308a1",
+    "requests": 100,
+    "scalar_aggregate_consistent": true,
+    "status": "passed",
+    "synthetic_response_nonempty": true
+  },
+  "selected_asset_identity": "02a29d643ed9a2fe35844a6dc57017be1a420edf3d6d856b485ad31932820c83",
+  "subset_identity": "28fa1ee9aba6330911be07b2ac55892a4fa58961709cbbe444d6aa6e5c0ceec5"
+}
