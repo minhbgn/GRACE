@@ -19,6 +19,73 @@ from evaluation.runners import run_postquant_images as runner
 from evaluation.workers import postquant_images as worker
 
 
+class PreparationTests(unittest.TestCase):
+    def test_joint_check_then_gate_required_for_run_and_resume(self):
+        from evaluation.protocols import feature_reduction_contract, postquant_static, qat_w8_runtime
+        from evaluation.runners import run_lmms_matrix as lmms, run_token_reduction_matrix as matrix
+
+        with TemporaryDirectory() as tmp, ExitStack() as stack:
+            exp = Path(tmp)
+            original = exp / 'smoke'
+            w8 = dict(model_identity={'weights': 'test'}, environment={'triton': 'test'})
+            runner.pin(original / 'w8/report.json', w8)
+            runner.pin(original / 'features/report.json', {})
+            policy = dict(w8_gate_sha256=runner.sha(original / 'w8/report.json'),
+                          feature_reduction_gate_sha256=runner.sha(original / 'features/report.json'),
+                          feature_reduction={})
+            images = dict(suites=dict(mmstar=dict(count=1)))
+            smoke = dict(policy=policy, environment={})
+            previous = dict(policy=dict(image_pilot=images))
+            model = SimpleNamespace(paths={'qat_w8': exp / 'model'}, spec={},
+                                    provenance=lambda _: {}, validate_export=lambda _: {})
+            stack.enter_context(patch.object(p, 'EXP', exp))
+            stack.enter_context(patch.object(p, 'COUNTS', {'mmstar': 1}))
+            stack.enter_context(patch.object(p, 'review', return_value=(smoke, previous, {})))
+            stack.enter_context(patch.object(matrix, 'source_check'))
+            stack.enter_context(patch.object(lmms, 'environment', return_value={}))
+            stack.enter_context(patch.object(matrix, 'Experiment', return_value=model))
+            stack.enter_context(patch.object(matrix, 'dataset_fingerprint',
+                return_value=p.read(p.STATIC / 'datasets/image_assets.json')))
+            stack.enter_context(patch.object(postquant_static, 'full_image_manifests', return_value=images))
+            stack.enter_context(patch.object(qat_w8_runtime, 'validate_w8_gate'))
+            stack.enter_context(patch.object(feature_reduction_contract, 'validate_gate'))
+            stack.enter_context(patch.object(runner.v, 'prepare',
+                side_effect=lambda f, _: f.update(kind=runner.v.CONTRACT, videos={'tempcompass': {}})))
+            validate = stack.enter_context(patch.object(runner.v, 'validate_gate'))
+            stack.enter_context(patch.dict('os.environ', {}))
+            stack.enter_context(patch.object(p, 'pending', return_value=[]))
+            launch = stack.enter_context(patch.object(runner, 'run'))
+
+            def invoke(action, *options):
+                argv = ['runner', action, '--with-video', '--original', str(original), *options]
+                with patch.object(sys, 'argv', argv):
+                    runner.main()
+
+            root = exp / 'outputs/postquant_joint_001'
+            invoke('check')
+            preflight = p.read(root / 'preflight/protocol.json')
+            self.assertEqual(preflight['model_identity'], w8['model_identity'])
+            self.assertNotIn('video_gate_sha256', preflight)
+            validate.assert_not_called()
+            with self.assertRaisesRegex(ValueError, 'Run the joint video gate'):
+                invoke('run', '--gpus', '0', '--budget-hours', '1')
+            self.assertFalse((root / 'full/protocol.json').exists())
+
+            report = dict(status='passed', binding=runner.v.binding(preflight))
+            gate = root / 'video_gate/report.json'
+            runner.pin(gate, report)
+            invoke('run', '--gpus', '0,1,2,4', '--budget-hours', '1')
+            invoke('run', '--gpus', '1,4', '--budget-hours', '1')
+            full = p.read(root / 'full/protocol.json')
+            self.assertEqual(full, dict(preflight, video_gate_sha256=runner.sha(gate)))
+            self.assertEqual(validate.call_count, 2)
+            self.assertTrue(all(c.args[1] == report for c in validate.call_args_list))
+            launch.assert_not_called()
+            image_only, _ = runner.prepare(exp / 'image_only', original)
+            self.assertNotIn('video_gate_sha256', image_only)
+            self.assertEqual(image_only['model_identity'], w8['model_identity'])
+
+
 class QueueTests(unittest.TestCase):
     def test_real_subprocess_stop_four_resume_two_skip_verified_then_expand(self):
         with TemporaryDirectory() as tmp:

@@ -23,7 +23,7 @@ from evaluation.runners.run_lmms_matrix import pin, sha
 DEFAULT = p.EXP / 'outputs/postquant_images_001'
 
 
-def prepare(root, original, with_video=False, gate=None):
+def prepare(root, original, with_video=False, gate: Path | None = None):
     from evaluation.runners import run_token_reduction_matrix as matrix
     from evaluation.runners.run_lmms_matrix import environment
     from evaluation.protocols.postquant_static import full_image_manifests
@@ -40,8 +40,8 @@ def prepare(root, original, with_video=False, gate=None):
     for name, key in [('w8','w8_gate_sha256'), ('features','feature_reduction_gate_sha256')]:
         report = original / name / 'report.json'
         require(sha(report) == policy[key], 'Expected original passed report: ' + str(report))
-    gate = read(original / 'w8/report.json')
-    validate_w8_gate(gate, model, 'sdpa', 'packed', 1, dynamic_fastv=True)
+    w8_report = read(original / 'w8/report.json')
+    validate_w8_gate(w8_report, model, 'sdpa', 'packed', 1, dynamic_fastv=True)
     validate_gate(read(original / 'features/report.json'), methods=p.METHODS[1:], ratios=[.5],
                   options=policy['feature_reduction'], w8_gate_hash=policy['w8_gate_sha256'],
                   attention='sdpa', runtime='packed', allow_fp16=False)
@@ -55,8 +55,8 @@ def prepare(root, original, with_video=False, gate=None):
     policy['image_pilot'] = images
     assets = matrix.dataset_fingerprint()
     require(p.audit.curate(assets) == read(p.STATIC / 'datasets/image_assets.json'), 'Image assets drift')
-    frozen = dict(kind=p.CONTRACT, policy=policy, model_identity=gate['model_identity'],
-                  environment=environment(), triton_version=gate['environment']['triton'],
+    frozen = dict(kind=p.CONTRACT, policy=policy, model_identity=w8_report['model_identity'],
+                  environment=environment(), triton_version=w8_report['environment']['triton'],
                   code=code, image_asset_identity=digest(assets), experiment=exp.spec,
                   controls_manifest_sha256=p.RECEIPTS[p.STATIC], smoke_manifest_sha256=p.RECEIPTS[p.SMOKE],
                   quality_pass=False, deployment_validated=False)
