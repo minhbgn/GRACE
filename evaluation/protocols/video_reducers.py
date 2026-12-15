@@ -29,13 +29,34 @@ def raters_for_video(hidden, mask, device):
     return selected if len(selected) else text[rank_ids(relevance, 1).cpu()]
 
 
-def global_attention(layer, decoder, hidden, positions, raters, keys, mask):
+# Keep the original list + cat path through the joint 002 boundary.
+CAT_LIMIT_BYTES = 256 * 1024**2
+
+
+def priority_buffer(rows, columns, device, memory_limit_bytes):
+    size = rows * columns * 4
+    if size <= CAT_LIMIT_BYTES:
+        return None
+    if device.type == 'cuda':
+        limit = min(36 * 1024**3, int(.9 * torch.cuda.get_device_properties(device).total_memory))
+        if memory_limit_bytes is not None:
+            limit = min(limit, memory_limit_bytes)
+        available = limit - torch.cuda.memory_allocated(device)
+        # Admission estimate for priority, rank work buffers and attention
+        # scratch. The worker separately enforces measured peak allocation.
+        if 4 * size + 1024**3 > available:
+            raise RuntimeError(f'SparseVLM GPU headroom insufficient: raters={rows} visual={columns} '
+                               f'priority_bytes={size} available_budget_bytes={available}')
+    return torch.empty((rows, columns), dtype=torch.float32, device=device)
+
+
+def global_attention(layer, decoder, hidden, positions, raters, keys, mask, *, memory_limit_bytes=None):
     """Read rotated K once per head group. Softmax includes every visible text key."""
     from transformers.models.qwen3_vl.modeling_qwen3_vl import apply_rotary_pos_emb
     attention = layer.self_attn
     device = keys.device
-    if len(raters) * int(mask.sum()) > 64 * 1024**2:
-        raise ValueError('Global SparseVLM priority matrix exceeds 256 MiB, no rater truncation')
+    buffer = priority_buffer(len(raters), int(mask.sum()), device, memory_limit_bytes)
+    start = 0
     visual = mask.nonzero().flatten().to(device)
     result = []
     for ids in raters.split(8):
@@ -53,8 +74,12 @@ def global_attention(layer, decoder, hidden, positions, raters, keys, mask):
             q = query[0, i*groups:(i+1)*groups].float()
             logits = (q @ keys[0, i].float().T) * attention.scaling
             heads.append(logits.masked_fill_(invalid, -torch.inf).softmax(-1)[:, :, visual])
-        result.append(torch.cat(heads).mean(0))
-    return torch.cat(result)
+        if buffer is None:
+            result.append(torch.cat(heads).mean(0))
+        else:
+            buffer[start:start+len(ids)].copy_(torch.cat(heads).mean(0))
+            start += len(ids)
+    return torch.cat(result) if buffer is None else buffer
 
 
 def cluster_tiled(features, count, tile=256):
@@ -188,9 +213,11 @@ class VideoFeatures(ChunkedStaticFastV):
                 if not torch.equal(self.indices[physical], raters):
                     raise RuntimeError('Lost a frozen rater')
                 priority = global_attention(self.decoder.layers[index], self.decoder, hidden,
-                    positions, physical, keys, mask[0])
+                    positions, physical, keys, mask[0], memory_limit_bytes=self.memory_limit_bytes)
                 kept, groups, evidence = sparse_selection(priority, boundary[0,mask[0]], config)
                 evidence['rater_original_positions'] = raters.tolist()
+                evidence['priority_bytes'] = priority.numel() * priority.element_size()
+                evidence['priority_preallocated'] = evidence['priority_bytes'] > CAT_LIMIT_BYTES
                 del priority
             features, gather, anchors = compact_video(boundary, features, kept, groups, index)
             self.indices = self.indices[gather]

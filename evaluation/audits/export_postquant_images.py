@@ -18,7 +18,7 @@ def traces(folder, attempt, job):
     """Reconcile each committed prediction with the final merged numeric stream."""
     binding = [job['protocol_identity'], job['suite'], job['method']]
     with (attempt / 'telemetry.jsonl').open() as stream:
-        for index, (line, pair) in enumerate(zip(stream, records(folder, binding), strict=True)):
+        for index, (line, pair) in enumerate(zip(stream, records(folder, binding, job.get('prior')), strict=True)):
             _, t = pair
             actual = json.loads(line)
             p.require(all(t[k] == v for k, v in actual.items()), 'Checkpoint/telemetry drift')
@@ -31,7 +31,7 @@ def video_rows(folder, attempt, job, done, save, prefix):
     binding = [job['protocol_identity'],job['suite'],job['method']]
     weighted = correct = 0
     with (attempt/'telemetry.jsonl').open() as stream, (attempt/'scoring_numeric.jsonl').open() as scores:
-        for line,score,pair,control in zip(stream,scores,records(folder,binding),v.controls(job['suite']),strict=True):
+        for line,score,pair,control in zip(stream,scores,records(folder,binding,job.get('prior')),v.controls(job['suite']),strict=True):
             row,t = pair
             point = json.loads(score)
             p.require(t == json.loads(line) and v.sampling(row['sampling']) == t['baseline_sampling_identity']
@@ -62,6 +62,15 @@ def export(root, original):
     p.require(frozen['kind'] == (v.CONTRACT if 'videos' in frozen else p.CONTRACT), 'Wrong packet')
     p.review()
     evidence = audit.Evidence(root)
+    previous = None
+    video_table = {}
+    if 'recovery' in frozen:
+        from evaluation.protocols import joint_recovery as recovery
+        from evaluation.audits import joint_sensitivity
+        previous = audit.Evidence(recovery.source_root(root))
+        p.require(recovery.inventory(root, frozen, previous) == frozen['recovery'],
+                  'Joint 002 recovery evidence changed since preparation')
+        old = previous.read('protocol.json')
     stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')
     parent = p.ROOT / 'reports/run_audits'
     target = parent / (audit.component(root.parent.name) + '_' + stamp)
@@ -81,6 +90,13 @@ def export(root, original):
                 stream.write(data)
             receipts[name] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
 
+        if previous:
+            save('joint_002/protocol.json', curate(old))
+            old_gate = audit.Evidence(previous.root.parent / 'video_gate')
+            save('joint_002/video_gate.json', curate(old_gate.read('report.json', old['video_gate_sha256'])))
+            for path in sorted((previous.root / 'sessions').glob('*.json')):
+                rel = path.relative_to(previous.root)
+                save(Path('joint_002') / rel, audit.curate(previous.read(rel)))
         protocol = curate(evidence.read('protocol.json'))
         if 'videos' in frozen:
             gate = audit.Evidence(root.parent/'video_gate').read('report.json',frozen['video_gate_sha256'])
@@ -101,35 +117,46 @@ def export(root, original):
                       'Gate differs from the reviewed smoke')
             save(report, audit.curate(value))
         for suite, method in p.cells(frozen):
-            done = p.completion(root, frozen, suite, method, evidence)
+            source = p.prior(frozen, suite, method)
+            inherited = source and source['complete']
+            tracker, protocol_used = (previous, old) if inherited else (evidence, frozen)
+            if inherited:
+                p.require(not (root / p.cell(suite, method)).exists(), 'Duplicate joint 003 cell')
+            done = p.completion(tracker.root, protocol_used, suite, method, tracker)
             p.require(done, f'Incomplete {suite}/{method}')
             prefix = p.cell(suite, method)
-            folder = root / prefix
+            folder = tracker.root / prefix
             attempt = prefix / audit.component(done['attempt'])
             save(prefix / 'completion.json', audit.curate(done))
             for name in ['job.json', 'runtime.json', 'validated.json', 'exit.json']:
-                save(prefix / name, audit.curate(evidence.read(attempt / name)))
-            for path in sorted(folder.glob('attempt_*')):
-                for name in ('job.json','exit.json','status.json','runtime.json'):
-                    if path == root / attempt and name != 'status.json':
-                        continue
-                    if (path / name).is_file():
-                        rel = path.relative_to(root) / name
-                        save(rel, audit.curate(evidence.read(rel)))
-                private = path / 'private.jsonl'
-                if private.exists():
-                    evidence.check(private.relative_to(root))
-            job = evidence.read(attempt / 'job.json')
+                save(prefix / name, audit.curate(tracker.read(attempt / name)))
+            def save_attempts(origin, parent):
+                for path in sorted((origin.root / prefix).glob('attempt_*')):
+                    for name in ('job.json','exit.json','status.json','runtime.json'):
+                        if origin is tracker and path == tracker.root / attempt and name != 'status.json':
+                            continue
+                        if (path / name).is_file():
+                            rel = path.relative_to(origin.root) / name
+                            save(parent / rel, audit.curate(origin.read(rel)))
+                    private = path / 'private.jsonl'
+                    if private.exists():
+                        origin.check(private.relative_to(origin.root))
+            save_attempts(tracker, Path())
+            if previous and not inherited:
+                save_attempts(previous, Path('joint_002'))
+            job = tracker.read(attempt / 'job.json')
             count = 0
 
             def checked_rows():
                 nonlocal count
                 if suite in frozen.get('videos',{}):
-                    for record in video_rows(folder,root/attempt,job,done,save,prefix):
+                    for record in video_rows(folder,tracker.root/attempt,job,done,save,prefix):
+                        if previous:
+                            joint_sensitivity.record(video_table, suite, method, record)
                         count += 1
                         yield record
                     return
-                for record, control in zip(traces(folder, root / attempt, job), p.controls(suite), strict=True):
+                for record, control in zip(traces(folder, tracker.root / attempt, job), p.controls(suite), strict=True):
                     p.require(control == (count, record['original_input_visual_tokens'], record['input_text_tokens']),
                               'Control alignment mismatch')
                     count += 1
@@ -152,7 +179,14 @@ def export(root, original):
                     key = 'weighted_estimated_accuracy_percent'
                     item['controls'][reference]['weighted_delta_pp'] = (
                         done['population_estimates'][key] - other['population_estimates'][key])
+            if previous:
+                saved = source['count'] if source else 0
+                item.update(joint_002_questions=saved, joint_003_questions=count-saved)
             rows.append(item)
+        if previous:
+            save('sensitivity.json', joint_sensitivity.report(frozen, video_table))
+            previous.unchanged()
+            save('joint_002/verified_files.json', previous.files)
         save('comparison.json', dict(rows=rows, controls=p.STATIC.name, quality_pass=False,
              timing_scope='Historical controls. GPU identity, interruptions and concurrent host load may differ.'))
         save('audit.json', dict(complete_cells=len(rows), scored_requests=sum(r['result']['count'] for r in rows),

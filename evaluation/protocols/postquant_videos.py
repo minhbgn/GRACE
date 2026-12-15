@@ -115,6 +115,8 @@ def validate_gate(frozen, gate):
     require(gate['status'] == 'passed' and gate['binding'] == binding(frozen)
             and gate['baseline_sampling_identity'] == next(controls('tempcompass'))['baseline_sampling_identity']
             and set(gate['adapter_checks']) == set(p.METHODS), 'Video gate binding or coverage mismatch')
+    if 'recovery' in frozen:
+        require(gate.get('priority_storage_checked') is True, 'Missing direct-write priority gate')
     validate_vision(gate.get('vision',{}))
     original = read(p.SMOKE/'gate.json')
     require(gate['vision']['precision_settings'] == original['precision_settings'],
@@ -176,6 +178,11 @@ def validate_generation(method,t,n,text,steps,groups,*,kv_bytes=4096,chunk=512):
                         sum(event['actual_quotas'])+ni == after, 'Invalid DART quota')
             else:
                 rank = event['priority_rank']
+                size = before * len(event['rater_original_positions']) * 4
+                if 'priority_bytes' in event or 'priority_preallocated' in event or size > 256 * 1024**2:
+                    require(event.get('priority_bytes') == size and
+                            event.get('priority_preallocated') is (size > 256 * 1024**2),
+                            'SparseVLM priority storage mismatch')
                 drop = before-half if method == 'sparsevlm_fixed' else (before-rank)//2
                 recycle = min(drop, math.floor(drop*.3)+1) if method == 'sparsevlm' else 0
                 centers = min(recycle, math.floor(recycle*.1)+1)

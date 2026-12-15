@@ -119,6 +119,19 @@ def adapter_checks(model, features, policy, method, groups, chunk=512, cap=3):
     return checks, trace
 
 
+@torch.inference_mode()
+def check_priority_storage(model, features, policy, method, groups, trace, chunk=512):
+    """Exercise the large-matrix destination on the same bounded gate input."""
+    from unittest.mock import patch
+    from evaluation.protocols import video_reducers
+    with patch.object(video_reducers, 'CAT_LIMIT_BYTES', 0):
+        _, alternate = adapter_checks(model, features, policy, method, groups, chunk=chunk)
+    for a,b in zip(trace['selection_events'], alternate['selection_events'], strict=True):
+        p.require(not a['priority_preallocated'] and b['priority_preallocated']
+                  and dict(a, priority_preallocated=True) == b, 'Priority storage changed selection or rank')
+    return True
+
+
 def _vision_features(visual, pixels, grid):
     """Native vision calls on a preloaded clip, independent of streaming and its offsets."""
     result = visual(pixels, grid_thw=grid, return_dict=True)
@@ -289,7 +302,9 @@ def run_gate(model_path, frozen, gpu, *, save_vision=None):
         before = audit['fused_calls']
         checks, trace = adapter_checks(model,features,policy['feature_reduction'],method,groups)
         v.validate_generation(method,trace,n,text,3,groups)
+        if 'recovery' in frozen and method.startswith('sparsevlm'):
+            check_priority_storage(model, features, policy['feature_reduction'], method, groups, trace)
         results[method] = dict(checks=checks, fused_w8_calls=audit['fused_calls']-before,
             peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(), trace=trace)
-    return dict(status='passed', binding=v.binding(frozen), environment=live, gpu=int(gpu),
+    return dict(status='passed', priority_storage_checked='recovery' in frozen, binding=v.binding(frozen), environment=live, gpu=int(gpu),
                 baseline_sampling_identity=v.sampling(meta), vision=vision, adapter_checks=results, quality_pass=False)

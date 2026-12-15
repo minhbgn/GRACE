@@ -38,7 +38,9 @@ def sources():
     names = set(read(SMOKE / 'protocol.json')['code'])
     for file in ['gate.json', 'feature_reduction_gate.json']:
         names.update(read(SMOKE / file)['source_identity'])
-    names.update(['evaluation/protocols/postquant_images.py',
+    names.update(['evaluation/protocols/joint_recovery.py',
+                  'evaluation/audits/joint_sensitivity.py',
+                  'evaluation/protocols/postquant_images.py',
                   'evaluation/protocols/postquant_static.py',
                   'evaluation/audits/rescore_saved_protocols.py',
                   'evaluation/runners/run_postquant_images.py',
@@ -200,6 +202,10 @@ def review():
     return protocol, previous, code
 
 
+def prior(frozen, suite, method):
+    return frozen.get('recovery', {}).get('cells', {}).get(str(cell(suite, method)))
+
+
 def completion(root, frozen, suite, method, tracker=None):
     prefix = cell(suite, method)
     if not (root / prefix / 'COMPLETE.json').is_file():
@@ -224,7 +230,8 @@ def completion(root, frozen, suite, method, tracker=None):
     else:
         population = frozen['policy']['image_pilot']['suites'][suite]
     runtime = evidence.read(attempt / 'runtime.json')
-    require(job['protocol_identity'] == digest(frozen) and job['policy'] == frozen['policy']
+    require(job.get('prior') == prior(frozen, suite, method)
+            and job['protocol_identity'] == digest(frozen) and job['policy'] == frozen['policy']
             and (job['suite'], job['method'], job['model'], job['retention'], job['w8_runtime'])
             == (suite, method, 'qat_w8', .5, 'packed')
             and done['count'] == population['count'] and done['sample_identity'] == population['sample_identity']
@@ -245,6 +252,10 @@ def cells(frozen):
 def pending(root, frozen, retry_failed=False):
     queue = []
     for suite, method in cells(frozen):
+        source = prior(frozen, suite, method)
+        if source and source['complete']:
+            require(not (root / cell(suite, method)).exists(), 'Duplicate recovered cell')
+            continue
         if completion(root, frozen, suite, method) is not None:
             continue
         folder = root / cell(suite, method)

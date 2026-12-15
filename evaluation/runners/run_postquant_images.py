@@ -23,7 +23,7 @@ from evaluation.runners.run_lmms_matrix import pin, sha
 DEFAULT = p.EXP / 'outputs/postquant_images_001'
 
 
-def prepare(root, original, with_video=False, gate: Path | None = None):
+def prepare(root, original, with_video=False, gate: Path | None = None, recover=False):
     from evaluation.runners import run_token_reduction_matrix as matrix
     from evaluation.runners.run_lmms_matrix import environment
     from evaluation.protocols.postquant_static import full_image_manifests
@@ -62,6 +62,9 @@ def prepare(root, original, with_video=False, gate: Path | None = None):
                   quality_pass=False, deployment_validated=False)
     if with_video:
         v.prepare(frozen,previous)
+        if recover:
+            from evaluation.protocols import joint_recovery
+            joint_recovery.prepare(root, frozen)
         if gate is not None:
             require(gate.is_file(), 'Run the joint video gate before starting the queue')
             v.validate_gate(frozen,read(gate))
@@ -89,6 +92,9 @@ def launch(root, frozen, model, task, gpu, device, lock_fd):
                method=method, suite=suite, retention=.5, policy=frozen['policy'], limit=None,
                gpu=gpu, gpu_uuid_sha256=digest(device[1]), gpu_name=device[2], gpu_memory_mib=int(device[4]),
                reserve_gpus=True, controller_pid=os.getpid(), w8_runtime='packed')
+    if source := p.prior(frozen, suite, method):
+        require(not source['complete'], 'Refusing to rerun a recovered cell')
+        job['prior'] = source
     worker = 'postquant_images.py'
     if suite in frozen.get('videos',{}):
         worker = 'postquant_videos.py'
@@ -205,7 +211,18 @@ def main():
     parser.add_argument('--gpus', type=gpu_indices)
     parser.add_argument('--budget-hours', type=float)
     parser.add_argument('--retry-failed', action='store_true', help='Only after diagnosing worker failure')
+    parser.add_argument('--recover-002', action='store_true', help='Joint 003 using read-only joint 002 checkpoints')
     args = parser.parse_args()
+    recovery_output = p.EXP / 'outputs/postquant_joint_003'
+    if args.recover_002:
+        if args.output is not None or not args.with_video:
+            parser.error('--recover-002 requires --with-video and uses a fixed, separate output')
+        args.output = recovery_output
+    elif args.output is not None and args.output.resolve() == recovery_output.resolve():
+        parser.error('Joint 003 requires --recover-002')
+    if args.recover_002 and any(path.is_symlink() for path in
+            (recovery_output, recovery_output/'full', recovery_output/'preflight', recovery_output/'video_gate')):
+        parser.error('Expected a separate joint 003 directory')
     if args.output is None:
         args.output = p.EXP/'outputs/postquant_joint_002' if args.with_video else DEFAULT
     if args.action == 'gate':
@@ -225,16 +242,26 @@ def main():
         if args.with_video:
             v.review(previous)
         tasks = p.cells(previous if args.with_video else {})
+        if args.recover_002:
+            print('Full scope before joint 002 reuse. Run check to verify the saved questions.')
         print('Verified smoke and control receipts. FIFO order:', tasks)
         print(len(tasks), 'jobs,', sum((p.COUNTS | v.COUNTS)[s] for s,m in tasks), 'scored requests')
         return
     root = args.output.resolve() / 'full'
     if args.action == 'status':
-        require((root / 'protocol.json').exists(), 'No prepared run')
-        for task in p.cells(read(root/'protocol.json')):
+        protocol = root/'protocol.json'
+        if args.recover_002 and not protocol.exists():
+            protocol = root.parent/'preflight/protocol.json'
+        require(protocol.exists(), 'No prepared run')
+        frozen = read(protocol)
+        for task in p.cells(frozen):
+            source = p.prior(frozen, *task)
+            if source and source['complete']:
+                print(*task, 'complete (joint 002)', source['count'])
+                continue
             directory = root / p.cell(*task)
             attempts = sorted(directory.glob('attempt_*'))
-            state = 'pending'
+            state = f"pending (joint 002 prefix {source['count']})" if source else 'pending'
             if (directory / 'COMPLETE.json').exists():
                 state = 'complete'
             elif attempts:
@@ -253,6 +280,10 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     with (root / '.matrix.lock').open('a') as lock, ExitStack() as stack:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.recover_002:
+            from evaluation.protocols.joint_recovery import source_root
+            old_lock = stack.enter_context((source_root(root) / '.matrix.lock').open('rb'))
+            fcntl.flock(old_lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
         if args.action == 'export':
             from evaluation.audits.export_postquant_images import export
             print('Verified bundle:', export(root, args.original))
@@ -264,7 +295,7 @@ def main():
                 gpu = args.gpus[0]
                 stack.enter_context(gpu_lock(gpu))
                 ensure_gpu_idle(gpu)
-            frozen,model = prepare(root.parent/'preflight',args.original,True)
+            frozen,model = prepare(root.parent/'preflight',args.original,True,recover=args.recover_002)
             if gate.exists():
                 v.validate_gate(frozen,read(gate))
                 print('Verified existing video gate',gate)
@@ -281,7 +312,7 @@ def main():
                 print('CPU preflight passed. Video gate required before run.')
             if not (root/'protocol.json').exists():
                 return
-        frozen, model = prepare(root,args.original,args.with_video,gate if args.with_video else None)
+        frozen, model = prepare(root,args.original,args.with_video,gate if args.with_video else None,args.recover_002)
         tasks = p.pending(root, frozen, args.retry_failed)
         print('Pending in order:', tasks, flush=True)
         if args.action == 'run' and tasks:

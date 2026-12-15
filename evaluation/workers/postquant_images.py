@@ -21,9 +21,21 @@ def append_record(stream, binding, row, trace):
     stream.flush()
 
 
-def records(directory, binding):
+def records(directory, binding, prior=None):
     """Only a torn final write can be discarded. Never modify earlier attempts."""
     index = 0
+    if prior:
+        from evaluation.protocols.joint_recovery import source_root
+        _, suite, method = binding
+        old = source_root(directory.parents[2])
+        folder = packet.audit.safe(old, packet.cell(suite, method))
+        files = {path.parent.name: packet.audit.sha(packet.audit.safe(folder, path.relative_to(folder)))
+                 for path in folder.glob('attempt_*/private.jsonl')}
+        require(not prior['complete'] and files == prior['journals'], 'Joint 002 journals changed')
+        for pair in records(folder, [prior['protocol_identity'], suite, method]):
+            index += 1
+            yield pair
+        require(index == prior['count'], 'Joint 002 prefix length changed')
     for path in sorted(directory.glob('attempt_*/private.jsonl')):
         with path.open('rb') as stream:
             for line in stream:
@@ -47,7 +59,8 @@ def worker(path):
     job, attempt = read(path), path.parent
     suite, method = job['suite'], job['method']
     frozen = read(attempt.parents[3] / 'protocol.json')
-    require(frozen['code'] == packet.sources() and packet.digest(frozen) == job['protocol_identity']
+    require(job.get('prior') == packet.prior(frozen, suite, method)
+            and frozen['code'] == packet.sources() and packet.digest(frozen) == job['protocol_identity']
             and job['policy'] == frozen['policy'], 'Source or policy drift')
     matrix.source_check()
     population = job['policy']['image_pilot']['suites'][suite]
@@ -66,7 +79,7 @@ def worker(path):
     saved = []
     telemetry = attempt / 'telemetry.jsonl'
     with telemetry.open('x') as out:
-        for row, trace in records(attempt.parent, binding):
+        for row, trace in records(attempt.parent, binding, job.get('prior')):
             check_row(len(saved), row, trace)
             saved.append(row)
             out.write(json.dumps(trace) + '\n')

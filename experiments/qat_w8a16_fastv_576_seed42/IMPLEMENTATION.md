@@ -1,6 +1,12 @@
 # FastV / W8 implementation handoff
 
-**13 December 2026 · Next step** — [Joint preflight, packed video gate and resumable image/video queue](joint_run_20261213.md#manual-server-sequence).
+**15 December 2026 · Current step** — [Joint 003 recovery and failure sensitivity](joint_recovery_003.md).
+Preserve joint 002. Use `--with-video --recover-002` for the new preflight,
+video gate, resume and audit. The 002 gate passed before a later SparseVLM
+request exceeded the 256 MiB priority guard. Actual saved counts and GPU
+validation of the revised path remain pending.
+
+**13 December 2026 · Historical sequence** — [Joint preflight, packed video gate and resumable image/video queue](joint_run_20261213.md#manual-server-sequence).
 Preserve the returned smoke gates and both static 004 controls.
 
 ## Table of contents
