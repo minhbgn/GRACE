@@ -1,0 +1,18 @@
+{
+  "qat_w8/videommmu_perception/dart_r050": {
+    "attempt_20261216T003220_476722Z": {
+      "bytes": 17405889,
+      "rows": 238,
+      "sha256": "b5deb475e7d15c4e94a1c8f893d291bd2b4319d2c20b4ff677661b2a72691405"
+    }
+  },
+  "qat_w8/videommmu_perception/dynamic_fastv_r050": {
+    "attempt_20261216T000506_001928Z": {
+      "bytes": 12183041,
+      "rows": 47,
+      "sha256": "4c4ee35013051ef6a59a9226dccebb642f63c2d7c0be79a5b7027e057952600a"
+    }
+  },
+  "qat_w8/videommmu_perception/sparsevlm_fixed_r050": {},
+  "qat_w8/videommmu_perception/sparsevlm_r050": {}
+}

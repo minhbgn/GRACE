@@ -1,0 +1,118 @@
+{
+  "attempt": "attempt_20261213T141849_865487Z",
+  "count": 3088,
+  "metric": "accuracy_test__single_image_population",
+  "output_cutoffs": 0,
+  "quality_pass": false,
+  "restored_rows": 0,
+  "sample_identity": "c3528f28fa819a6732f4f20403158da42b5f84925d57a99f5335967d0aa6e28f",
+  "score_percent": 77.04015544041451,
+  "scoring": {
+    "errors": 0,
+    "evaluation_population": "full_supported_single_image_population",
+    "finish_reasons": {
+      "eos": 3088
+    },
+    "generated_tokens": 6176,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "primary_metric": "accuracy_test__single_image_population",
+    "primary_score": 0.770401554404145,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "sha256": {
+    "GPU_GO": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GPU_READY": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "events.jsonl": "1babae8db44d5214d33602b97d57ea92c64ed1b250b80ae9b877aa98a5f113dc",
+    "exit.json": "4db185efbd4a49f7e3e56c19eba1c8ed0fa4bf0e8852befc5593a8288a681f31",
+    "heartbeat.json": "7a4db5824c58b001b2253f27a58292a5e86ef97660f1c8b383603e2f14023f10",
+    "job.json": "b73870707c330094b9f23e0481684d472aadfe9daa0fdf1c8857d7a0dcbebee9",
+    "private.jsonl": "b4ae0a153d7c5c5e959aff3d0422324ffbd94e4459150414401cc7eb7741aad1",
+    "progress.log": "7537d679808a3fc23e57f7b70c224c5ea932accfd93af8ca3b4f7e45ea400186",
+    "results.json": "69f22edc7b1ded93b912c912ac870f97a0099e217bc794cad8a5da0b7cedc128",
+    "results.json.rank0.jsonl": "72646dd20ab3618c0e9e08b4993e099aabffbb0ea556bd0dea297fbfdc0ffd08",
+    "runtime.json": "eadb0e040556e7ff27e32f8d5b246ab77dcf176be395431a696e6869b4d40468",
+    "status.json": "a82d7028591b520ee662565e78f45d56feb70753208d7bcbbaacaef5734409d1",
+    "telemetry.jsonl": "bb4af716a55f31a9e8d282ab0745199fc4a7bbf39c078bf8fd89f868c770e059",
+    "validated.json": "68435487c2bc4d25513bf70363da02b12ffbc0142f6e30d34e0f07850538454a"
+  },
+  "telemetry": {
+    "actual_retention": 0.502695964956017,
+    "decode_recompute_token_layer_workload": {
+      "max": 0,
+      "mean": 0.0,
+      "total": 0
+    },
+    "decode_seconds": {
+      "max": 0.13063320517539978,
+      "mean": 0.044207875913617065,
+      "total": 136.51392082124949
+    },
+    "decoder_token_layer_workload": {
+      "max": 11740,
+      "mean": 5631.213730569948,
+      "total": 17389188
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 1.4603618027435408
+    },
+    "input_text_tokens": {
+      "max": 192,
+      "mean": 53.295336787564764,
+      "total": 164576
+    },
+    "input_visual_tokens": {
+      "max": 292,
+      "mean": 137.12953367875647,
+      "total": 423456
+    },
+    "model_seconds": {
+      "max": 0.5346186310052872,
+      "mean": 0.2188699896365327,
+      "total": 675.870527997613
+    },
+    "original_input_visual_tokens": {
+      "max": 576,
+      "mean": 272.78821243523316,
+      "total": 842370
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 6176
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 3021309952,
+      "mean": 2957482338.984456,
+      "total": 9132705462784
+    },
+    "prefill_seconds": {
+      "max": 0.37651074677705765,
+      "mean": 0.13361459628587175,
+      "total": 412.6018733307719
+    },
+    "reduction_seconds": {
+      "max": 0.0,
+      "mean": 0.0,
+      "total": 0.0
+    },
+    "selection_calls": {
+      "max": 1,
+      "mean": 1.0,
+      "total": 3088
+    },
+    "selector_seconds": {
+      "max": 0.2860136106610298,
+      "mean": 0.043768192964745926,
+      "total": 135.15617987513542
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.10544312000274658,
+      "mean": 0.03447100053507584,
+      "total": 106.44644965231419
+    }
+  }
+}

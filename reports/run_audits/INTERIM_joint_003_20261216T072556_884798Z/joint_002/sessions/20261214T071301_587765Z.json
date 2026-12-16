@@ -1,0 +1,19 @@
+{
+  "budget_hours": 72.0,
+  "devices": [
+    {
+      "gpu": 1,
+      "memory_mib": 40960,
+      "name": "NVIDIA A100-SXM4-40GB",
+      "uuid_sha256": "7cc3fa6bc89be6dbe9a3ab21b9abf8914950cfe31215f336a18c3bdc65627425"
+    },
+    {
+      "gpu": 2,
+      "memory_mib": 40960,
+      "name": "NVIDIA A100-SXM4-40GB",
+      "uuid_sha256": "6c582b749a491d125d7768b90a375f42f18ffdd94dfb2e0c4cbed70b0dc66770"
+    }
+  ],
+  "pending": 13,
+  "source_commit": "9f3650a1569c43e6172d57c7fcb3cc34f9b82a2c"
+}

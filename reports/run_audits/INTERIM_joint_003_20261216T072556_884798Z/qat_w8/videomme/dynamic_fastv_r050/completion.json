@@ -1,0 +1,126 @@
+{
+  "attempt": "attempt_20261214T071303_438960Z",
+  "count": 100,
+  "metric": "sample_accuracy_and_weighted_population_estimate",
+  "output_cutoffs": 0,
+  "population_estimates": {
+    "estimator": "Horvitz_Thompson_known_population_total",
+    "fresh_w8_full_population_validated": false,
+    "population_questions": 1800,
+    "projected_model_seconds": 100878.06187471747,
+    "projected_request_seconds": 162716.5006569475,
+    "sample_accuracy_percent": 62.0,
+    "sampled_questions": 100,
+    "subset_identity": "28fa1ee9aba6330911be07b2ac55892a4fa58961709cbbe444d6aa6e5c0ceec5",
+    "weighted_estimated_accuracy_percent": 62.0
+  },
+  "quality_pass": false,
+  "restored_rows": 62,
+  "sample_identity": "4faefc581ca24e79358d14f1964ac2f6e684cf608c6d4ffdebfa0422cf3a9adb",
+  "score_percent": 62.0,
+  "sha256": {
+    "GPU_GO": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GPU_READY": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset.json": "7b8595e9077cc313adfbdec612f6a15e245e4f05279c67d0a8ec67aff0818dc8",
+    "events.jsonl": "8726f322b44f57b00d07dbcbeab107cc4794ed14eb81c992ec73b124bdfcce4f",
+    "exit.json": "4db185efbd4a49f7e3e56c19eba1c8ed0fa4bf0e8852befc5593a8288a681f31",
+    "heartbeat.json": "0c99f124b47810434f04effaf0b75271e6c8fe52517b736b3d92733342d16513",
+    "job.json": "66d20fb39462c734cb0f21782a4f9700797720a44287df70adb8174ebf41024d",
+    "private.jsonl": "b54848b3e5f183a6afedada8f9b6de3e9792177b99ea7bd8c15bbe7b01509cff",
+    "progress.log": "5dfd9b5c13017210aab020b678d3f1596f82be41597005569bd310593a12031f",
+    "results.json": "be1979bdff15c608e9542a97a815242de372b7da2268bf4a7397552f634558df",
+    "runtime.json": "14ea9194a9f9ece9cee0df453f6f6b271637ef0f8093e1a0bd4946cba726b5d3",
+    "samples.jsonl": "d8c94b0d7f70ccc7f5edaf8b6c9d9f2963d927632154d02c78c83b06bd784ca4",
+    "scoring_numeric.jsonl": "8e143d9439d59e425a194acb9adff7bc54cd40af37fbd81a18368f4310cd66a0",
+    "status.json": "e7d2a065555ffdd580ebf0f43f9804edeade8a1b76c22f78d29cfe453ae8eb74",
+    "telemetry.jsonl": "87fcb04e22749229bc43a0ec56af298be82bcdaf71bad0772910eed21505dce7",
+    "validated.json": "640118fb4a25907965a93240e30be32d4d8faf2b48a2c56f45ec96bcd655535a",
+    "video_inputs.jsonl": "6d375def85bc930928f1324645b0db83da760f6e5fee6f89d7c8d63637486dac"
+  },
+  "telemetry": {
+    "actual_retention": 0.49999974570489203,
+    "decode_recompute_token_layer_workload": {
+      "max": 1991800,
+      "mean": 1264109.18,
+      "total": 126410918
+    },
+    "decode_seconds": {
+      "max": 40.44955234974623,
+      "mean": 21.48931519217789,
+      "total": 2148.931519217789
+    },
+    "decoder_token_layer_workload": {
+      "max": 3983572,
+      "mean": 2528190.36,
+      "total": 252819036
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 545.2827426112361
+    },
+    "input_text_tokens": {
+      "max": 8728,
+      "mean": 3012.5,
+      "total": 301250
+    },
+    "input_visual_tokens": {
+      "max": 62640,
+      "mean": 39324.37,
+      "total": 3932437
+    },
+    "model_seconds": {
+      "max": 157.67394511401653,
+      "mean": 56.043367708176376,
+      "total": 5604.336770817637
+    },
+    "original_input_visual_tokens": {
+      "max": 125280,
+      "mean": 78648.78,
+      "total": 7864878
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 200
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 11727434240,
+      "mean": 8510141035.52,
+      "total": 851014103552
+    },
+    "prefill_seconds": {
+      "max": 37.47870125621557,
+      "mean": 21.40973067507148,
+      "total": 2140.973067507148
+    },
+    "prefix_evaluations": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 200
+    },
+    "recomputed_prefix_tokens": {
+      "max": 128212,
+      "mean": 81662.28,
+      "total": 8166228
+    },
+    "reduction_seconds": {
+      "max": 1.4088666960597038,
+      "mean": 0.4582740247994661,
+      "total": 45.82740247994661
+    },
+    "selection_calls": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 200
+    },
+    "selector_seconds": {
+      "max": 1.4088666960597038,
+      "mean": 0.4582740247994661,
+      "total": 45.82740247994661
+    },
+    "vision_and_embedding_seconds": {
+      "max": 86.11176193505526,
+      "mean": 12.68943945877254,
+      "total": 1268.943945877254
+    }
+  }
+}

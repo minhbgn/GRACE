@@ -1,0 +1,81 @@
+{
+  "observed_utc": "2026-12-16T07:25:57.342197+00:00",
+  "unreadable": 0,
+  "workers": [
+    {
+      "attempt": "attempt_20261215T145326_525146Z",
+      "cell": "dynamic_fastv_r050",
+      "completed": 285,
+      "elapsed_seconds": 59549.49103331566,
+      "errors": 0,
+      "heartbeat_age_seconds": 26487.372436523438,
+      "progress_age_seconds": 26457.859821796417,
+      "returncode": 0,
+      "stage": "worker_complete",
+      "status": "completed",
+      "suite": "videommmu_comprehension",
+      "total": 285,
+      "warnings": 2
+    },
+    {
+      "attempt": "attempt_20261215T145328_556395Z",
+      "cell": "sparsevlm_fixed_r050",
+      "completed": 285,
+      "elapsed_seconds": 59544.41397738457,
+      "errors": 0,
+      "heartbeat_age_seconds": 51263.880467414856,
+      "progress_age_seconds": 51241.83749985695,
+      "returncode": 0,
+      "stage": "worker_complete",
+      "status": "completed",
+      "suite": "videommmu_comprehension",
+      "total": 285,
+      "warnings": 1
+    },
+    {
+      "attempt": "attempt_20261215T171202_141154Z",
+      "cell": "sparsevlm_r050",
+      "completed": 285,
+      "elapsed_seconds": 51233.48322272301,
+      "errors": 0,
+      "heartbeat_age_seconds": 24831.62139081955,
+      "progress_age_seconds": 24824.682757616043,
+      "returncode": 0,
+      "stage": "worker_complete",
+      "status": "completed",
+      "suite": "videommmu_comprehension",
+      "total": 285,
+      "warnings": 4
+    },
+    {
+      "attempt": "attempt_20261216T003220_476722Z",
+      "cell": "dart_r050",
+      "completed": 238,
+      "elapsed_seconds": 24815.17738842964,
+      "errors": 0,
+      "heartbeat_age_seconds": 63.622700929641724,
+      "progress_age_seconds": 73.44254851341248,
+      "returncode": -15,
+      "stage": "request_preprocessing",
+      "status": "running",
+      "suite": "videommmu_perception",
+      "total": 270,
+      "warnings": 1
+    },
+    {
+      "attempt": "attempt_20261216T000506_001928Z",
+      "cell": "dynamic_fastv_r050",
+      "completed": 47,
+      "elapsed_seconds": 26449.60002541542,
+      "errors": 0,
+      "heartbeat_age_seconds": 77.88400602340698,
+      "progress_age_seconds": 5327.9722809791565,
+      "returncode": -15,
+      "stage": "generation_start",
+      "status": "running",
+      "suite": "videommmu_perception",
+      "total": 270,
+      "warnings": 1
+    }
+  ]
+}
