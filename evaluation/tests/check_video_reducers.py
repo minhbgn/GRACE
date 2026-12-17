@@ -8,12 +8,12 @@ from evaluation.protocols.video_reducers import video_generate
 from evaluation.tests.video_fastv_checks import extend_prefix, reconstructed_prefix_reference, reference_selection
 
 
-def reference_transform(model, features, method, policy):
+def reference_transform(model, features, method, policy, retention=.5):
     """Independent dense priority table, original image selectors and group application."""
     from transformers.models.qwen3_vl.modeling_qwen3_vl import apply_rotary_pos_emb, repeat_kv
     decoder = model.model.language_model
     device = decoder.embed_tokens.weight.device
-    config = config_from_policy(method, .5, policy)
+    config = config_from_policy(method, retention, policy)
     raters = select_raters(features[0][0].to(device), features[2][0].to(device))
     original = torch.arange(features[0].shape[1], device=device)
     plans = []
@@ -57,9 +57,9 @@ def reference_transform(model, features, method, policy):
 
 
 @torch.inference_mode()
-def adapter_checks(model, features, policy, method, groups, chunk=512, cap=3):
+def adapter_checks(model, features, policy, method, groups, chunk=512, cap=3, ratio=.5):
     checks = []
-    for retention in (1., .5):
+    for retention in (1., ratio):
         actual, plans, indices = [], [], []
         def observe(step, state, logits):
             actual.append(logits.cpu())
@@ -89,7 +89,7 @@ def adapter_checks(model, features, policy, method, groups, chunk=512, cap=3):
                     model, prefix, indices=selected, chunk_size=chunk)
                 expected.append(ref['logits'][0])
         else:
-            transform, reference = (reference_transform(model, features, method, policy)
+            transform, reference = (reference_transform(model, features, method, policy, retention)
                                     if retention < 1 else (None, []))
             ref = reconstructed_prefix_reference(model, features, tokens=ids[:-1],
                                                    chunk_size=chunk, transform=transform)
@@ -120,12 +120,12 @@ def adapter_checks(model, features, policy, method, groups, chunk=512, cap=3):
 
 
 @torch.inference_mode()
-def check_priority_storage(model, features, policy, method, groups, trace, chunk=512):
+def check_priority_storage(model, features, policy, method, groups, trace, chunk=512, ratio=.5):
     """Exercise the large-matrix destination on the same bounded gate input."""
     from unittest.mock import patch
     from evaluation.protocols import video_reducers
     with patch.object(video_reducers, 'CAT_LIMIT_BYTES', 0):
-        _, alternate = adapter_checks(model, features, policy, method, groups, chunk=chunk)
+        _, alternate = adapter_checks(model, features, policy, method, groups, chunk=chunk, ratio=ratio)
     for a,b in zip(trace['selection_events'], alternate['selection_events'], strict=True):
         p.require(not a['priority_preallocated'] and b['priority_preallocated']
                   and dict(a, priority_preallocated=True) == b, 'Priority storage changed selection or rank')
@@ -244,6 +244,125 @@ def check_vision(model, inputs):
     return features,report
 
 
+def image_fixture(path, device):
+    from transformers import AutoProcessor
+    from PIL import Image
+    processor = AutoProcessor.from_pretrained(path, local_files_only=True)
+    processor.image_processor.size = dict(shortest_edge=4096, longest_edge=589824)
+    processor.image_processor.min_pixels, processor.image_processor.max_pixels = 4096, 589824
+    with Image.open(p.ROOT/'qwen-vl-finetune/demo/images/10149.png') as source:
+        image = source.convert('RGB')
+    prompt = processor.apply_chat_template([dict(role='user', content=[
+        dict(type='image'), dict(type='text', text='Describe the image briefly.')])],
+        tokenize=False, add_generation_prompt=True)
+    return processor(text=[prompt], images=[image], return_tensors='pt').to(device)
+
+
+def fastv_image_checks(model, features, ratio):
+    from evaluation.protocols.fastv_runtime import FastVConfig, StaticFastV, fastv_greedy
+    from evaluation.protocols.dynamic_fastv_runtime import DynamicFastV, dynamic_fastv_greedy
+    from evaluation.tests.dynamic_fastv_checks import append_token
+    config = FastVConfig(ratio, 1)
+    n = int(features[2].sum())
+    kept = max(1, round(n * ratio))
+    first = None
+    for cls, generate in [(StaticFastV, fastv_greedy), (DynamicFastV, dynamic_fastv_greedy)]:
+        state = cls(model, features, config)
+        prefix, embedding = features, None
+        for step in range(4):
+            logits = state.forward(embedding)
+            if cls is StaticFastV:
+                selected = state.indices.tolist() + list(range(features[0].shape[1],prefix[0].shape[1]))
+            else:
+                selected = state.positions_by_step[-1] + list(range(features[0].shape[1],prefix[0].shape[1]))
+            expected = StaticFastV(model, prefix, config).forward(
+                use_cache=False, fixed_indices=torch.tensor(selected, device=features[0].device))
+            tolerance = .03 if cls is StaticFastV else .01
+            torch.testing.assert_close(logits,expected,rtol=tolerance,atol=tolerance)
+            token = logits.argmax(-1)
+            p.require(torch.equal(token,expected.argmax(-1)), 'FastV replay token mismatch')
+            embedding = model.model.get_input_embeddings()(token)
+            prefix = append_token(model,prefix,token,int(features[1].max())+1+step)
+        tokens, trace = generate(model, features, 4, set(), config, fixed=True)
+        again, repeat = generate(model, features, 4, set(), config, fixed=True)
+        key = 'retained_original_visual_ids' if cls is StaticFastV else 'retained_original_visual_ids_by_step'
+        p.require(torch.equal(tokens,again) and trace[key] == repeat[key], 'FastV repeat mismatch')
+        if cls is StaticFastV:
+            first = trace[key]
+            p.require(len(first) == kept and trace['selection_calls'] == 1, 'Static budget mismatch')
+        else:
+            p.require(trace[key][0] == first and len(trace[key]) == trace['selection_calls'] == 4
+                      and all(len(ids) == kept for ids in trace[key]), 'Dynamic budget or selection mismatch')
+    return dict(original=n, kept=kept, repeat_exact=True, same_first_selection=True, replay_steps=4)
+
+
+def image_checks(model, audit, frozen, inputs):
+    from evaluation.protocols.feature_reduction_contract import CONTRACT, source_identity
+    from evaluation.protocols.token_reduction_runtime import prepare_features
+    from evaluation.tests.feature_reduction_checks import adapter_checks as check_feature
+    policy, ratio = frozen['policy'], frozen['retention']
+    features = prepare_features(model, inputs)
+    before = audit['fused_calls']
+    fastv = fastv_image_checks(model, features, ratio)
+    fastv['fused_w8_calls'] = audit['fused_calls'] - before
+    checks = []
+    for method in p.METHODS[1:]:
+        config = config_from_policy(method, ratio, policy['feature_reduction'])
+        before = audit['fused_calls']
+        check = check_feature(model, features, config)
+        check['fused_w8_calls'] = audit['fused_calls'] - before
+        p.require(check['status'] == 'passed', f'{method} image check failed: {check["failures"]}')
+        checks.append(check)
+    return fastv, dict(contract=CONTRACT, status='passed', source_identity=source_identity(),
+        w8_gate_sha256=policy['w8_gate_sha256'], attention='sdpa', runtime='packed',
+        allow_fp16=False, quality_status='not_evaluated', deployment_validated=False,
+        image_sha256=frozen['fixture_sha256'], checks=checks)
+
+
+def dense_checks(frozen, image, video):
+    from evaluation.protocols.token_reduction_runtime import load_model, decoder_greedy, prepare_features
+    from evaluation.protocols.postquant_video_worker import streamed_vision, measured_once
+    path = frozen['model_paths']['released_bf16']
+    model, audit = load_model(path, False, 'sdpa')
+    dense_input = image_fixture(path, 'cuda:0')
+    for key in ('input_ids','image_grid_thw','pixel_values'):
+        p.require(torch.equal(image[key], dense_input[key]), 'BF16 and W8 image inputs differ')
+    features = prepare_features(model, dense_input)
+    tokens, stats = decoder_greedy(model, features, 3, set(), fixed=True)
+    p.require(tokens.numel() == 3 and stats['final_kv_tokens'] == features[0].shape[1]+2,
+              'BF16 image generation failed')
+    audit.update(image_steps=3, video_steps=0)
+    if video is not None:
+        from evaluation.protocols.postquant_videos import validate_static
+        with streamed_vision(model):
+            _, trace = measured_once(model, video, 'baseline', 3, fixed=True, retention=1.)
+        validate_static('baseline',trace,1134,100,3,7,1.)
+        audit['video_steps'] = 3
+    return audit
+
+
+def static_video_check(model, inputs, features, ratio):
+    from evaluation.protocols.postquant_video_worker import measured_once, streamed_vision
+    from evaluation.protocols.video_fastv_contract import unpack_indices
+    from evaluation.tests.check_video_fastv_w8 import capture_logits
+    inputs = dict(inputs, _video_adaptation=dict(inputs['_video_adaptation'],
+                  requested_method='fastv', requested_retention=ratio))
+    with streamed_vision(model):
+        with capture_logits(model) as actual:
+            tokens, trace = measured_once(model, inputs, 'fastv', 3, fixed=True, retention=ratio)
+        again, repeat = measured_once(model, inputs, 'fastv', 3, fixed=True, retention=ratio)
+    # The static gate uses the shared full-input geometry but the static pruning policy.
+    full = reconstructed_prefix_reference(model, features)
+    selected = reference_selection(full['scores'], features[2][0], ratio)
+    p.require(torch.equal(tokens,again) and trace['selected_positions'] == repeat['selected_positions']
+              and unpack_indices(trace['selected_positions']) == selected, 'Static video selection mismatch')
+    ref = reconstructed_prefix_reference(model, features, indices=selected, tokens=tokens[0,:-1].tolist())
+    for a,b in zip(actual, ref['logits'], strict=True):
+        torch.testing.assert_close(a,b,rtol=.03,atol=.03)
+        p.require(torch.equal(a.argmax(-1),b.argmax(-1)), 'Static video replay token mismatch')
+    return dict(reference_steps=len(actual), repeat_exact=True, trace=trace)
+
+
 def run_gate(model_path, frozen, gpu, *, save_vision=None):
     from transformers import AutoProcessor
     from evaluation.protocols import postquant_videos as v
@@ -262,6 +381,17 @@ def run_gate(model_path, frozen, gpu, *, save_vision=None):
     require_environment(live, saved)
     torch.manual_seed(42)
     torch.set_grad_enabled(False)
+    ratio = frozen.get('retention', .5)
+    extra = {}
+    if 'retention' in frozen:
+        print('Checking BF16 baseline and W8 image reducers', ratio, flush=True)
+        image = image_fixture(model_path,'cuda:0')
+        if 'videos' not in frozen:
+            dense = dense_checks(frozen, image, None)
+            model, audit = load_w8(str(model_path), 'sdpa', packed=True, allow_fp16=False)
+            fastv, images = image_checks(model, audit, frozen, image)
+            return dict(status='passed', binding=v.binding(frozen), environment=live, gpu=int(gpu),
+                        bf16=dense, fastv=fastv, images=images, retention=ratio, quality_pass=False)
     processor = AutoProcessor.from_pretrained(model_path, local_files_only=True)
     processor.tokenizer.pad_token_id = processor.tokenizer.eos_token_id
     rows, _ = resolved_rows(suite, frozen['videos'][suite])
@@ -272,8 +402,12 @@ def run_gate(model_path, frozen, gpu, *, save_vision=None):
         inputs, meta = adaptive_video_inputs(processor,row,path,policy,'baseline',1.,131072)
     control = next(v.controls(suite))
     p.require(v.sampling(meta) == control['baseline_sampling_identity'], 'Gate sampling changed')
-    model, audit = load_w8(str(model_path), 'sdpa', packed=True, allow_fp16=False)
     inputs = inputs.to('cuda:0')
+    if 'retention' in frozen:
+        extra.update(bf16=dense_checks(frozen, image, inputs), retention=ratio)
+    model, audit = load_w8(str(model_path), 'sdpa', packed=True, allow_fp16=False)
+    if 'retention' in frozen:
+        extra['fastv'], extra['images'] = image_checks(model, audit, frozen, image)
     validate_video_inputs(model, inputs)
     p.require(inputs['video_grid_thw'].tolist() == [[7,18,36]] and inputs['input_ids'].numel() == 1234,
               'Expected bounded Static 004 gate fixture')
@@ -296,15 +430,20 @@ def run_gate(model_path, frozen, gpu, *, save_vision=None):
     groups = meta['adaptation']['temporal_groups']
     p.require((n,text,groups) == (1134,100,7), 'Expected bounded Static 004 gate fixture')
     results = {}
+    if 'retention' in frozen:
+        before = audit['fused_calls']
+        extra['static_video'] = static_video_check(model,inputs,features,ratio)
+        extra['static_video']['fused_w8_calls'] = audit['fused_calls'] - before
+    storage = 'recovery' in frozen or 'retention' in frozen
     for method in p.METHODS:
         print('Checking',method,flush=True)
         torch.cuda.reset_peak_memory_stats()
         before = audit['fused_calls']
-        checks, trace = adapter_checks(model,features,policy['feature_reduction'],method,groups)
-        v.validate_generation(method,trace,n,text,3,groups)
-        if 'recovery' in frozen and method.startswith('sparsevlm'):
-            check_priority_storage(model, features, policy['feature_reduction'], method, groups, trace)
+        checks, trace = adapter_checks(model,features,policy['feature_reduction'],method,groups,ratio=ratio)
+        v.validate_generation(method,trace,n,text,3,groups,retention=ratio)
+        if storage and method.startswith('sparsevlm'):
+            check_priority_storage(model, features, policy['feature_reduction'], method, groups, trace,ratio=ratio)
         results[method] = dict(checks=checks, fused_w8_calls=audit['fused_calls']-before,
             peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(), trace=trace)
-    return dict(status='passed', priority_storage_checked='recovery' in frozen, binding=v.binding(frozen), environment=live, gpu=int(gpu),
+    return dict(status='passed', priority_storage_checked=storage, **extra, binding=v.binding(frozen), environment=live, gpu=int(gpu),
                 baseline_sampling_identity=v.sampling(meta), vision=vision, adapter_checks=results, quality_pass=False)

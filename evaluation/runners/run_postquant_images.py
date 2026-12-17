@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One resumable queue for the four reducers on images and optionally video, excluding controls."""
+"""Resumable released-BF16 control and five packed W8 reducers on matched images and optional video."""
 import argparse
 from contextlib import ExitStack
 import datetime as dt
@@ -23,7 +23,7 @@ from evaluation.runners.run_lmms_matrix import pin, sha
 DEFAULT = p.EXP / 'outputs/postquant_images_001'
 
 
-def prepare(root, original, with_video=False, gate: Path | None = None, recover=False):
+def prepare(root, original, with_video=False, gate: Path | None = None, recover=False, retention=None):
     from evaluation.runners import run_token_reduction_matrix as matrix
     from evaluation.runners.run_lmms_matrix import environment
     from evaluation.protocols.postquant_static import full_image_manifests
@@ -51,7 +51,16 @@ def prepare(root, original, with_video=False, gate: Path | None = None, recover=
     for suite in p.COUNTS:
         require(p.audit.curate(images['suites'][suite]) == previous['policy']['image_pilot']['suites'][suite],
                 'Single-image population changed: ' + suite)
-    images['max_scored_requests'] = sum(p.COUNTS.values()) * len(p.METHODS)
+    if retention is not None:
+        from constrained_experiment import check_processor_compatibility
+        require(not recover and 0 < retention < 1, 'Expected a fresh fractional retention')
+        dense = exp.provenance('released_bf16')
+        check_processor_compatibility([model, exp.paths['released_bf16']])
+        policy.update(methods=list(p.FOLLOWUP), retentions=[1., retention],
+                      baseline_model='released_bf16', reducer_model='qat_w8')
+        # The archived feature report is historical evidence only.
+        policy['historical_feature_gate_sha256'] = policy.pop('feature_reduction_gate_sha256')
+    images['max_scored_requests'] = sum(p.COUNTS.values()) * len(policy['methods'])
     policy['image_pilot'] = images
     assets = matrix.dataset_fingerprint()
     require(p.audit.curate(assets) == read(p.STATIC / 'datasets/image_assets.json'), 'Image assets drift')
@@ -60,19 +69,33 @@ def prepare(root, original, with_video=False, gate: Path | None = None, recover=
                   code=code, image_asset_identity=digest(assets), experiment=exp.spec,
                   controls_manifest_sha256=p.RECEIPTS[p.STATIC], smoke_manifest_sha256=p.RECEIPTS[p.SMOKE],
                   quality_pass=False, deployment_validated=False)
+    if retention is not None:
+        fixture = p.ROOT / 'qwen-vl-finetune/demo/images/10149.png'
+        require(sha(fixture) == read(p.SMOKE/'feature_reduction_gate.json')['image_sha256'],
+                'Gate fixture changed')
+        frozen.update(retention=retention, bf16_identity=dense['files_sha256'],
+                      model_paths={m:str(exp.paths[m]) for m in ('released_bf16','qat_w8')},
+                      fixture_sha256=sha(fixture))
     if with_video:
         v.prepare(frozen,previous)
         if recover:
             from evaluation.protocols import joint_recovery
             joint_recovery.prepare(root, frozen)
-        if gate is not None:
-            require(gate.is_file(), 'Run the joint video gate before starting the queue')
-            v.validate_gate(frozen,read(gate))
-            frozen['video_gate_sha256'] = sha(gate)
+    if retention is not None:
+        frozen['kind'] = p.FOLLOWUP_CONTRACT
+        if not with_video:
+            frozen['video_code'] = v.sources()  # Shared gate implementation.
+    if gate is not None:
+        require(gate.is_file(), 'Run the joint video gate before starting the queue' if with_video
+                else 'Run the image gate before starting the queue')
+        v.validate_gate(frozen,read(gate))
+        frozen['video_gate_sha256'] = sha(gate)
     require(not (root / 'protocol.json').exists() or read(root / 'protocol.json') == frozen,
             'Protocol changed. Preserve the existing run and review differences.')
     pin(root / 'protocol.json', frozen)
     pin(root / 'qat_w8/model_provenance.json', provenance)
+    if retention is not None:
+        pin(root / 'released_bf16/model_provenance.json', dense)
     pin(root / 'datasets/image_assets.json', assets)
     for suite, manifest in images['suites'].items():
         pin(root / 'datasets' / (suite + '.json'), manifest)
@@ -85,13 +108,15 @@ def stamp():
 
 def launch(root, frozen, model, task, gpu, device, lock_fd):
     suite, method = task
-    folder = root / p.cell(*task)
+    folder = root / p.cell(*task, frozen)
     attempt = folder / ('attempt_' + stamp())
     attempt.mkdir(parents=True)
-    job = dict(protocol_identity=digest(frozen), model='qat_w8', model_path=str(model),
-               method=method, suite=suite, retention=.5, policy=frozen['policy'], limit=None,
+    name, ratio, runtime = p.arm(frozen, method)
+    path = frozen['model_paths'][name] if 'retention' in frozen else str(model)
+    job = dict(protocol_identity=digest(frozen), model=name, model_path=path,
+               method=method, suite=suite, retention=ratio, policy=frozen['policy'], limit=None,
                gpu=gpu, gpu_uuid_sha256=digest(device[1]), gpu_name=device[2], gpu_memory_mib=int(device[4]),
-               reserve_gpus=True, controller_pid=os.getpid(), w8_runtime='packed')
+               reserve_gpus=True, controller_pid=os.getpid(), w8_runtime=runtime)
     if source := p.prior(frozen, suite, method):
         require(not source['complete'], 'Refusing to rerun a recovered cell')
         job['prior'] = source
@@ -206,13 +231,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['plan','check','gate','run','status','export'])
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--with-video',action='store_true',help='Joint 48-cell queue with the Static 004 video subsets')
+    parser.add_argument('--with-video',action='store_true',help='Include all five Static 004 video subsets')
     parser.add_argument('--original', type=Path, default=p.ORIGINAL, help='Original server smoke directory')
     parser.add_argument('--gpus', type=gpu_indices)
     parser.add_argument('--budget-hours', type=float)
     parser.add_argument('--retry-failed', action='store_true', help='Only after diagnosing worker failure')
     parser.add_argument('--recover-002', action='store_true', help='Joint 003 using read-only joint 002 checkpoints')
+    parser.add_argument('--retention', type=float, metavar='FRACTION',
+                        help='Nominal W8 retention in (0,1), default 0.10. Released BF16 stays unpruned.')
+    parser.add_argument('--legacy-r50', action='store_true', help='Historical four-method 50%% queue only')
     args = parser.parse_args()
+    legacy = args.recover_002 or args.legacy_r50
+    if legacy and args.retention is not None:
+        parser.error('Historical queues have fixed retention. Omit --retention.')
+    if not legacy:
+        if args.retention is None:
+            args.retention = .10
+        if not 0 < args.retention < 1:
+            parser.error('--retention must be a fraction strictly between 0 and 1, e.g. 0.10')
+        scope = 'joint' if args.with_video else 'images'
+        if args.output is None:
+            args.output = p.EXP / 'outputs' / f'postquant_{scope}_bf16_w8_{p.ratio_tag(args.retention)}'
+        if any(args.output.resolve() == (p.EXP/'outputs'/name).resolve() for name in
+               ('postquant_joint_001','postquant_joint_002','postquant_joint_003','postquant_images_001','postquant_static_004')):
+            parser.error('Preserve existing runs. Choose a fresh output.')
+        print(f'Unpruned released BF16 and five packed W8 reducers at {args.retention:.8g}. Output {args.output}',flush=True)
+    needs_gate = args.with_video or not legacy
     recovery_output = p.EXP / 'outputs/postquant_joint_003'
     if args.recover_002:
         if args.output is not None or not args.with_video:
@@ -226,13 +270,13 @@ def main():
     if args.output is None:
         args.output = p.EXP/'outputs/postquant_joint_002' if args.with_video else DEFAULT
     if args.action == 'gate':
-        if not args.with_video or not args.gpus or len(args.gpus) != 1:
-            parser.error('gate requires --with-video and one --gpus index')
+        if not needs_gate or not args.gpus or len(args.gpus) != 1:
+            parser.error('gate requires one --gpus index and a gated queue')
         os.environ.update(CUDA_VISIBLE_DEVICES=args.gpus[0], CUDA_DEVICE_ORDER='PCI_BUS_ID',
                           HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', TOKENIZERS_PARALLELISM='false',
                           TRITON_CACHE_DIR=str(p.EXP / 'outputs/cache/triton'),
                           PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True')
-    elif args.with_video:
+    elif needs_gate:
         # Keep lmms CPU harness probes off all accelerators. Each worker receives its own mask.
         os.environ['CUDA_VISIBLE_DEVICES'] = ''
     if not args.output.resolve().is_relative_to((p.EXP / 'outputs').resolve()):
@@ -241,16 +285,24 @@ def main():
         _,previous,_ = p.review()
         if args.with_video:
             v.review(previous)
-        tasks = p.cells(previous if args.with_video else {})
+        scope = dict(previous) if args.with_video else {}
+        if not legacy:
+            scope['retention'] = args.retention
+        tasks = p.cells(scope)
         if args.recover_002:
             print('Full scope before joint 002 reuse. Run check to verify the saved questions.')
-        print('Verified smoke and control receipts. FIFO order:', tasks)
+        print('Verified historical smoke and control receipts. FIFO order:', tasks)
         print(len(tasks), 'jobs,', sum((p.COUNTS | v.COUNTS)[s] for s,m in tasks), 'scored requests')
         return
     root = args.output.resolve() / 'full'
+    for protocol in (root/'protocol.json', root.parent/'preflight/protocol.json'):
+        if protocol.exists():
+            existing = read(protocol)
+            require(existing.get('retention') == args.retention and ('videos' in existing) == args.with_video,
+                    'Output belongs to a different retention or scope')
     if args.action == 'status':
         protocol = root/'protocol.json'
-        if args.recover_002 and not protocol.exists():
+        if not protocol.exists():
             protocol = root.parent/'preflight/protocol.json'
         require(protocol.exists(), 'No prepared run')
         frozen = read(protocol)
@@ -259,7 +311,7 @@ def main():
             if source and source['complete']:
                 print(*task, 'complete (joint 002)', source['count'])
                 continue
-            directory = root / p.cell(*task)
+            directory = root / p.cell(*task, frozen)
             attempts = sorted(directory.glob('attempt_*'))
             state = f"pending (joint 002 prefix {source['count']})" if source else 'pending'
             if (directory / 'COMPLETE.json').exists():
@@ -289,30 +341,33 @@ def main():
             print('Verified bundle:', export(root, args.original))
             return
         gate = root.parent/'video_gate/report.json'
-        if args.with_video and args.action in ('check','gate'):
+        if needs_gate and args.action in ('check','gate'):
             if args.action == 'gate' and not gate.exists():
                 from evaluation.workers.video_runtime import gpu_lock, ensure_gpu_idle
                 gpu = args.gpus[0]
                 stack.enter_context(gpu_lock(gpu))
                 ensure_gpu_idle(gpu)
-            frozen,model = prepare(root.parent/'preflight',args.original,True,recover=args.recover_002)
+            frozen,model = prepare(root.parent/'preflight',args.original,args.with_video,
+                                   recover=args.recover_002,retention=args.retention)
             if gate.exists():
                 v.validate_gate(frozen,read(gate))
-                print('Verified existing video gate',gate)
+                print('Verified existing gate',gate)
             elif args.action == 'gate':
                 from evaluation.tests.check_video_reducers import run_gate
                 # Retain numerical evidence even if a later gate assertion fails.
                 diagnostic = gate.parent / ('vision_' + stamp() + '.json')
-                print('Vision diagnostics:', diagnostic, flush=True)
+                if args.with_video:
+                    print('Vision diagnostics:', diagnostic, flush=True)
                 report = run_gate(model,frozen,gpu,save_vision=lambda value: pin(diagnostic,value))
                 v.validate_gate(frozen,report)
                 pin(gate,report)
-                print('Video gate passed',gate)
+                print('Gate passed',gate)
             else:
-                print('CPU preflight passed. Video gate required before run.')
+                print('CPU preflight passed. Run gate before benchmarking.')
             if not (root/'protocol.json').exists():
                 return
-        frozen, model = prepare(root,args.original,args.with_video,gate if args.with_video else None,args.recover_002)
+        frozen, model = prepare(root,args.original,args.with_video,gate if needs_gate else None,
+                                args.recover_002,args.retention)
         tasks = p.pending(root, frozen, args.retry_failed)
         print('Pending in order:', tasks, flush=True)
         if args.action == 'run' and tasks:

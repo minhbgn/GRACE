@@ -202,8 +202,15 @@ def video_worker(job_path, progress, *, measure=measured_once, validate=numerica
     if job.get('reserve_gpus'):
         from evaluation.protocols.gpu_reservation import await_gpu_handoff
         before_device = lambda: await_gpu_handoff(attempt, job['controller_pid'])
-    model, audit = load_w8(job['model_path'], 'sdpa', packed=True, allow_fp16=False,
-        before_device=before_device, progress=progress)
+    dense = job.get('model') == 'released_bf16'
+    if dense:
+        from evaluation.protocols.token_reduction_runtime import load_model
+        if job['method'] != 'baseline' or job['retention'] != 1. or job['w8_runtime'] is not None:
+            raise ValueError('BF16 is the unpruned reference only')
+        model, audit = load_model(job['model_path'], False, 'sdpa', before_device=before_device)
+    else:
+        model, audit = load_w8(job['model_path'], 'sdpa', packed=True, allow_fp16=False,
+            before_device=before_device, progress=progress)
     processor = AutoProcessor.from_pretrained(job['model_path'], local_files_only=True)
     processor.tokenizer.pad_token_id = processor.tokenizer.eos_token_id
     model.generation_config = GenerationConfig(do_sample=False, num_beams=1, repetition_penalty=1.,
@@ -260,7 +267,8 @@ def video_worker(job_path, progress, *, measure=measured_once, validate=numerica
                     measured.update(kind=kind, repeat=repeat, fused_w8_calls=audit['fused_calls'] - calls,
                         peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated(),
                         peak_gpu_reserved_bytes=torch.cuda.max_memory_reserved())
-                    if measured['fused_w8_calls'] <= 0 or measured['peak_gpu_allocated_bytes'] > memory_limit:
+                    if ((measured['fused_w8_calls'] != 0 if dense else measured['fused_w8_calls'] <= 0)
+                            or measured['peak_gpu_allocated_bytes'] > memory_limit):
                         raise RuntimeError('Video profile packing/memory validation failed')
                     profile_records.append(measured)
                     return measured['model_seconds']

@@ -62,6 +62,7 @@ def worker(path):
     require(job.get('prior') == packet.prior(frozen, suite, method)
             and frozen['code'] == packet.sources() and packet.digest(frozen) == job['protocol_identity']
             and job['policy'] == frozen['policy'], 'Source or policy drift')
+    packet.check_arm(job, frozen)
     matrix.source_check()
     population = job['policy']['image_pilot']['suites'][suite]
     source = matrix.source_samples(suite)
@@ -74,7 +75,7 @@ def worker(path):
                 row['generation']['token_ids'] == trace['generated_token_ids'] and
                 (tuple(row[k] for k in matrix.ID_FIELDS[suite]), row['gold']) == expected[index],
                 'Unexpected question order, generation or inference error')
-        packet.validate_trace(method, trace, index)
+        packet.validate_job_trace(job, trace, index)
 
     saved = []
     telemetry = attempt / 'telemetry.jsonl'

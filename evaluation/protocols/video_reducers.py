@@ -337,7 +337,7 @@ def video_generate(model, features, method, cap, eos, policy, *, fixed=False, re
     return torch.stack(tokens)[None], stats
 
 
-def measured_video(model, inputs, method, cap, policy, *, fixed=False, memory_limit_bytes=None):
+def measured_video(model, inputs, method, cap, policy, *, retention=.5, fixed=False, memory_limit_bytes=None):
     from evaluation.protocols.token_reduction_runtime import prepare_features
     from evaluation.protocols.video_memory_runtime import host_features
     validate_video_inputs(model, inputs)
@@ -352,7 +352,7 @@ def measured_video(model, inputs, method, cap, policy, *, fixed=False, memory_li
     staged = time.perf_counter()
     eos = model.generation_config.eos_token_id
     tokens, stats = video_generate(model, features, method, cap,
-        set(eos if isinstance(eos,list) else [eos]), policy, fixed=fixed,
+        set(eos if isinstance(eos,list) else [eos]), policy, fixed=fixed, retention=retention,
         groups=inputs['_video_adaptation']['temporal_groups'], memory_limit_bytes=memory_limit_bytes)
     return tokens, dict(stats, original_input_visual_tokens=int(features[2].sum()),
         input_text_tokens=features[0].shape[1]-int(features[2].sum()), output_text_tokens=tokens.numel(),

@@ -27,7 +27,7 @@ class Journal:
                   and p.digest(row['sampling']) == trace['sampling_identity']
                   and len(trace['generated_token_ids']) == trace['output_text_tokens'],
                   'Restored video row or sampling mismatch')
-        v.validate_trace(self.job['method'],trace,self.controls[i])
+        v.validate_job_trace(self.job,trace,self.controls[i])
 
     def persist(self,raw,trace,meta):
         trace.update(physical_gpu=int(self.job['gpu']),gpu_uuid_sha256=self.job['gpu_uuid_sha256'])
@@ -54,8 +54,12 @@ def worker(path):
               and job['protocol_identity'] == p.digest(frozen) and job['policy'] == frozen['policy']
               and job['video_manifest'] == frozen['videos'][suite]
               and job['video_prompt_hashes'] == frozen['video_prompt_hashes'][suite], 'Video source or job drift')
+    p.check_arm(job, frozen)
     w.configure_tasks().source_check()
-    measure = partial(measured_video,policy=job['policy']['feature_reduction'])
+    if job['method'] in ('baseline','fastv'):
+        measure = partial(w.measured_once, retention=job['retention'])
+    else:
+        measure = partial(measured_video, policy=job['policy']['feature_reduction'], retention=job['retention'])
     with ProgressLog(attempt,total=len(job['video_manifest']['selected']),suite=suite,method=job['method']) as log:
         with (attempt/'private.jsonl').open('xb') as stream:
             journal = Journal(attempt,job,stream)

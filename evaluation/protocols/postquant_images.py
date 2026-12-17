@@ -30,7 +30,38 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def cell(suite, method):
+FOLLOWUP_CONTRACT = 'postquant_bf16_w8_retention_v1'
+FOLLOWUP = ('baseline', 'fastv', *METHODS)
+
+
+def ratio_tag(ratio):
+    # Preserve fractional percentages without collisions from integer rounding.
+    from decimal import Decimal
+    percent = format(Decimal(str(ratio)) * 100, 'f')
+    whole, _, fraction = percent.partition('.')
+    fraction = fraction.rstrip('0')
+    return 'r' + whole.zfill(3) + ('p' + fraction if fraction else '')
+
+
+def arm(frozen, method):
+    if 'retention' in frozen and method == 'baseline':
+        return 'released_bf16', 1., None
+    return 'qat_w8', frozen.get('retention', .5), 'packed'
+
+
+def check_arm(job, frozen):
+    model, ratio, runtime = arm(frozen, job['method'])
+    require((job['model'], job['retention'], job['w8_runtime']) == (model, ratio, runtime),
+            'Model, runtime or retention differs from protocol')
+    if 'retention' in frozen:
+        require(job['method'] in FOLLOWUP and job['model_path'] == frozen['model_paths'][model]
+                and job['policy'] == frozen['policy'], 'Unexpected follow-up arm or model path')
+
+
+def cell(suite, method, frozen=None):
+    if frozen and 'retention' in frozen:
+        model, ratio, _ = arm(frozen, method)
+        return Path(model) / suite / (method + '_' + ratio_tag(ratio))
     return Path('qat_w8') / suite / (method + ('_r100' if method == 'baseline' else '_r050'))
 
 
@@ -53,36 +84,37 @@ def sources():
     return {name: audit.sha(ROOT / name) for name in sorted(names)}
 
 
-def validate_trace(method, t, index):
+def validate_trace(method, t, index, retention=.5, *, dense=False):
     n, text, steps = (t[k] for k in ('original_input_visual_tokens', 'input_text_tokens', 'output_text_tokens'))
     require(t['index'] == index and 0 < n <= 576 and text > 0 and 0 < steps <= 256
-            and t['max_new_tokens'] == 256 and t['fused_w8_calls'] > 0 and t['fused_int4_calls'] == 0,
+            and t['max_new_tokens'] == 256 and t['fused_int4_calls'] == 0
+            and (method == 'baseline' and t['fused_w8_calls'] == 0 if dense else t['fused_w8_calls'] > 0),
             'Invalid image, index, generation or packed execution')
     require(len(t['fixed_output_profile_seconds']) == (3 if index < 3 else 0)
             and t['fixed_output_profile_tokens'] == 32, 'Profile coverage changed')
     require(all(math.isfinite(v) and v > 0 for v in [t['model_seconds'], t['peak_gpu_allocated_bytes'],
             *t['fixed_output_profile_seconds']]), 'Invalid timing or memory')
     layers = [n] * 28
-    half = max(1, round(n * .5))
+    target = max(1, round(n * retention))
     if method in ('dynamic_fastv', 'fastv'):
-        layers[2:] = [half] * 26
+        layers[2:] = [target] * 26
     elif method != 'baseline':
         schedule = [1, 5, 14] if method == 'sparsevlm' else [1]
         events = t['selection_events']
-        require(t['method_variant'] == method and t['method_config']['retention'] == .5 and
+        require(t['method_variant'] == method and t['method_config']['retention'] == retention and
                 [e['score_layer'] for e in events] == schedule, 'Unexpected selection schedule')
         for event, layer in zip(events, schedule):
             before = layers[layer]
             if method == 'dart':
                 pivots = len(event['pivot_positions'])
                 ni = len(event['image_pivot_positions'])
-                quota = math.floor(before * .5 / pivots)
+                quota = math.floor(before * retention / pivots)
                 after = min(before, ni + pivots * quota)
                 require(event['per_pivot_quota'] == quota and ni == min(4, before)
                         and sum(event['actual_quotas']) + ni == after, 'Wrong DART quota')
             else:
                 rank = event['priority_rank']
-                drop = before - half if method == 'sparsevlm_fixed' else (before - rank) // 2
+                drop = before - target if method == 'sparsevlm_fixed' else min(before - 1, math.floor((1 - retention) * (before - rank)))
                 recycle = min(drop, math.floor(drop * .3) + 1) if method == 'sparsevlm' else 0
                 clusters = min(recycle, math.floor(recycle * .1) + 1)
                 after = before - drop + clusters
@@ -118,7 +150,7 @@ def validate_trace(method, t, index):
             selections = t['retained_original_visual_ids_by_step']
             require(t['decoder_layer_tokens_by_step'] == vectors and t['final_kv_bytes'] == 0
                     and len(selections) == steps and selections[-1] == ids and
-                    all(len(s) == half and s == sorted(set(s)) and 0 <= s[0] <= s[-1] < n for s in selections)
+                    all(len(s) == target and s == sorted(set(s)) and 0 <= s[0] <= s[-1] < n for s in selections)
                     and t['reentered_visual_tokens_by_step'] == [0] + [
                         len(set(b) - set(a)) for a, b in zip(selections, selections[1:])],
                     'Invalid dynamic prefix replay')
@@ -136,10 +168,14 @@ def controls(suite):
                 yield t['index'], t['original_input_visual_tokens'], t['input_text_tokens']
 
 
+def validate_job_trace(job, t, index):
+    validate_trace(job['method'], t, index, job['retention'], dense=job['model'] == 'released_bf16')
+
+
 def validate_execution(job, rows):
     suite = job['suite']
     for index, (t, control) in enumerate(zip(rows, controls(suite), strict=True)):
-        validate_trace(job['method'], t, index)
+        validate_job_trace(job, t, index)
         require(control == (index, t['original_input_visual_tokens'], t['input_text_tokens']),
                 'Input geometry differs from Static 004')
 
@@ -207,7 +243,7 @@ def prior(frozen, suite, method):
 
 
 def completion(root, frozen, suite, method, tracker=None):
-    prefix = cell(suite, method)
+    prefix = cell(suite, method, frozen)
     if not (root / prefix / 'COMPLETE.json').is_file():
         return None
     evidence = tracker or audit.Evidence(root)
@@ -230,14 +266,19 @@ def completion(root, frozen, suite, method, tracker=None):
     else:
         population = frozen['policy']['image_pilot']['suites'][suite]
     runtime = evidence.read(attempt / 'runtime.json')
+    check_arm(job, frozen)
+    if job['model'] == 'released_bf16':
+        require(runtime == dict(runtime='BF16', converted_modules=0, fused_calls=0),
+                'Expected unquantized BF16 execution')
+    else:
+        require(runtime['converted_modules'] == 196 and runtime['exact_export_reconstruction'] is True
+                and runtime['sidecar_sha256'] == frozen['model_identity']['qat_quantized_weights.bin'],
+                'Packed runtime mismatch')
     require(job.get('prior') == prior(frozen, suite, method)
             and job['protocol_identity'] == digest(frozen) and job['policy'] == frozen['policy']
-            and (job['suite'], job['method'], job['model'], job['retention'], job['w8_runtime'])
-            == (suite, method, 'qat_w8', .5, 'packed')
+            and (job['suite'], job['method']) == (suite, method)
             and done['count'] == population['count'] and done['sample_identity'] == population['sample_identity']
             and (video or done['scoring']['errors'] == 0) and 0 <= done['score_percent'] <= 100
-            and runtime['converted_modules'] == 196 and runtime['exact_export_reconstruction'] is True
-            and runtime['sidecar_sha256'] == frozen['model_identity']['qat_quantized_weights.bin']
             and evidence.read(attempt / 'exit.json')['returncode'] == 0
             and evidence.read(attempt / 'validated.json') == {
                 k: v for k, v in done.items() if k not in ('attempt','sha256')},
@@ -246,6 +287,8 @@ def completion(root, frozen, suite, method, tracker=None):
 
 
 def cells(frozen):
+    if 'retention' in frozen:
+        return [(s,m) for s in [*COUNTS, *sorted(frozen.get('videos',{}))] for m in FOLLOWUP]
     return CELLS + [(s,m) for s in sorted(frozen.get('videos',{})) for m in METHODS]
 
 
@@ -258,7 +301,7 @@ def pending(root, frozen, retry_failed=False):
             continue
         if completion(root, frozen, suite, method) is not None:
             continue
-        folder = root / cell(suite, method)
+        folder = root / cell(suite, method, frozen)
         attempts = sorted(folder.glob('attempt_*'))
         if attempts and not retry_failed:
             status = attempts[-1] / 'exit.json'

@@ -22,7 +22,7 @@ def traces(folder, attempt, job):
             _, t = pair
             actual = json.loads(line)
             p.require(all(t[k] == v for k, v in actual.items()), 'Checkpoint/telemetry drift')
-            p.validate_trace(job['method'], t, index)
+            p.validate_job_trace(job, t, index)
             yield {k: v for k, v in t.items() if k in audit.TELEMETRY_FIELDS or
                    k in ('physical_gpu', 'gpu_uuid_sha256')}
 
@@ -38,7 +38,7 @@ def video_rows(folder, attempt, job, done, save, prefix):
                       and p.digest(row['sampling']) == t['sampling_identity']
                       and all(point[k] == t[k] for k in ('index','source_index','question_identity','expansion_weight'))
                       and point['correct'] in (0,1), 'Video checkpoint or scoring drift')
-            v.validate_trace(job['method'],t,control)
+            v.validate_job_trace(job,t,control)
             t['correct'] = point['correct']
             weighted += t['expansion_weight']*t['correct']
             correct += t['correct']
@@ -57,9 +57,23 @@ def video_rows(folder, attempt, job, done, save, prefix):
                            estimates['weighted_estimated_accuracy_percent']), 'Weighted video result drift')
 
 
+def historical_joint(frozen):
+    joint = p.ROOT/'reports/run_audits/postquant_joint_003_20261217T030621_946564Z'
+    p.require(audit.sha(joint/'manifest.json') == 'd176d8ae067cd0c2c28c69743fe945f5be524c3ef47939cdff072a6a3d755853',
+              'Historical W8 r050 receipt changed')
+    audit.verify(joint)
+    prior = p.read(joint/'protocol.json')
+    p.require(prior['model_identity'] == frozen['model_identity'], 'Historical W8 model changed')
+    return joint
+
+
 def export(root, original):
     frozen = p.read(root / 'protocol.json')
-    p.require(frozen['kind'] == (v.CONTRACT if 'videos' in frozen else p.CONTRACT), 'Wrong packet')
+    followup = 'retention' in frozen
+    expected = p.FOLLOWUP_CONTRACT if followup else v.CONTRACT if 'videos' in frozen else p.CONTRACT
+    p.require(frozen['kind'] == expected, 'Wrong packet')
+    if followup:
+        joint = historical_joint(frozen)
     p.review()
     evidence = audit.Evidence(root)
     previous = None
@@ -98,11 +112,18 @@ def export(root, original):
                 rel = path.relative_to(previous.root)
                 save(Path('joint_002') / rel, audit.curate(previous.read(rel)))
         protocol = curate(evidence.read('protocol.json'))
-        if 'videos' in frozen:
+        if 'videos' in frozen or followup:
             gate = audit.Evidence(root.parent/'video_gate').read('report.json',frozen['video_gate_sha256'])
             v.validate_gate(frozen,gate)
             save('video_gate.json',curate(gate))
-        protocol['policy']['methods'] = list(p.METHODS)
+        if followup:
+            name = 'released_bf16/model_provenance.json'
+            dense = evidence.read(name)
+            p.require(dense['files_sha256'] == frozen['bf16_identity'], 'BF16 receipt changed')
+            save(name, audit.curate(dense))
+            protocol.pop('model_paths',None)
+            protocol['policy'].update(baseline_model='released_bf16',reducer_model='qat_w8')
+        protocol['policy']['methods'] = list(p.FOLLOWUP if followup else p.METHODS)
         save('protocol.json', protocol)
         for name in ['qat_w8/model_provenance.json', 'datasets/image_assets.json',
                      *['datasets/' + s + '.json' for s in p.COUNTS]]:
@@ -111,11 +132,14 @@ def export(root, original):
             save(path.relative_to(root), audit.curate(evidence.read(path.relative_to(root))))
         for name, report, key in [('w8', 'gate.json', 'w8_gate_sha256'),
                                   ('features', 'feature_reduction_gate.json', 'feature_reduction_gate_sha256')]:
+            if followup and name == 'features':
+                key = 'historical_feature_gate_sha256'
             tracker = audit.Evidence(original / name)
             value = tracker.read('report.json', frozen['policy'][key])
             p.require(value['status'] == 'passed' and audit.curate(value) == p.read(p.SMOKE / report),
                       'Gate differs from the reviewed smoke')
-            save(report, audit.curate(value))
+            save('historical_' + report if followup and name == 'features' else report, audit.curate(value))
+        dense_results = {}
         for suite, method in p.cells(frozen):
             source = p.prior(frozen, suite, method)
             inherited = source and source['complete']
@@ -124,7 +148,7 @@ def export(root, original):
                 p.require(not (root / p.cell(suite, method)).exists(), 'Duplicate joint 003 cell')
             done = p.completion(tracker.root, protocol_used, suite, method, tracker)
             p.require(done, f'Incomplete {suite}/{method}')
-            prefix = p.cell(suite, method)
+            prefix = p.cell(suite, method, frozen)
             folder = tracker.root / prefix
             attempt = prefix / audit.component(done['attempt'])
             save(prefix / 'completion.json', audit.curate(done))
@@ -165,10 +189,19 @@ def export(root, original):
             for name, data in numeric_shards(checked_rows(), str(prefix / 'telemetry')):
                 save(name, data)
             p.require(count == done['count'], 'Missing telemetry')
-            item = dict(model='qat_w8', suite=suite, method=method, retention=.5,
+            item = dict(model=job['model'], suite=suite, method=method, retention=job['retention'],
                         status='complete', result=audit.curate(done), controls={})
-            for reference in ('baseline', 'fastv'):
-                other = p.read(p.STATIC / p.cell(suite, reference) / 'completion.json')
+            references = {m:p.STATIC / p.cell(suite,m) for m in ('baseline','fastv')}
+            if followup:
+                references = {'qat_w8_r100':references['baseline']}
+                if method == 'baseline':
+                    dense_results[suite] = done
+                else:
+                    references['released_bf16_r100'] = None
+                    reference_root = p.STATIC if method == 'fastv' else joint
+                    references[method+'_r050'] = reference_root / p.cell(suite,method)
+            for reference, directory in references.items():
+                other = dense_results[suite] if directory is None else p.read(directory / 'completion.json')
                 p.require((done['sample_identity'], done['metric'], count) ==
                           (other['sample_identity'], other['metric'], other['count']), 'Control mismatch')
                 item['controls'][reference] = dict(score_delta_pp=done['score_percent']-other['score_percent'],
@@ -188,7 +221,8 @@ def export(root, original):
             previous.unchanged()
             save('joint_002/verified_files.json', previous.files)
         save('comparison.json', dict(rows=rows, controls=p.STATIC.name, quality_pass=False,
-             timing_scope='Historical controls. GPU identity, interruptions and concurrent host load may differ.'))
+             **(dict(historical_joint=joint.name, joint_manifest_sha256=audit.sha(joint/'manifest.json')) if followup else {}),
+             timing_scope='W8 controls are historical. GPU identity, interruptions and concurrent host load may differ.'))
         save('audit.json', dict(complete_cells=len(rows), scored_requests=sum(r['result']['count'] for r in rows),
              controls_manifest_sha256=frozen['controls_manifest_sha256'], checkout_at_export=audit.checkout_identity(p.ROOT),
              source_files_at_export={name:dict(expected_sha256=v, matches=audit.sha(p.ROOT/name)==v)
@@ -197,7 +231,7 @@ def export(root, original):
              original_model_and_dataset_bytes_rehashed=False, independent_rescoring_possible=False,
              quality_pass=False, deployment_validated=False))
         save('README.md', b'# Post-quantization follow-up\n\nSee comparison.json and audit.json. '
-             b'Controls come from static 004. Inspect per-request GPU IDs, cutoffs and timing before interpretation. '
+             b'See comparison.json for archived controls. Inspect per-request GPU IDs, cutoffs and timing before interpretation. '
              b'Server-side completion hashes and local payload integrity are distinct checks.\n')
         manifest = audit.encode(dict(schema=audit.SCHEMA, created_utc=stamp, files=receipts,
             exporter_sha256=audit.sha(Path(__file__)), original_files_verified=evidence.files))

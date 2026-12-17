@@ -83,6 +83,83 @@ class VideoReducers(unittest.TestCase):
                     video_grid_thw=torch.tensor([[groups,height,width]]),
                     pixel_values_videos=torch.randn(groups*height*width,1536))
 
+    @torch.inference_mode()
+    def test_fractional_gate_and_static_and_dynamic_video(self):
+        from evaluation.tests.check_video_reducers import static_video_check, check_priority_storage
+        from evaluation.protocols.postquant_video_worker import measured_once
+        from evaluation.protocols.token_reduction_runtime import prepare_features
+        inputs = self.vision_inputs(7,4,8)
+        inputs['_video_adaptation'] = dict(temporal_groups=7)
+        with streamed_vision(self.model):
+            features = prepare_features(self.model,inputs)
+            _, dense = measured_once(self.model,inputs,'baseline',3,fixed=True,retention=1.)
+        n = int(features[2].sum())
+        text = features[0].shape[1] - n
+        v.validate_static('baseline',dense,n,text,3,7,1.,kv_bytes=64)
+        for ratio in (.1, .333):
+            static = static_video_check(self.model,inputs,features,ratio)
+            v.validate_static('fastv',static['trace'],n,text,3,7,ratio,kv_bytes=64)
+            for method in p.METHODS:
+                with self.subTest(method=method,ratio=ratio):
+                    _,t = adapter_checks(self.model,features,self.policy,method,7,ratio=ratio)
+                    v.validate_generation(method,t,n,text,3,7,retention=ratio,kv_bytes=64)
+                    with self.assertRaises(ValueError):
+                        v.validate_generation(method,t,n,text,3,7,retention=.5,kv_bytes=64)
+                    if method.startswith('sparsevlm'):
+                        check_priority_storage(self.model,features,self.policy,method,7,t,ratio=ratio)
+                    if method == 'dynamic_fastv':
+                        self.assertEqual(t['selected_visual_ids_by_step'][0],static['trace']['selected_visual_ids'])
+                    with streamed_vision(self.model):
+                        _,measured = measured_video(self.model,inputs,method,3,self.policy,fixed=True,retention=ratio)
+                    self.assertEqual(t['decoder_layer_visual_tokens'],measured['decoder_layer_visual_tokens'])
+
+    @torch.inference_mode()
+    def test_all_image_arms_and_ratio_gate(self):
+        from evaluation.tests.check_video_reducers import image_checks
+        from evaluation.protocols.token_reduction_runtime import prepare_features, decoder_greedy
+        from evaluation.protocols.fastv_runtime import FastVConfig, fastv_greedy
+        from evaluation.protocols.dynamic_fastv_runtime import dynamic_fastv_greedy
+        from evaluation.protocols.feature_reduction_runtime import feature_greedy
+        from evaluation.protocols.feature_selectors import config_from_policy
+        ids = torch.tensor([[1,122,*([120]*90),123,5,3,2,7,9]])
+        data = dict(input_ids=ids,attention_mask=torch.ones_like(ids),mm_token_type_ids=(ids==120).long(),
+                    image_grid_thw=torch.tensor([[1,18,20]]),pixel_values=torch.randn(360,1536))
+        features = prepare_features(self.model,data)
+        f = dict(retention=.1,policy=dict(feature_reduction=self.policy,w8_gate_sha256='w8'),fixture_sha256='image')
+        counter = dict(fused_calls=0)
+        def count(*_):
+            counter['fused_calls'] += 1
+        hook = self.model.lm_head.register_forward_hook(count)
+        try:
+            fastv,images = image_checks(self.model,counter,f,data)
+        finally:
+            hook.remove()
+        gate = dict(status='passed',binding=v.binding(f),retention=.1,images=images,fastv=fastv,
+                    bf16=dict(runtime='BF16',fused_calls=0,converted_modules=0,image_steps=3,video_steps=0),
+                    environment=p.read(p.SMOKE/'gate.json')['environment'])
+        v.validate_gate(f,json.loads(json.dumps(gate)))
+        with self.assertRaises(ValueError):
+            v.validate_gate(dict(f,retention=.25),gate)
+        for method in p.FOLLOWUP:
+            dense = method == 'baseline'
+            if dense:
+                _,t = decoder_greedy(self.model,features,2,set(),True)
+                t.update(input_visual_tokens=90,decoder_layer_visual_tokens=[90]*28)
+            elif method in ('fastv','dynamic_fastv'):
+                generate = fastv_greedy if method == 'fastv' else dynamic_fastv_greedy
+                _,t = generate(self.model,features,2,set(),FastVConfig(.1,1),True)
+            else:
+                config = config_from_policy(method,.1,self.policy)
+                _,t = feature_greedy(self.model,features,2,set(),config,True)
+            t.update(index=3,original_input_visual_tokens=90,input_text_tokens=8,output_text_tokens=2,
+                     fixed_output_profile_seconds=[],fixed_output_profile_tokens=32,model_seconds=1.,
+                     fused_w8_calls=int(not dense),fused_int4_calls=0,peak_gpu_allocated_bytes=100,max_new_tokens=256)
+            t.setdefault('decoder_token_layer_workload',sum(t['decoder_layer_visual_tokens'])+28*9)
+            t.setdefault('decode_recompute_token_layer_workload',0)
+            p.validate_trace(method,t,3,1. if dense else .1,dense=dense)
+            with self.assertRaises(ValueError):
+                p.validate_trace(method,t,3,.5)
+
     def test_native_vision_real_gate_geometry_and_corruption(self):
         from evaluation.protocols.w8_parity_diagnostics import precision_settings
         from evaluation.audits.export_postquant_static import curate
@@ -156,7 +233,7 @@ class VideoReducers(unittest.TestCase):
     def test_video_restore_mixed_gpus_and_private_export(self):
         meta = dict(adaptation=dict(requested_method='dynamic_fastv',requested_retention=.5))
         controls = [dict(index=i,baseline_sampling_identity=v.sampling(meta)) for i in range(2)]
-        job = dict(protocol_identity='frozen',suite='tempcompass',method='dynamic_fastv',
+        job = dict(protocol_identity='frozen',suite='tempcompass',method='dynamic_fastv',retention=.5,
                    video_manifest=dict(population_count=2),gpu='4',gpu_uuid_sha256=p.digest('4'))
         with TemporaryDirectory() as tmp, patch.object(v,'controls',return_value=controls), \
                 patch.object(v,'validate_trace'):
