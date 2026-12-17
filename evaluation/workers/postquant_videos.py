@@ -50,7 +50,7 @@ def worker(path):
     frozen = p.read(attempt.parents[3]/'protocol.json')
     suite = job['suite']
     p.require(job.get('prior') == p.prior(frozen, suite, job['method'])
-              and p.sources() == frozen['code'] and v.sources() == frozen['video_code']
+              and p.sources(followup='retention' in frozen) == frozen['code'] and v.sources() == frozen['video_code']
               and job['protocol_identity'] == p.digest(frozen) and job['policy'] == frozen['policy']
               and job['video_manifest'] == frozen['videos'][suite]
               and job['video_prompt_hashes'] == frozen['video_prompt_hashes'][suite], 'Video source or job drift')

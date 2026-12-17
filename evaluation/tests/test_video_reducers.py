@@ -125,7 +125,8 @@ class VideoReducers(unittest.TestCase):
         data = dict(input_ids=ids,attention_mask=torch.ones_like(ids),mm_token_type_ids=(ids==120).long(),
                     image_grid_thw=torch.tensor([[1,18,20]]),pixel_values=torch.randn(360,1536))
         features = prepare_features(self.model,data)
-        f = dict(retention=.1,policy=dict(feature_reduction=self.policy,w8_gate_sha256='w8'),fixture_sha256='image')
+        f = dict(retention=.1, policy=dict(feature_reduction=self.policy, w8_gate_sha256='w8',
+                 fastv_score_layer=1, optimized_prefill=True), fixture_sha256='image')
         counter = dict(fused_calls=0)
         def count(*_):
             counter['fused_calls'] += 1
@@ -138,6 +139,15 @@ class VideoReducers(unittest.TestCase):
                     bf16=dict(runtime='BF16',fused_calls=0,converted_modules=0,image_steps=3,video_steps=0),
                     environment=p.read(p.SMOKE/'gate.json')['environment'])
         v.validate_gate(f,json.loads(json.dumps(gate)))
+        for key in ('logits_exact', 'tokens_exact', 'trace_exact'):
+            broken = copy.deepcopy(gate)
+            broken['images']['optimized_prefill']['dart'][key] = False
+            with self.assertRaisesRegex(ValueError, 'optimized image'):
+                v.validate_gate(f, broken)
+        missing = copy.deepcopy(gate)
+        del missing['images']['optimized_prefill']['fastv']
+        with self.assertRaisesRegex(ValueError, 'optimized image'):
+            v.validate_gate(f, missing)
         with self.assertRaises(ValueError):
             v.validate_gate(dict(f,retention=.25),gate)
         for method in p.FOLLOWUP:

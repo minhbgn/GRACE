@@ -59,8 +59,13 @@ def worker(path):
     job, attempt = read(path), path.parent
     suite, method = job['suite'], job['method']
     frozen = read(attempt.parents[3] / 'protocol.json')
+    optimized = 'retention' in frozen
+    if optimized:
+        from evaluation.protocols import postquant_videos
+        require(frozen['policy'].get('optimized_prefill') is True
+                and frozen['video_code'] == postquant_videos.sources(), 'Follow-up adapter source drift')
     require(job.get('prior') == packet.prior(frozen, suite, method)
-            and frozen['code'] == packet.sources() and packet.digest(frozen) == job['protocol_identity']
+            and frozen['code'] == packet.sources(followup=optimized) and packet.digest(frozen) == job['protocol_identity']
             and job['policy'] == frozen['policy'], 'Source or policy drift')
     packet.check_arm(job, frozen)
     matrix.source_check()
@@ -93,6 +98,9 @@ def worker(path):
 
     def resume_generator(self, *args, **kwargs):
         init(self, *args, **kwargs)
+        if optimized and method != 'baseline':
+            from evaluation.protocols.retention_images import measured_once
+            self.once = measured_once.__get__(self)
         self.index = start
         self.event('restored_prefix', completed=start)
 

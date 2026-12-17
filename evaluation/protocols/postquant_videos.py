@@ -182,7 +182,7 @@ def validate_generation(method,t,n,text,steps,groups,*,kv_bytes=4096,chunk=512,r
                         ni < pivots <= ni+4 and event['per_pivot_quota'] == quota and
                         sum(event['actual_quotas'])+ni == after, 'Invalid DART quota')
             else:
-                rank = event['priority_rank']
+                rank = p.sparse_rank(event, method, before)
                 size = before * len(event['rater_original_positions']) * 4
                 if 'priority_bytes' in event or 'priority_preallocated' in event or size > 256 * 1024**2:
                     require(event.get('priority_bytes') == size and
@@ -193,7 +193,7 @@ def validate_generation(method,t,n,text,steps,groups,*,kv_bytes=4096,chunk=512,r
                 centers = min(recycle, math.floor(recycle*.1)+1)
                 after = before-drop+centers
                 members = [i for c,g in links for i in g]
-                require(0 <= rank <= min(before,len(event['rater_original_positions']))
+                require((rank is None or rank <= len(event['rater_original_positions']))
                         and event['rater_original_positions'] == events[0]['rater_original_positions']
                         and event['deleted_visual_tokens'] == drop and event['recycled_source_tokens'] == recycle
                         and event['recycled_clusters'] == len(links) == centers and len(members) == recycle
@@ -280,6 +280,18 @@ def validate_static(method, t, n, text, steps, groups, retention, *, kv_bytes=40
             'Static FastV video selection mismatch')
 
 
+def validate_optimized_prefill(checks):
+    require(set(checks) == set(p.FOLLOWUP[1:]), 'Missing optimized image comparison')
+    for method, result in checks.items():
+        for key in ('reference_seconds', 'optimized_seconds'):
+            require(len(result.get(key, [])) == 4 and all(0 < t < math.inf for t in result[key]),
+                    'Missing optimized image timings for ' + method)
+        require(result['steps'] == 4 and result['fused_w8_calls'] > 0
+                and result['logits_exact'] is True and result['tokens_exact'] is True
+                and result['trace_exact'] is True and result['retained_visual_tokens'] > 0,
+                'Failed optimized image comparison for ' + method)
+
+
 def validate_image_gate(frozen, gate):
     from evaluation.protocols.feature_reduction_contract import validate_gate as validate_features
     ratio = frozen['retention']
@@ -292,6 +304,8 @@ def validate_image_gate(frozen, gate):
     validate_features(gate['images'], methods=p.METHODS[1:], ratios=[ratio],
                       options=policy['feature_reduction'], w8_gate_hash=policy['w8_gate_sha256'],
                       attention='sdpa', runtime='packed', allow_fp16=False)
+    require(policy.get('optimized_prefill') is True, 'Missing follow-up image runtime')
+    validate_optimized_prefill(gate['images'].get('optimized_prefill', {}))
     fastv = gate['fastv']
     require(fastv['fused_w8_calls'] > 0 and fastv['repeat_exact'] and fastv['same_first_selection']
             and fastv['replay_steps'] == 4 and fastv['kept'] == max(1,round(fastv['original']*ratio)),

@@ -65,7 +65,7 @@ def cell(suite, method, frozen=None):
     return Path('qat_w8') / suite / (method + ('_r100' if method == 'baseline' else '_r050'))
 
 
-def sources():
+def sources(*, followup=False):
     names = set(read(SMOKE / 'protocol.json')['code'])
     for file in ['gate.json', 'feature_reduction_gate.json']:
         names.update(read(SMOKE / file)['source_identity'])
@@ -81,7 +81,20 @@ def sources():
                   'evaluation/audits/export_postquant_images.py',
                   'evaluation/audits/export_postquant_static.py'])
     names.update(str((EXP / name).relative_to(ROOT)) for name in ('experiment.json', 'feature_reduction.json'))
+    if followup:
+        names.add('evaluation/protocols/retention_images.py')
     return {name: audit.sha(ROOT / name) for name in sorted(names)}
+
+
+def sparse_rank(event, method, before):
+    """Accept legacy measured ranks or explicit omission only for fixed budgets."""
+    if event.get('priority_rank_computed') is False:
+        require(method == 'sparsevlm_fixed' and 'priority_rank' not in event,
+                'Only fixed-budget ranking can omit matrix rank')
+        return None
+    rank = event.get('priority_rank')
+    require(type(rank) is int and 0 <= rank <= before, 'Missing or invalid priority rank')
+    return rank
 
 
 def validate_trace(method, t, index, retention=.5, *, dense=False):
@@ -113,12 +126,12 @@ def validate_trace(method, t, index, retention=.5, *, dense=False):
                 require(event['per_pivot_quota'] == quota and ni == min(4, before)
                         and sum(event['actual_quotas']) + ni == after, 'Wrong DART quota')
             else:
-                rank = event['priority_rank']
+                rank = sparse_rank(event, method, before)
                 drop = before - target if method == 'sparsevlm_fixed' else min(before - 1, math.floor((1 - retention) * (before - rank)))
                 recycle = min(drop, math.floor(drop * .3) + 1) if method == 'sparsevlm' else 0
                 clusters = min(recycle, math.floor(recycle * .1) + 1)
                 after = before - drop + clusters
-                require(0 <= rank <= before and event['deleted_visual_tokens'] == drop and
+                require(event['deleted_visual_tokens'] == drop and
                         event['recycled_source_tokens'] == recycle and event['recycled_clusters'] == clusters,
                         'Wrong SparseVLM budget or recycling')
             members = [i for group in event['visual_lineage'] for i in group]
@@ -180,7 +193,7 @@ def validate_execution(job, rows):
                 'Input geometry differs from Static 004')
 
 
-def review():
+def review(*, followup=False):
     for path, checksum in RECEIPTS.items():
         require(audit.sha(path / 'manifest.json') == checksum, 'Changed ' + path.name)
         audit.verify(path)
@@ -194,7 +207,7 @@ def review():
             and feature['w8_gate_sha256'] == policy['w8_gate_sha256']
             and read(SMOKE / 'datasets/image_assets.json') == read(STATIC / 'datasets/image_assets.json'),
             'Smoke gate or control identity mismatch')
-    code = sources()
+    code = sources(followup=followup)
     for record in [protocol['code'], gate['source_identity'], feature['source_identity']]:
         require(all(code[k] == v for k, v in record.items()), 'Reviewed sources changed')
     # This runner gained feature dispatch after static 004. Its baseline/static branches were reviewed.

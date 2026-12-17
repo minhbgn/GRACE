@@ -296,6 +296,60 @@ def fastv_image_checks(model, features, ratio):
     return dict(original=n, kept=kept, repeat_exact=True, same_first_selection=True, replay_steps=4)
 
 
+def compare_image_prefill(model, features, policy, method, ratio, steps=4, *, audit=None):
+    """Compare both implementations at the requested ratio, outside the benchmark."""
+    from evaluation.protocols.fastv_runtime import FastVConfig, fastv_greedy
+    from evaluation.protocols.dynamic_fastv_runtime import dynamic_fastv_greedy
+    from evaluation.protocols.feature_reduction_runtime import feature_greedy
+    from evaluation.protocols.retention_images import generate
+    from evaluation.tests.check_video_fastv_w8 import capture_logits
+    if method in ('fastv', 'dynamic_fastv'):
+        reference = fastv_greedy if method == 'fastv' else dynamic_fastv_greedy
+        config = FastVConfig(ratio, policy['fastv_score_layer'])
+    else:
+        reference = feature_greedy
+        config = config_from_policy(method, ratio, policy['feature_reduction'])
+    with capture_logits(model) as expected:
+        tokens, original = reference(model, features, steps, set(), config, fixed=True)
+    before = audit['fused_calls'] if audit is not None else 0
+    with capture_logits(model) as actual:
+        generated, optimized = generate(model, features, method, steps, set(), policy, ratio, fixed=True)
+    calls = audit['fused_calls'] - before if audit is not None else 0
+    p.require(len(expected) == len(actual) == steps and torch.equal(tokens, generated),
+              'Optimized generation differs for ' + method)
+    for a, b in zip(expected, actual, strict=True):
+        torch.testing.assert_close(a, b, rtol=0., atol=0.)
+    for key in original.keys() | optimized.keys():
+        if key.endswith('_seconds') or key == 'selection_events':
+            continue
+        p.require(original[key] == optimized[key], f'Optimized {method} changed {key}')
+    for old, new in zip(original.get('selection_events', []), optimized.get('selection_events', []), strict=True):
+        if method == 'sparsevlm_fixed':
+            old = dict(old)
+            del old['priority_rank']
+            old['priority_rank_computed'] = False
+        p.require(old == new, 'Optimized selection or lineage changed for ' + method)
+    # Exclude vision and logit capture. Alternate order after warming both paths.
+    # Capture host work through the return of all telemetry, including lineage.
+    import time
+    sync = torch.cuda.synchronize if features[0].is_cuda else lambda: None
+    pairs = dict(reference_seconds=[], optimized_seconds=[])
+    for order in ((False, True), (True, False)) * 2:
+        for new_path in order:
+            sync()
+            started = time.perf_counter()
+            if new_path:
+                result, _ = generate(model, features, method, steps, set(), policy, ratio, fixed=True)
+            else:
+                result, _ = reference(model, features, steps, set(), config, fixed=True)
+            sync()
+            pairs['optimized_seconds' if new_path else 'reference_seconds'].append(time.perf_counter()-started)
+            p.require(torch.equal(result, tokens), 'Timing replay changed tokens for ' + method)
+    print('Image decoder fixture', method, pairs, flush=True)
+    return dict(steps=steps, logits_exact=True, tokens_exact=True, trace_exact=True, fused_w8_calls=calls, **pairs,
+                retained_visual_tokens=optimized['input_visual_tokens'])
+
+
 def image_checks(model, audit, frozen, inputs):
     from evaluation.protocols.feature_reduction_contract import CONTRACT, source_identity
     from evaluation.protocols.token_reduction_runtime import prepare_features
@@ -313,7 +367,9 @@ def image_checks(model, audit, frozen, inputs):
         check['fused_w8_calls'] = audit['fused_calls'] - before
         p.require(check['status'] == 'passed', f'{method} image check failed: {check["failures"]}')
         checks.append(check)
-    return fastv, dict(contract=CONTRACT, status='passed', source_identity=source_identity(),
+    parity = {method: compare_image_prefill(model, features, policy, method, ratio, audit=audit)
+              for method in p.FOLLOWUP[1:]}
+    return fastv, dict(optimized_prefill=parity, contract=CONTRACT, status='passed', source_identity=source_identity(),
         w8_gate_sha256=policy['w8_gate_sha256'], attention='sdpa', runtime='packed',
         allow_fp16=False, quality_status='not_evaluated', deployment_validated=False,
         image_sha256=frozen['fixture_sha256'], checks=checks)

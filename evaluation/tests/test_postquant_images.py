@@ -278,7 +278,10 @@ class WorkerTests(unittest.TestCase):
             if dense:
                 gate = root.parent/'video_gate/report.json'
                 runner.pin(gate,{'status':'passed'})
+                stack.enter_context(patch.object(runner.v, 'sources', return_value={}))
+                policy['optimized_prefill'] = True
                 frozen.update(kind=p.FOLLOWUP_CONTRACT, retention=.1, model_paths={'released_bf16':'synthetic'},
+                              video_code=runner.v.sources(),
                               bf16_identity={}, video_gate_sha256=p.audit.sha(gate))
                 policy['historical_feature_gate_sha256'] = policy.pop('feature_reduction_gate_sha256')
                 runner.pin(root/'released_bf16/model_provenance.json',dict(files_sha256={}))

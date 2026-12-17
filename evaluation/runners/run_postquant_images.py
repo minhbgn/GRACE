@@ -30,7 +30,7 @@ def prepare(root, original, with_video=False, gate: Path | None = None, recover=
     from evaluation.protocols.qat_w8_runtime import validate_w8_gate
     from evaluation.protocols.feature_reduction_contract import validate_gate
 
-    smoke, previous, code = p.review()
+    smoke, previous, code = p.review(followup=retention is not None)
     matrix.source_check()
     require(environment() == smoke['environment'], 'Restore the smoke environment')
     exp = matrix.Experiment(p.EXP / 'experiment.json')
@@ -56,7 +56,7 @@ def prepare(root, original, with_video=False, gate: Path | None = None, recover=
         require(not recover and 0 < retention < 1, 'Expected a fresh fractional retention')
         dense = exp.provenance('released_bf16')
         check_processor_compatibility([model, exp.paths['released_bf16']])
-        policy.update(methods=list(p.FOLLOWUP), retentions=[1., retention],
+        policy.update(methods=list(p.FOLLOWUP), retentions=[1., retention], optimized_prefill=True,
                       baseline_model='released_bf16', reducer_model='qat_w8')
         # The archived feature report is historical evidence only.
         policy['historical_feature_gate_sha256'] = policy.pop('feature_reduction_gate_sha256')
@@ -282,7 +282,7 @@ def main():
     if not args.output.resolve().is_relative_to((p.EXP / 'outputs').resolve()):
         parser.error('Keep private data inside this experiment’s ignored outputs directory')
     if args.action == 'plan':
-        _,previous,_ = p.review()
+        _,previous,_ = p.review(followup=not legacy)
         if args.with_video:
             v.review(previous)
         scope = dict(previous) if args.with_video else {}

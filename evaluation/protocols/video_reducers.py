@@ -91,7 +91,7 @@ def cluster_tiled(features, count, tile=256):
     n = len(x)
     def distances(start):
         return torch.cdist(x[start:start+tile], x) / math.sqrt(x.shape[1])
-    density = torch.cat([(-distances(start).sort(dim=-1, stable=True).values[:, :count]
+    density = torch.cat([(-distances(start).topk(count, largest=False, sorted=True).values
                           .square().mean(-1)).exp() for start in range(0, n, tile)])
     order = rank_ids(density, n)
     priority = torch.empty_like(order)
@@ -109,11 +109,16 @@ def cluster_tiled(features, count, tile=256):
     return centers, assignment
 
 
-def sparse_selection(priority, visual_hidden, config):
+def sparse_selection(priority, visual_hidden, config, *, measure_fixed_rank=True):
+    """Fixed budgets need only the ranking. Keep rank diagnostics available for audits."""
     finite(priority)
     n = priority.shape[1]
-    rank = int(torch.linalg.matrix_rank(priority, atol=config.rank_atol, rtol=config.rank_rtol))
     adaptive = config.method == 'sparsevlm'
+    if adaptive or measure_fixed_rank:
+        rank = int(torch.linalg.matrix_rank(priority, atol=config.rank_atol, rtol=config.rank_rtol))
+        evidence = dict(priority_rank=rank)
+    else:
+        evidence = dict(priority_rank_computed=False)
     keep = (n - min(n-1, math.floor((1-config.retention)*(n-rank))) if adaptive
             else max(1, round(n*config.retention)))
     ranked = rank_ids(priority.mean(0), n).cpu()
@@ -129,7 +134,7 @@ def sparse_selection(priority, visual_hidden, config):
         for source, target in zip(pool.tolist(), groups.tolist(), strict=True):
             parts[target].append(source)
         merged = list(zip(pool[selected.cpu()].tolist(), parts, strict=True))
-    return ranked[:keep].sort().values, merged, dict(priority_rank=rank,
+    return ranked[:keep].sort().values, merged, dict(**evidence,
         deleted_visual_tokens=dropped, ranked_kept_visual_tokens=keep,
         recycled_source_tokens=recycle, recycled_clusters=centers)
 
@@ -150,9 +155,11 @@ def compact_video(boundary, features, kept, merged, layer):
     new_mask = mask[:, ids]
     output = boundary[:, ids]
     pending = [level[anchors] if i > layer else None for i,level in enumerate(deep)]
+    if not merged:
+        return (output, positions[..., ids], new_mask, pending), ids, anchors
     target = new_mask[0].nonzero().flatten()
-    for center, group in merged:
-        destination = int(torch.searchsorted(anchors, center))
+    destinations = torch.searchsorted(anchors, torch.tensor(centers)).tolist()
+    for destination, (_, group) in zip(destinations, merged, strict=True):
         output[:, target[destination]] = boundary[:, visual[group]].float().sum(1).to(boundary.dtype)
         for i in range(layer+1, len(deep)):
             pending[i][destination] = deep[i][group].float().sum(0).to(deep[i].dtype)
@@ -214,7 +221,11 @@ class VideoFeatures(ChunkedStaticFastV):
                     raise RuntimeError('Lost a frozen rater')
                 priority = global_attention(self.decoder.layers[index], self.decoder, hidden,
                     positions, physical, keys, mask[0], memory_limit_bytes=self.memory_limit_bytes)
-                kept, groups, evidence = sparse_selection(priority, boundary[0,mask[0]], config)
+                # For a fixed budget, neither clustering nor a copy of all visual
+                # hidden states is needed. Adaptive retains the full rank and pool.
+                visual = boundary[0, mask[0]] if config.method == 'sparsevlm' else None
+                kept, groups, evidence = sparse_selection(priority, visual, config, measure_fixed_rank=False)
+                del visual
                 evidence['rater_original_positions'] = raters.tolist()
                 evidence['priority_bytes'] = priority.numel() * priority.element_size()
                 evidence['priority_preallocated'] = evidence['priority_bytes'] > CAT_LIMIT_BYTES
@@ -271,6 +282,7 @@ def video_generate(model, features, method, cap, eos, policy, *, fixed=False, re
     prior = None
     state = None
     timings = {}
+    next_position = int(positions.max()) + 1 if dynamic else None
     device = model.model.get_input_embeddings().weight.device
     sync = lambda: torch.cuda.synchronize(device) if device.type == 'cuda' else None
     sync()
@@ -307,7 +319,7 @@ def video_generate(model, features, method, cap, eos, policy, *, fixed=False, re
         embedding = model.model.get_input_embeddings()(token)
         if dynamic:
             h, pos, m, _ = prefix
-            next_pos = int(positions.max())+1+step
+            next_pos = next_position + step
             prefix = (torch.cat((h,embedding.cpu()),1),
                       torch.cat((pos,pos.new_full((3,1,1),next_pos)),-1),
                       torch.cat((m,m.new_zeros((1,1))),1),deep)
