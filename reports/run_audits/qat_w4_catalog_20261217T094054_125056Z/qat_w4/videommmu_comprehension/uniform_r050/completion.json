@@ -1,0 +1,97 @@
+{
+  "attempt": "attempt_20261116T035827_608296Z",
+  "count": 300,
+  "execution": {
+    "adaptive_baseline_decoder_tokens": 131072,
+    "prefill_chunk_tokens": 512,
+    "timing_protocol": "streamed_video_v1",
+    "vision_temporal_group_chunk": 1
+  },
+  "output_cutoffs": 3,
+  "sample_identity": "fc2605fd0efd931d446051a74c9a0d4cbab680365b6a0fc81276f65f86ec74be",
+  "scheduling": {
+    "estimated_peak_gib": 36.0,
+    "gpu": "2",
+    "parallel_evaluation": 1,
+    "standalone_timing": false
+  },
+  "score_percent": 23.0,
+  "sha256": {
+    "GPU_GO": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GPU_READY": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "answers.checkpoint.jsonl": "37f4a35ae08804339e43e59400ae3735ce66e45cf0ce032afad4105cbf84590f",
+    "dataset.json": "831baa5f34e24c0de06389c79f920e1c75a40d6c0033e6bfbbe85a089bf354e6",
+    "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+    "job.json": "ab2e8767cb1eee871fba8c4f9e0826c852b5a0f852f2c6ce89dd8d1e70bb6e16",
+    "results.json": "15d6b6054b3e89de2cbde6e05cee92402efd98398ddc6c2114c3b2ee2fafbc70",
+    "runtime.json": "b27d4c2d4c1abddc23aad8c0aae85757952c2ca04ed6514e455db8c56db8e147",
+    "samples.jsonl": "56e3e6737801c67ddc68a49cfb348bed129abe079acdba7df79ccf9680534926",
+    "telemetry.jsonl": "2a1f30ea1d7e34b485061dcb20ef7e4b48317b1950d664993db529c335d0cffd",
+    "validated.json": "d4a71ce154f8d809d1a624f6c45f399035cfc43cfb2552c901c1de5b16c0b428",
+    "video_inputs.jsonl": "08e4bd55455699307c4cf9290c064e57a0624feee7c23db8cbeee9ce321a313d"
+  },
+  "telemetry": {
+    "actual_retention": 0.5004818279823848,
+    "decode_seconds": {
+      "max": 27.368844360113144,
+      "mean": 0.6036207434038321,
+      "total": 181.08622302114964
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 93.57034108208285
+    },
+    "input_text_tokens": {
+      "max": 21382,
+      "mean": 5182.033333333334,
+      "total": 1554610
+    },
+    "input_visual_tokens": {
+      "max": 63936,
+      "mean": 55936.52,
+      "total": 16780956
+    },
+    "model_seconds": {
+      "max": 114.43671640753746,
+      "mean": 74.71671260153254,
+      "total": 22415.01378045976
+    },
+    "original_input_visual_tokens": {
+      "max": 127872,
+      "mean": 111765.33666666667,
+      "total": 33529601
+    },
+    "output_text_tokens": {
+      "max": 256,
+      "mean": 6.64,
+      "total": 1992
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 10281163264,
+      "mean": 9324922912.426666,
+      "total": 2797476873728
+    },
+    "prefill_seconds": {
+      "max": 67.93858636915684,
+      "mean": 59.24608407087624,
+      "total": 17773.825221262872
+    },
+    "reduction_seconds": {
+      "max": 0.896790400147438,
+      "mean": 0.5029459442943335,
+      "total": 150.88378328830004
+    },
+    "vision_and_embedding_seconds": {
+      "max": 47.51215586066246,
+      "mean": 14.354546040172378,
+      "total": 4306.3638120517135
+    }
+  },
+  "video_adaptation": {
+    "adapted_questions": 251,
+    "max_actual_decoder_input_tokens": 69332,
+    "max_adaptive_baseline_visual_tokens": 127872,
+    "max_original_policy_visual_tokens": 1169280,
+    "original_policy_retention": 0.1952483380722959,
+    "questions": 300
+  }
+}

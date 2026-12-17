@@ -1,0 +1,10 @@
+{
+  "annotation_sha256": {
+    "path_sha256_12f92a6925a883019f00e6e7077dfb8ba5bc82636b0d36b77fbae2e049e4e9fc": "c4dfa7b87007d83aa2b6e11b1ad7e6a176ab628cefb5e42bd89c913ca73e6a78"
+  },
+  "missing_videos": [],
+  "questions": 1580,
+  "sample_identity": "7dd8bfc5241a03fdffe32acce9cf378b41551aa7196fab9bf8aa1814b038d74a",
+  "status": "ready",
+  "videos": 410
+}

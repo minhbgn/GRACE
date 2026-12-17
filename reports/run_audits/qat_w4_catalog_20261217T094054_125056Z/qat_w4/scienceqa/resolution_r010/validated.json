@@ -1,0 +1,78 @@
+{
+  "count": 4241,
+  "metric": "accuracy_test_all_image_and_text_rows",
+  "output_cutoffs": 0,
+  "sample_identity": "1a967ea2ed3b441343ac0dfc9b7230ba95b0ff18d4b98f6db402ba6203e2cc21",
+  "score_percent": 79.5567083235086,
+  "scoring": {
+    "errors": 0,
+    "finish_reasons": {
+      "eos": 4241
+    },
+    "generated_tokens": 8482,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "primary_metric": "accuracy_test_all_image_and_text_rows",
+    "primary_score": 0.7955670832350861,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 0.08669537169930706,
+    "decode_seconds": {
+      "max": 0.11257200688123703,
+      "mean": 0.08070903946398508,
+      "total": 342.28703636676073
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 2.6887996751401158
+    },
+    "input_text_tokens": {
+      "max": 446,
+      "mean": 79.5343079462391,
+      "total": 337305
+    },
+    "input_visual_tokens": {
+      "max": 42,
+      "mean": 6.622966281537373,
+      "total": 28088
+    },
+    "model_seconds": {
+      "max": 0.5456490442156792,
+      "mean": 0.2158819429402474,
+      "total": 915.5553200095892
+    },
+    "original_input_visual_tokens": {
+      "max": 460,
+      "mean": 76.39353925960859,
+      "total": 323985
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 8482
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 2255455232,
+      "mean": 2192339160.4621553,
+      "total": 9297710379520
+    },
+    "prefill_seconds": {
+      "max": 0.4450348690152168,
+      "mean": 0.125077904196554,
+      "total": 530.4553916975856
+    },
+    "reduction_seconds": {
+      "max": 0.00011911988258361816,
+      "mean": 5.9177264996335015e-05,
+      "total": 0.2509707808494568
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.0429561585187912,
+      "mean": 0.009802738942014414,
+      "total": 41.573415853083134
+    }
+  }
+}

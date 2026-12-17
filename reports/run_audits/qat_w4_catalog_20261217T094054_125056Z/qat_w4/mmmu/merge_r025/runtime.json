@@ -1,0 +1,7 @@
+{
+  "converted_modules": 196,
+  "fused_calls": 459816,
+  "integer_codes_verified": true,
+  "runtime": "packed INT4 Triton W4A16 GEMM; FP16 activation tiles, FP32 accumulation",
+  "scale_storage": "FP16"
+}

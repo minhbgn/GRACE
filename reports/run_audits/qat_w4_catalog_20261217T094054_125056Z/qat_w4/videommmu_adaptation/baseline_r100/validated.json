@@ -1,0 +1,70 @@
+{
+  "count": 300,
+  "output_cutoffs": 31,
+  "sample_identity": "7742f209ca3d51ddd6ec367c5d24db8653b2a5f2aaf2cf67eee81dded367b25b",
+  "score_percent": 27.0,
+  "telemetry": {
+    "actual_retention": 1.0,
+    "decode_seconds": {
+      "max": 35.86025194078684,
+      "mean": 5.596182669922709,
+      "total": 1678.8548009768128
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 162.1174678504467
+    },
+    "input_text_tokens": {
+      "max": 21515,
+      "mean": 5160.696666666667,
+      "total": 1548209
+    },
+    "input_visual_tokens": {
+      "max": 127872,
+      "mean": 111769.78,
+      "total": 33530934
+    },
+    "model_seconds": {
+      "max": 191.95464093983173,
+      "mean": 140.69404252412417,
+      "total": 42208.212757237256
+    },
+    "original_input_visual_tokens": {
+      "max": 127872,
+      "mean": 111769.78,
+      "total": 33530934
+    },
+    "output_text_tokens": {
+      "max": 256,
+      "mean": 43.95,
+      "total": 13185
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 17379010048,
+      "mean": 15843280230.4,
+      "total": 4752984069120
+    },
+    "prefill_seconds": {
+      "max": 136.47540524601936,
+      "mean": 120.8108427862078,
+      "total": 36243.25283586234
+    },
+    "reduction_seconds": {
+      "max": 1.0029046460986137,
+      "mean": 0.6991951551785072,
+      "total": 209.75854655355215
+    },
+    "vision_and_embedding_seconds": {
+      "max": 46.990778006613255,
+      "mean": 13.579178008039792,
+      "total": 4073.7534024119377
+    }
+  },
+  "video_adaptation": {
+    "adapted_questions": 251,
+    "max_actual_decoder_input_tokens": 130041,
+    "max_adaptive_baseline_visual_tokens": 127872,
+    "max_original_policy_visual_tokens": 1169280,
+    "original_policy_retention": 0.3901362435794386,
+    "questions": 300
+  }
+}

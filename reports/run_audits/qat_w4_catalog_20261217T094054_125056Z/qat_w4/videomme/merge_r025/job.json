@@ -1,0 +1,54 @@
+{
+  "controller_pid": 904331,
+  "execution": {
+    "adaptive_baseline_decoder_tokens": 131072,
+    "prefill_chunk_tokens": 512,
+    "timing_protocol": "streamed_video_v1",
+    "vision_temporal_group_chunk": 1
+  },
+  "extension_code": {
+    "evaluation/protocols/evaluation_checkpoints.py": "4c7529316f39fa70c5408aaf53b1f9844291dc38d57cc7ec6146e31fabec4281",
+    "evaluation/protocols/parallel_evaluation.py": "c5f6b0348518cc7299b38d71bc134f27db1787e4e4f2101f08727bd03db7de00",
+    "evaluation/runners/run_parallel_video_evaluation.py": "ada72accac5ad81ea13d5bd37769321b78e820b8fc3dc30b799bb156b41bffee",
+    "evaluation/workers/parallel_video_worker.py": "5b3cfdfa8c75b56806b60e7d21d32b05c10ededd6aa63378ba484c2d500a2a07"
+  },
+  "gpu": "2",
+  "method": "merge",
+  "model": "qat_w4",
+  "policy": {
+    "attention": "flash_attention_2",
+    "image_max_pixels": 589824,
+    "image_min_pixels": 4096,
+    "max_new_tokens": 256,
+    "methods": [],
+    "profile_repeats": 3,
+    "profile_samples": 3,
+    "profile_tokens": 32,
+    "profile_warmup": 1,
+    "retentions": [
+      1.0,
+      0.5,
+      0.25,
+      0.1
+    ],
+    "seed": 42,
+    "video_fps": 2,
+    "video_max_pixels_per_frame": 589824,
+    "video_scoring": {}
+  },
+  "reserve_gpus": true,
+  "resume_provenance": {
+    "dataset": "ff29b33136f618f421f4ed52c54235b6cf98794a39f39c642f9d2452eb649d38",
+    "model": "4e90715133f43a241bd5307206a465a15d9ed1530b232d95f1d5a2390c8373d2",
+    "protocol": "9ee33c582e0db2df70af129563105a174dedec33efdeee5f792168a81baef486"
+  },
+  "retention": 0.25,
+  "scheduling": {
+    "estimated_peak_gib": 36.0,
+    "gpu": "2",
+    "parallel_evaluation": 1,
+    "standalone_timing": false
+  },
+  "sidecar_sha256": "3383915972b9685a2cc51d900684de09144475f6b13a2c34244ffb8bfc1e0379",
+  "suite": "videomme"
+}

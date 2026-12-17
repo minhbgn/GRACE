@@ -1,0 +1,81 @@
+{
+  "count": 1129,
+  "metric": "rule_aAcc_all_image_and_text_rows",
+  "output_cutoffs": 0,
+  "sample_identity": "8a8d5cbf688117ae0829f02f80e8f2cc1e9622f25c0eab191b29a4fea1ac3752",
+  "score_percent": 61.55890168290522,
+  "scoring": {
+    "errors": 0,
+    "finish_reasons": {
+      "eos": 1129
+    },
+    "generated_tokens": 2258,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "population": {
+      "total": 1129
+    },
+    "primary_metric": "rule_aAcc_all_image_and_text_rows",
+    "primary_score": 0.6155890168290522,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 0.2506293419332437,
+    "decode_seconds": {
+      "max": 0.11029248684644699,
+      "mean": 0.08080069436976295,
+      "total": 91.22398394346237
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 2.7604917345775495
+    },
+    "input_text_tokens": {
+      "max": 80,
+      "mean": 41.483613817537645,
+      "total": 46835
+    },
+    "input_visual_tokens": {
+      "max": 144,
+      "mean": 84.39238263950399,
+      "total": 95279
+    },
+    "model_seconds": {
+      "max": 0.37136002629995346,
+      "mean": 0.25937286526149517,
+      "total": 292.83196488022804
+    },
+    "original_input_visual_tokens": {
+      "max": 576,
+      "mean": 336.72187776793623,
+      "total": 380159
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 2258
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 2299869696,
+      "mean": 2250125533.7608504,
+      "total": 2540391727616
+    },
+    "prefill_seconds": {
+      "max": 0.2637217119336128,
+      "mean": 0.15853610463222642,
+      "total": 178.98726212978363
+    },
+    "reduction_seconds": {
+      "max": 0.0017540454864501953,
+      "mean": 0.0009174204049541213,
+      "total": 1.035767637193203
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.03607875853776932,
+      "mean": 0.018874223024788105,
+      "total": 21.30899779498577
+    }
+  }
+}

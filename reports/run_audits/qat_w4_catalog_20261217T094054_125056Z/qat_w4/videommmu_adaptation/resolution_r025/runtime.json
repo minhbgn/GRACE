@@ -1,0 +1,13 @@
+{
+  "converted_modules": 196,
+  "fused_calls": 6803748,
+  "integer_codes_verified": true,
+  "runtime": "packed INT4 Triton W4A16 GEMM; FP16 activation tiles, FP32 accumulation",
+  "scale_storage": "FP16",
+  "video_execution": {
+    "adaptive_baseline_decoder_tokens": 131072,
+    "prefill_chunk_tokens": 512,
+    "timing_protocol": "streamed_video_v1",
+    "vision_temporal_group_chunk": 1
+  }
+}

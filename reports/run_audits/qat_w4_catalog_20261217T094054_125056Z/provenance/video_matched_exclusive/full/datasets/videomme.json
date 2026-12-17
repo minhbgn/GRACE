@@ -1,0 +1,28 @@
+{
+  "annotation_sha256": {
+    "path_sha256_c9df9b355b5baca5593ada016a742a4a71afe8330d86f657296e9ee0365db0cc": "7fffab8ed38ecc2f9f0eca4c44d8a11636f0ee96116ede83580c8b9ae0faf986"
+  },
+  "excluded_ids": [],
+  "excluded_sample_identity": "52b9709a31f4faf8ae5a3ab7ad0c7486c661151100fd127e380ccfe62e6a2c76",
+  "missing_videos": [],
+  "population": {
+    "excluded_questions": 900,
+    "name": "short_medium",
+    "selected_questions": 1800,
+    "source_questions": 2700
+  },
+  "questions": 1800,
+  "sample_identity": "01cb5b7f41de269e9d46d3838f28cc2fcb6c7da1b8d1d803833fef0a046041a8",
+  "source_population": {
+    "annotation_sha256": {
+      "path_sha256_c9df9b355b5baca5593ada016a742a4a71afe8330d86f657296e9ee0365db0cc": "7fffab8ed38ecc2f9f0eca4c44d8a11636f0ee96116ede83580c8b9ae0faf986"
+    },
+    "missing_videos": [],
+    "questions": 2700,
+    "sample_identity": "62e559592e8369c6e77c89c041c6e91a322c37af60ce5f343704194d97fc409a",
+    "status": "incomplete",
+    "videos": 900
+  },
+  "status": "ready",
+  "videos": 600
+}

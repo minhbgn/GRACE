@@ -1,0 +1,81 @@
+{
+  "count": 1129,
+  "metric": "rule_aAcc_all_image_and_text_rows",
+  "output_cutoffs": 0,
+  "sample_identity": "8a8d5cbf688117ae0829f02f80e8f2cc1e9622f25c0eab191b29a4fea1ac3752",
+  "score_percent": 64.48184233835252,
+  "scoring": {
+    "errors": 0,
+    "finish_reasons": {
+      "eos": 1129
+    },
+    "generated_tokens": 2258,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "population": {
+      "total": 1129
+    },
+    "primary_metric": "rule_aAcc_all_image_and_text_rows",
+    "primary_score": 0.6448184233835252,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 0.46720188131808005,
+    "decode_seconds": {
+      "max": 0.10484684258699417,
+      "mean": 0.08089857691019589,
+      "total": 91.33449333161116
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 2.8270275617639222
+    },
+    "input_text_tokens": {
+      "max": 80,
+      "mean": 41.483613817537645,
+      "total": 46835
+    },
+    "input_visual_tokens": {
+      "max": 280,
+      "mean": 157.3170947741364,
+      "total": 177611
+    },
+    "model_seconds": {
+      "max": 0.4506049007177353,
+      "mean": 0.31369717174974343,
+      "total": 354.16410690546036
+    },
+    "original_input_visual_tokens": {
+      "max": 576,
+      "mean": 336.72187776793623,
+      "total": 380159
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 2258
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 2245754368,
+      "mean": 2217320724.180691,
+      "total": 2503355097600
+    },
+    "prefill_seconds": {
+      "max": 0.33989377319812775,
+      "mean": 0.21542583320840888,
+      "total": 243.21576569229364
+    },
+    "reduction_seconds": {
+      "max": 9.828060865402222e-05,
+      "mean": 6.017701962650931e-05,
+      "total": 0.06793985515832901
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.042800143361091614,
+      "mean": 0.017072439470895102,
+      "total": 19.27478416264057
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "environment": {
+    "packages": {
+      "torch": "2.5.1+cu121",
+      "transformers": "5.9.0"
+    },
+    "python": "3.11.0 | packaged by conda-forge | (main, Jan 14 2023, 12:27:40) [GCC 11.3.0]"
+  },
+  "execution": {
+    "adaptive_baseline_decoder_tokens": 131072,
+    "prefill_chunk_tokens": 512,
+    "timing_protocol": "streamed_video_v1",
+    "vision_temporal_group_chunk": 1
+  },
+  "gpu": "1",
+  "model": "qat_w4",
+  "policy": {
+    "attention": "flash_attention_2",
+    "image_max_pixels": 589824,
+    "image_min_pixels": 4096,
+    "max_new_tokens": 256,
+    "methods": [],
+    "profile_repeats": 3,
+    "profile_samples": 3,
+    "profile_tokens": 32,
+    "profile_warmup": 1,
+    "retentions": [
+      1.0,
+      0.5,
+      0.25,
+      0.1
+    ],
+    "seed": 42,
+    "video_fps": 2,
+    "video_max_pixels_per_frame": 589824,
+    "video_scoring": {}
+  },
+  "repair_code": {
+    "evaluation/protocols/video_memory_runtime.py": "fed0d9f94bd3cd4f5538d47321d5c3a63a83726c9852919e7b670aabda9da3c9",
+    "evaluation/runners/run_token_reduction_video_retry.py": "13543bf9fd063b51e8cce47f5ccbf87d57a657afb71ac629a57f11a6fa230c18",
+    "evaluation/tests/test_video_memory_runtime.py": "d9a657af555f796686aa57f25f16ead87e442d9ef87c2ddbbc5011ffa0139cbf"
+  },
+  "schema": 1,
+  "source_code": {
+    "evaluation/AI2D/eval_ai2d.py": "bd618835ed66a52baf7115a9100964e87aa28729484cee97d95716b06695f992",
+    "evaluation/HallusionBench/eval_hallusion.py": "d09941c64d66d17a52a531aa01680bc4b18db60633bf3ec6ad4e93d0f3f57b3b",
+    "evaluation/MMBench/eval_mmbench.py": "f927f0ced5e3e5976fa92d47db064f8f06d78284534b4681eb88c13180832a4c",
+    "evaluation/MMStar/eval_mmstar.py": "faa44068119a34cbfc45fef0ff8200807b523305d65680001704beb9815975cf",
+    "evaluation/SEEDBench/eval_seedbench.py": "2c7a3d28f82bd26aacd2b2419c590cb6a731d771021991d8e8c8a77f837c4177",
+    "evaluation/ScienceQA/eval_scienceqa.py": "91ece4732a8f9afbc59a18473e99af3df97e1450f4b7cf618cf2c17b43787db9",
+    "evaluation/audits/summarize_constrained_evals.py": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf",
+    "evaluation/mmmu/eval_mmmu.py": "60cb7336d9c8ee215f7f9d0dcfaa32171f146d719584f7ee299f074e16b22163",
+    "evaluation/paths.py": "bf66d3a9c848f1ead7d0a23d7a9bb88f5b50d3e21d32244971c8f5a942deb5d8",
+    "evaluation/protocols/gpu_job_queue.py": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5",
+    "evaluation/protocols/gpu_reservation.py": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8",
+    "evaluation/protocols/int4_gemm.py": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86",
+    "evaluation/protocols/local_scoring.py": "d78063f024b4efa7044806b8113fbfecaf530c2799309cf0d2c1ed3c80a9090b",
+    "evaluation/protocols/matched_protocol.py": "9a35a0d15afac76e1c02a4562b1cc5be63c76777da680910c445e1438b1a7986",
+    "evaluation/protocols/token_reduction_runtime.py": "534c80dc41bfff624163aa4f699ab6cad63c60fbc599464dd22494b429a762ff",
+    "evaluation/protocols/video_population.py": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661",
+    "evaluation/protocols/video_protocol.py": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816",
+    "evaluation/runners/run_constrained_matrix_evals.py": "6ddeef1add9fc246d6f73f95ac38b89a9cbb11f35ee7d99800a30b860453ea8e",
+    "evaluation/runners/run_lmms_matrix.py": "b1a1c6618c49c07c1f3e61e9364edb0f991a4099857797499a2a15cad05eedc0",
+    "evaluation/runners/run_local_development.py": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f",
+    "evaluation/runners/run_token_reduction_matrix.py": "49d7e29d72c419dc5b62ab4e6b8cec79d609f6bf66b3793980d4581ebf528e14",
+    "evaluation/tests/check_int4_kernel.py": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905",
+    "qwen-vl-finetune/qwenvl/quantize/awq_linear.py": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a",
+    "qwen-vl-finetune/qwenvl/quantize/qat_to_awq.py": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79",
+    "qwen-vl-finetune/scripts/constrained_experiment.py": "186c9297ae51cb54d944b7cb54554d545e7f3c19b2b1a1cba97f5bf41d0da851"
+  },
+  "source_protocol_sha256": "84cdf2afd58fcfce79c7c6ce0e10153da46bd5a8217d5eb0794ad7a9931b65d3",
+  "task_files": {
+    "lmms_eval/tasks/tempcompass/_default_template_yaml": "601ff4c681cc2aa0ea6f666490f0dc0de320226900fe2468e7221c8e8958cad5",
+    "lmms_eval/tasks/tempcompass/tempcompass_mc.yaml": "b83542e99abda394150e50d0ec7fc93948d81c59d9115e82e35807b6590edc91",
+    "lmms_eval/tasks/tempcompass/utils.py": "6afbd2f96dbe481e2b0fc7a289a21025cfbf69f06f84bd57e62956e16cd8d9f4"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "controller_pid": 1725594,
+  "gpu": "2",
+  "method": "baseline",
+  "model": "qat_w4",
+  "policy": {
+    "attention": "flash_attention_2",
+    "image_max_pixels": 589824,
+    "image_min_pixels": 4096,
+    "max_new_tokens": 256,
+    "methods": [],
+    "profile_repeats": 3,
+    "profile_samples": 3,
+    "profile_tokens": 32,
+    "profile_warmup": 1,
+    "retentions": [
+      1.0,
+      0.5,
+      0.25,
+      0.1
+    ],
+    "seed": 42,
+    "video_fps": 2,
+    "video_max_pixels_per_frame": 589824,
+    "video_scoring": {}
+  },
+  "reserve_gpus": true,
+  "retention": 1.0,
+  "sidecar_sha256": "3383915972b9685a2cc51d900684de09144475f6b13a2c34244ffb8bfc1e0379",
+  "suite": "mmmu"
+}

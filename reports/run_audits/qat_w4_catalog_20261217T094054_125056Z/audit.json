@@ -1,0 +1,240 @@
+{
+  "checkout_at_export": {
+    "branch": "qat-int4-token-reduction",
+    "dirty": false,
+    "head": "dd6de0a7b11601213be758f66a83d03465b3aeb6",
+    "recorded_at": "export time, not run time"
+  },
+  "completion_artifact_hashes_verified_on_export_machine": true,
+  "independent_rescoring_possible": false,
+  "kind": "historical_w4_catalog",
+  "original_model_and_dataset_bytes_rehashed": false,
+  "quality_pass": false,
+  "raw_predictions_included": false,
+  "scored_requests": 337000,
+  "source_files_at_export": [
+    {
+      "current_sha256": "f402f2ca7ae44ed6c4057b741311df89adee2378bd07784b893e82ad98dbe27d",
+      "file": "evaluation/AI2D/eval_ai2d.py",
+      "matches": false,
+      "sha256": "bd618835ed66a52baf7115a9100964e87aa28729484cee97d95716b06695f992"
+    },
+    {
+      "current_sha256": "f732896ca1aaacd548c13bcb67f9c791ea3289b70b09ea1b0658679751c6db31",
+      "file": "evaluation/HallusionBench/eval_hallusion.py",
+      "matches": false,
+      "sha256": "d09941c64d66d17a52a531aa01680bc4b18db60633bf3ec6ad4e93d0f3f57b3b"
+    },
+    {
+      "current_sha256": "55a83d412c3746e06bbd84a4a2c00aa9213fc1d1ac118785c84014bf5097f66b",
+      "file": "evaluation/MMBench/eval_mmbench.py",
+      "matches": false,
+      "sha256": "f927f0ced5e3e5976fa92d47db064f8f06d78284534b4681eb88c13180832a4c"
+    },
+    {
+      "current_sha256": "12b3a5932b3a58ce48b438e5caaa6c51fd9a720b136c64b34030887bb1d7d9bb",
+      "file": "evaluation/MMStar/eval_mmstar.py",
+      "matches": false,
+      "sha256": "faa44068119a34cbfc45fef0ff8200807b523305d65680001704beb9815975cf"
+    },
+    {
+      "current_sha256": "ea7875e4b0e48c9c6ac7d01b2ec54176aa6b3674b9f546fa441340fd2c1b1946",
+      "file": "evaluation/SEEDBench/eval_seedbench.py",
+      "matches": false,
+      "sha256": "2c7a3d28f82bd26aacd2b2419c590cb6a731d771021991d8e8c8a77f837c4177"
+    },
+    {
+      "current_sha256": "bd015aa10686e170cca141e69b7b74dc4268ac6ef00e65afd3a9913765533a1c",
+      "file": "evaluation/ScienceQA/eval_scienceqa.py",
+      "matches": false,
+      "sha256": "91ece4732a8f9afbc59a18473e99af3df97e1450f4b7cf618cf2c17b43787db9"
+    },
+    {
+      "current_sha256": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf",
+      "file": "evaluation/audits/summarize_constrained_evals.py",
+      "matches": true,
+      "sha256": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf"
+    },
+    {
+      "current_sha256": "a6102b462da9b1b1525e996618f40860e689687b991b1f4e6001b4fdd7250754",
+      "file": "evaluation/mmmu/eval_mmmu.py",
+      "matches": false,
+      "sha256": "60cb7336d9c8ee215f7f9d0dcfaa32171f146d719584f7ee299f074e16b22163"
+    },
+    {
+      "current_sha256": "1a649c7641be013f04ff7924526345d677dd2ac9b399693a2d076ffe7dbfa5f2",
+      "file": "evaluation/paths.py",
+      "matches": false,
+      "sha256": "bf66d3a9c848f1ead7d0a23d7a9bb88f5b50d3e21d32244971c8f5a942deb5d8"
+    },
+    {
+      "current_sha256": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5",
+      "file": "evaluation/protocols/gpu_job_queue.py",
+      "matches": true,
+      "sha256": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5"
+    },
+    {
+      "current_sha256": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8",
+      "file": "evaluation/protocols/gpu_reservation.py",
+      "matches": true,
+      "sha256": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8"
+    },
+    {
+      "current_sha256": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86",
+      "file": "evaluation/protocols/int4_gemm.py",
+      "matches": true,
+      "sha256": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86"
+    },
+    {
+      "current_sha256": "c689131501db5cb65fb76358b10a93d2666e3e15e77be1f40d65e652f4ec9907",
+      "file": "evaluation/protocols/local_scoring.py",
+      "matches": false,
+      "sha256": "d78063f024b4efa7044806b8113fbfecaf530c2799309cf0d2c1ed3c80a9090b"
+    },
+    {
+      "current_sha256": "b6ba63cef8c7a1f879761170b4eabba77f0e47a6f087bc54cd1e2e42aa6ff970",
+      "file": "evaluation/protocols/matched_protocol.py",
+      "matches": false,
+      "sha256": "9a35a0d15afac76e1c02a4562b1cc5be63c76777da680910c445e1438b1a7986"
+    },
+    {
+      "current_sha256": "e7c710526c5ed22cf8d8c97aaa28d3dc44933ca5e1b4ede6cda844a08d9c6d17",
+      "file": "evaluation/protocols/token_reduction_runtime.py",
+      "matches": false,
+      "sha256": "534c80dc41bfff624163aa4f699ab6cad63c60fbc599464dd22494b429a762ff"
+    },
+    {
+      "current_sha256": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661",
+      "file": "evaluation/protocols/video_population.py",
+      "matches": true,
+      "sha256": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661"
+    },
+    {
+      "current_sha256": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816",
+      "file": "evaluation/protocols/video_protocol.py",
+      "matches": true,
+      "sha256": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816"
+    },
+    {
+      "current_sha256": "7432cff605f0230062cbef8e46f0d232ee69e5e10d9d1e98373fd08906b678cb",
+      "file": "evaluation/runners/run_constrained_matrix_evals.py",
+      "matches": false,
+      "sha256": "6ddeef1add9fc246d6f73f95ac38b89a9cbb11f35ee7d99800a30b860453ea8e"
+    },
+    {
+      "current_sha256": "216ff8136924e8d88bf3506d3b13afb78cba29db89a8b0614bf7a00d72121c78",
+      "file": "evaluation/runners/run_lmms_matrix.py",
+      "matches": false,
+      "sha256": "b1a1c6618c49c07c1f3e61e9364edb0f991a4099857797499a2a15cad05eedc0"
+    },
+    {
+      "current_sha256": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f",
+      "file": "evaluation/runners/run_local_development.py",
+      "matches": true,
+      "sha256": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f"
+    },
+    {
+      "current_sha256": "901f5f96a254b75a75bcfba0451f7d25b93530d42b01a55f40f26496ed2f0bf6",
+      "file": "evaluation/runners/run_token_reduction_matrix.py",
+      "matches": false,
+      "sha256": "49d7e29d72c419dc5b62ab4e6b8cec79d609f6bf66b3793980d4581ebf528e14"
+    },
+    {
+      "current_sha256": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905",
+      "file": "evaluation/tests/check_int4_kernel.py",
+      "matches": true,
+      "sha256": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905"
+    },
+    {
+      "current_sha256": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a",
+      "file": "qwen-vl-finetune/qwenvl/quantize/awq_linear.py",
+      "matches": true,
+      "sha256": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a"
+    },
+    {
+      "current_sha256": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79",
+      "file": "qwen-vl-finetune/qwenvl/quantize/qat_to_awq.py",
+      "matches": true,
+      "sha256": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79"
+    },
+    {
+      "current_sha256": "6d51c8d847b86ed384f17fe27d89f3f86ad257a739f19cffd0672ba3740d37ab",
+      "file": "qwen-vl-finetune/scripts/constrained_experiment.py",
+      "matches": false,
+      "sha256": "186c9297ae51cb54d944b7cb54554d545e7f3c19b2b1a1cba97f5bf41d0da851"
+    },
+    {
+      "current_sha256": "fed0d9f94bd3cd4f5538d47321d5c3a63a83726c9852919e7b670aabda9da3c9",
+      "file": "evaluation/protocols/video_memory_runtime.py",
+      "matches": true,
+      "sha256": "fed0d9f94bd3cd4f5538d47321d5c3a63a83726c9852919e7b670aabda9da3c9"
+    },
+    {
+      "current_sha256": "4bcfb53d4c1f22a0b2e7da5332d479783e41507cdab49ae03f2d524b017f2032",
+      "file": "evaluation/runners/run_token_reduction_video_retry.py",
+      "matches": false,
+      "sha256": "13543bf9fd063b51e8cce47f5ccbf87d57a657afb71ac629a57f11a6fa230c18"
+    },
+    {
+      "current_sha256": "d9a657af555f796686aa57f25f16ead87e442d9ef87c2ddbbc5011ffa0139cbf",
+      "file": "evaluation/tests/test_video_memory_runtime.py",
+      "matches": true,
+      "sha256": "d9a657af555f796686aa57f25f16ead87e442d9ef87c2ddbbc5011ffa0139cbf"
+    },
+    {
+      "current_sha256": "4c7529316f39fa70c5408aaf53b1f9844291dc38d57cc7ec6146e31fabec4281",
+      "file": "evaluation/protocols/evaluation_checkpoints.py",
+      "matches": true,
+      "sha256": "4c7529316f39fa70c5408aaf53b1f9844291dc38d57cc7ec6146e31fabec4281"
+    },
+    {
+      "current_sha256": "67842bbffd29601723938545d32dfbfdb6417ed37ac74d3d950ac50c04925cdf",
+      "file": "evaluation/protocols/parallel_evaluation.py",
+      "matches": true,
+      "sha256": "67842bbffd29601723938545d32dfbfdb6417ed37ac74d3d950ac50c04925cdf"
+    },
+    {
+      "current_sha256": "d9f2e9e2791dd1fcabea51952123b5facf7382c6fb371130427c84f2412a6cf4",
+      "file": "evaluation/runners/run_parallel_video_evaluation.py",
+      "matches": false,
+      "sha256": "9d9b461bf316ab204cd27c0c421c951acbf59ea0ad451e8fa3dd4d323d38e0b7"
+    },
+    {
+      "current_sha256": "5b3cfdfa8c75b56806b60e7d21d32b05c10ededd6aa63378ba484c2d500a2a07",
+      "file": "evaluation/workers/parallel_video_worker.py",
+      "matches": true,
+      "sha256": "5b3cfdfa8c75b56806b60e7d21d32b05c10ededd6aa63378ba484c2d500a2a07"
+    },
+    {
+      "current_sha256": "4c7529316f39fa70c5408aaf53b1f9844291dc38d57cc7ec6146e31fabec4281",
+      "file": "evaluation/protocols/evaluation_checkpoints.py",
+      "matches": true,
+      "sha256": "4c7529316f39fa70c5408aaf53b1f9844291dc38d57cc7ec6146e31fabec4281"
+    },
+    {
+      "current_sha256": "67842bbffd29601723938545d32dfbfdb6417ed37ac74d3d950ac50c04925cdf",
+      "file": "evaluation/protocols/parallel_evaluation.py",
+      "matches": true,
+      "sha256": "67842bbffd29601723938545d32dfbfdb6417ed37ac74d3d950ac50c04925cdf"
+    },
+    {
+      "current_sha256": "f8ab09710418becefc1e8cfeb22b48d800d2c2e3b0cad8eca467b7ec46e1cde0",
+      "file": "evaluation/runners/run_matched_video_evaluation.py",
+      "matches": false,
+      "sha256": "566eb13052f364d490aafc7bf61062cf22ea322eb9ef44afef02a4065e97a3ce"
+    },
+    {
+      "current_sha256": "d9f2e9e2791dd1fcabea51952123b5facf7382c6fb371130427c84f2412a6cf4",
+      "file": "evaluation/runners/run_parallel_video_evaluation.py",
+      "matches": false,
+      "sha256": "9d9b461bf316ab204cd27c0c421c951acbf59ea0ad451e8fa3dd4d323d38e0b7"
+    },
+    {
+      "current_sha256": "5b3cfdfa8c75b56806b60e7d21d32b05c10ededd6aa63378ba484c2d500a2a07",
+      "file": "evaluation/workers/parallel_video_worker.py",
+      "matches": true,
+      "sha256": "5b3cfdfa8c75b56806b60e7d21d32b05c10ededd6aa63378ba484c2d500a2a07"
+    }
+  ],
+  "timing_requests": 500
+}

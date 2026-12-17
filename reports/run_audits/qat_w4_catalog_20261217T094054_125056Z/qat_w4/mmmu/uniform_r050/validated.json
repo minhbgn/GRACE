@@ -1,0 +1,78 @@
+{
+  "count": 900,
+  "metric": "mc_and_open_micro_accuracy_validation",
+  "output_cutoffs": 0,
+  "sample_identity": "2179d18fb49488939ac27dab12ef79f80923792e841a7fc512c51865cc309995",
+  "score_percent": 65.22222222222223,
+  "scoring": {
+    "errors": 0,
+    "finish_reasons": {
+      "eos": 900
+    },
+    "generated_tokens": 1959,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "primary_metric": "mc_and_open_micro_accuracy_validation",
+    "primary_score": 0.6522222222222223,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 0.5003828117523208,
+    "decode_seconds": {
+      "max": 0.962420828640461,
+      "mean": 0.09502177288134893,
+      "total": 85.51959559321404
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 2.7343706910808883
+    },
+    "input_text_tokens": {
+      "max": 545,
+      "mean": 107.39666666666666,
+      "total": 96657
+    },
+    "input_visual_tokens": {
+      "max": 561,
+      "mean": 139.42666666666668,
+      "total": 125484
+    },
+    "model_seconds": {
+      "max": 1.0942363291978836,
+      "mean": 0.3782563454326656,
+      "total": 340.43071088939905
+    },
+    "original_input_visual_tokens": {
+      "max": 1121,
+      "mean": 278.64,
+      "total": 250776
+    },
+    "output_text_tokens": {
+      "max": 13,
+      "mean": 2.1766666666666667,
+      "total": 1959
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 2416735232,
+      "mean": 2242007330.7022223,
+      "total": 2017806597632
+    },
+    "prefill_seconds": {
+      "max": 0.715908907353878,
+      "mean": 0.2606006086783277,
+      "total": 234.5405478104949
+    },
+    "reduction_seconds": {
+      "max": 0.0017003342509269714,
+      "mean": 0.0006320779687828487,
+      "total": 0.5688701719045639
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.0529470220208168,
+      "mean": 0.02175930165582233,
+      "total": 19.583371490240097
+    }
+  }
+}

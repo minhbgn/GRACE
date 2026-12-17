@@ -1,0 +1,78 @@
+{
+  "count": 1500,
+  "metric": "overall_accuracy_1500",
+  "output_cutoffs": 0,
+  "sample_identity": "365513cc0e86715fd225c86164b5e13935f1a69f4f0747166d675c151748dfc2",
+  "score_percent": 65.53333333333333,
+  "scoring": {
+    "errors": 0,
+    "finish_reasons": {
+      "eos": 1500
+    },
+    "generated_tokens": 3000,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "primary_metric": "overall_accuracy_1500",
+    "primary_score": 0.6553333333333333,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 0.5003506409716962,
+    "decode_seconds": {
+      "max": 0.11283068358898163,
+      "mean": 0.08064233020941416,
+      "total": 120.96349531412125
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 2.7024304063783755
+    },
+    "input_text_tokens": {
+      "max": 492,
+      "mean": 77.406,
+      "total": 116109
+    },
+    "input_visual_tokens": {
+      "max": 288,
+      "mean": 95.13066666666667,
+      "total": 142696
+    },
+    "model_seconds": {
+      "max": 0.6174509897828102,
+      "mean": 0.3013159533987443,
+      "total": 451.9739300981164
+    },
+    "original_input_visual_tokens": {
+      "max": 576,
+      "mean": 190.128,
+      "total": 285192
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 3000
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 2300074496,
+      "mean": 2220785609.728,
+      "total": 3331178414592
+    },
+    "prefill_seconds": {
+      "max": 0.511619858443737,
+      "mean": 0.19925031099220117,
+      "total": 298.87546648830175
+    },
+    "reduction_seconds": {
+      "max": 0.005045585334300995,
+      "mean": 0.0009276693910360336,
+      "total": 1.3915040865540504
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.04247773438692093,
+      "mean": 0.020256374552845954,
+      "total": 30.384561829268932
+    }
+  }
+}

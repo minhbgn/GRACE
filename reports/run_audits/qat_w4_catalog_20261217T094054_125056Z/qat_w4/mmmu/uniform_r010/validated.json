@@ -1,0 +1,78 @@
+{
+  "count": 900,
+  "metric": "mc_and_open_micro_accuracy_validation",
+  "output_cutoffs": 0,
+  "sample_identity": "2179d18fb49488939ac27dab12ef79f80923792e841a7fc512c51865cc309995",
+  "score_percent": 61.66666666666667,
+  "scoring": {
+    "errors": 0,
+    "finish_reasons": {
+      "eos": 900
+    },
+    "generated_tokens": 1943,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "primary_metric": "mc_and_open_micro_accuracy_validation",
+    "primary_score": 0.6166666666666667,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 0.10128560946821068,
+    "decode_seconds": {
+      "max": 0.9639286920428276,
+      "mean": 0.09367597269515196,
+      "total": 84.30837542563677
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 2.6745009695490203
+    },
+    "input_text_tokens": {
+      "max": 545,
+      "mean": 107.39666666666666,
+      "total": 96657
+    },
+    "input_visual_tokens": {
+      "max": 113,
+      "mean": 28.22222222222222,
+      "total": 25400
+    },
+    "model_seconds": {
+      "max": 1.0955904498696327,
+      "mean": 0.28615495863887996,
+      "total": 257.539462774992
+    },
+    "original_input_visual_tokens": {
+      "max": 1121,
+      "mean": 278.64,
+      "total": 250776
+    },
+    "output_text_tokens": {
+      "max": 13,
+      "mean": 2.158888888888889,
+      "total": 1943
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 2416735232,
+      "mean": 2239462996.1955557,
+      "total": 2015516696576
+    },
+    "prefill_seconds": {
+      "max": 0.5267404168844223,
+      "mean": 0.17016561532186136,
+      "total": 153.14905378967524
+    },
+    "reduction_seconds": {
+      "max": 0.0015589743852615356,
+      "mean": 0.0005189478480153613,
+      "total": 0.4670530632138252
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.04530222713947296,
+      "mean": 0.021550738215446473,
+      "total": 19.395664393901825
+    }
+  }
+}

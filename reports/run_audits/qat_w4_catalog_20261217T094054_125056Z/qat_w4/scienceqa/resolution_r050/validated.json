@@ -1,0 +1,78 @@
+{
+  "count": 4241,
+  "metric": "accuracy_test_all_image_and_text_rows",
+  "output_cutoffs": 0,
+  "sample_identity": "1a967ea2ed3b441343ac0dfc9b7230ba95b0ff18d4b98f6db402ba6203e2cc21",
+  "score_percent": 82.85781655269983,
+  "scoring": {
+    "errors": 0,
+    "finish_reasons": {
+      "eos": 4241
+    },
+    "generated_tokens": 8482,
+    "generation_unknown": 0,
+    "hit_token_cap": 0,
+    "parse_fail": 0,
+    "primary_metric": "accuracy_test_all_image_and_text_rows",
+    "primary_score": 0.8285781655269984,
+    "scorer": "deterministic_local_v1",
+    "truncated": 0,
+    "unresolved": 0
+  },
+  "telemetry": {
+    "actual_retention": 0.4581045418769387,
+    "decode_seconds": {
+      "max": 0.10573451220989227,
+      "mean": 0.08047812297479973,
+      "total": 341.30771953612566
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 2.727814493907822
+    },
+    "input_text_tokens": {
+      "max": 446,
+      "mean": 79.5343079462391,
+      "total": 337305
+    },
+    "input_visual_tokens": {
+      "max": 224,
+      "mean": 34.996227304880925,
+      "total": 148419
+    },
+    "model_seconds": {
+      "max": 0.5458109751343727,
+      "mean": 0.23926531665415393,
+      "total": 1014.7242079302669
+    },
+    "original_input_visual_tokens": {
+      "max": 460,
+      "mean": 76.39353925960859,
+      "total": 323985
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 8482
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 2259225600,
+      "mean": 2198266761.9297338,
+      "total": 9322849337344
+    },
+    "prefill_seconds": {
+      "max": 0.44518865644931793,
+      "mean": 0.14866584192270155,
+      "total": 630.4918355941772
+    },
+    "reduction_seconds": {
+      "max": 8.646398782730103e-05,
+      "mean": 5.9284036155580154e-05,
+      "total": 0.25142359733581543
+    },
+    "vision_and_embedding_seconds": {
+      "max": 0.04313403367996216,
+      "mean": 0.009830034178288807,
+      "total": 41.68917495012283
+    }
+  }
+}

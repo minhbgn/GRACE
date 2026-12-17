@@ -1,0 +1,38 @@
+{
+  "controller_pid": 2091558,
+  "execution": {
+    "adaptive_baseline_decoder_tokens": 131072,
+    "prefill_chunk_tokens": 512,
+    "timing_protocol": "streamed_video_v1",
+    "vision_temporal_group_chunk": 1
+  },
+  "gpu": "4",
+  "method": "resolution",
+  "model": "qat_w4",
+  "policy": {
+    "attention": "flash_attention_2",
+    "image_max_pixels": 589824,
+    "image_min_pixels": 4096,
+    "max_new_tokens": 256,
+    "methods": [],
+    "profile_repeats": 3,
+    "profile_samples": 0,
+    "profile_tokens": 32,
+    "profile_warmup": 1,
+    "retentions": [
+      1.0,
+      0.5,
+      0.25,
+      0.1
+    ],
+    "seed": 42,
+    "video_fps": 2,
+    "video_max_pixels_per_frame": 589824,
+    "video_scoring": {}
+  },
+  "reserve_gpus": true,
+  "retention": 0.25,
+  "sidecar_sha256": "3383915972b9685a2cc51d900684de09144475f6b13a2c34244ffb8bfc1e0379",
+  "subset_sha256": "94afe0a921eafc9b4fe0cf307da3fb9b3525ed06434cda4be71858edc9eb2d3b",
+  "suite": "videomme"
+}
