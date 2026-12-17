@@ -1,0 +1,18 @@
+{
+  "completed": 951,
+  "elapsed_seconds": 248.6696536540985,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797513326.6747506,
+  "method": "baseline",
+  "model": "released_bf16",
+  "pid": 101725,
+  "processing_seconds": 162.84206940233707,
+  "retention": 1.0,
+  "started_unix": 1797513078.005097,
+  "status": "completed",
+  "suite": "hallusionbench",
+  "time_unix": 1797513326.6747506,
+  "total": 951,
+  "warnings": 1
+}

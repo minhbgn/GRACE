@@ -1,0 +1,1737 @@
+{
+  "bf16": {
+    "converted_modules": 0,
+    "fused_calls": 0,
+    "image_steps": 3,
+    "runtime": "BF16",
+    "video_steps": 0
+  },
+  "binding": "04791ebf1fc0518bb5c589f7bb3c5c3e5f125772e2b90bdc703068990ccd4bb1",
+  "environment": {
+    "capability": [
+      8,
+      0
+    ],
+    "cuda": "12.1",
+    "cudnn": 90100,
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "python": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+    "torch": "2.5.1+cu121",
+    "transformers": "5.9.0",
+    "triton": "3.1.0"
+  },
+  "fastv": {
+    "fused_w8_calls": 6302,
+    "kept": 9,
+    "original": 90,
+    "repeat_exact": true,
+    "replay_steps": 4,
+    "same_first_selection": true
+  },
+  "gpu": 0,
+  "images": {
+    "allow_fp16": false,
+    "attention": "sdpa",
+    "checks": [
+      {
+        "config": {
+          "allow_fp16": false,
+          "cluster_fraction": 0.1,
+          "image_pivots": 4,
+          "method": "dart",
+          "rank_atol": 1e-08,
+          "rank_rtol": 1e-05,
+          "recycle_fraction": 0.3,
+          "retention": 0.1,
+          "score_layers": [
+            1
+          ],
+          "text_pivots": 4
+        },
+        "failures": [],
+        "fused_w8_calls": 4707,
+        "native_checks": [
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          }
+        ],
+        "oracle_scope": "native no-op; pruned frozen-plan replay shares architecture loop",
+        "pruned_replay_checks": [
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          }
+        ],
+        "repeat_exact": true,
+        "status": "passed",
+        "telemetry": {
+          "cache_lengths_by_step": [
+            [
+              105,
+              105,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27
+            ],
+            [
+              106,
+              106,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28,
+              28
+            ],
+            [
+              107,
+              107,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29
+            ],
+            [
+              108,
+              108,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30,
+              30
+            ]
+          ],
+          "decode_recompute_token_layer_workload": 0,
+          "decoder_layer_tokens": [
+            105,
+            105,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27
+          ],
+          "decoder_layer_visual_tokens": [
+            90,
+            90,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "decoder_token_layer_workload": 996,
+          "final_kv_bytes": 4079616,
+          "final_kv_bytes_by_layer": [
+            442368,
+            442368,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880,
+            122880
+          ],
+          "final_kv_tokens": 30,
+          "final_kv_tokens_by_layer": [
+            108,
+            108,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30
+          ],
+          "generation_mode": "cached_prefill_selection",
+          "input_visual_tokens": 12,
+          "method_config": {
+            "allow_fp16": false,
+            "cluster_fraction": 0.1,
+            "image_pivots": 4,
+            "method": "dart",
+            "rank_atol": 1e-08,
+            "rank_rtol": 1e-05,
+            "recycle_fraction": 0.3,
+            "retention": 0.1,
+            "score_layers": [
+              1
+            ],
+            "text_pivots": 4
+          },
+          "method_variant": "dart",
+          "retained_original_positions": [
+            0,
+            1,
+            2,
+            3,
+            9,
+            14,
+            15,
+            17,
+            38,
+            39,
+            51,
+            56,
+            65,
+            66,
+            84,
+            91,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "retained_original_visual_ids": [
+            5,
+            10,
+            11,
+            13,
+            34,
+            35,
+            47,
+            52,
+            61,
+            62,
+            80,
+            87
+          ],
+          "selection_calls": 1,
+          "selection_events": [
+            {
+              "actual_quotas": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "actual_visual_tokens": 12,
+              "anchor_original_positions": [
+                0,
+                1,
+                2,
+                3,
+                9,
+                14,
+                15,
+                17,
+                38,
+                39,
+                51,
+                56,
+                65,
+                66,
+                84,
+                91,
+                94,
+                95,
+                96,
+                97,
+                98,
+                99,
+                100,
+                101,
+                102,
+                103,
+                104
+              ],
+              "budget_rule": "floor(N*r/P) per pivot plus image pivots; cap candidates; minimum one",
+              "duplication_feature": "final decoder norm of score-layer output including DeepStack",
+              "image_pivot_positions": [
+                84,
+                66,
+                56,
+                65
+              ],
+              "input_tokens": 105,
+              "nominal_retention": 0.1,
+              "output_tokens": 27,
+              "per_pivot_quota": 1,
+              "pivot_feature": "post-QK-norm M-RoPE keys from score layer; no GQA repetition",
+              "pivot_positions": [
+                65,
+                66,
+                100,
+                102,
+                103,
+                84,
+                56,
+                94
+              ],
+              "pruning_boundary": 2,
+              "score_layer": 1,
+              "text_pivot_positions": [
+                102,
+                100,
+                94,
+                103
+              ],
+              "visual_lineage": [
+                [
+                  9
+                ],
+                [
+                  14
+                ],
+                [
+                  15
+                ],
+                [
+                  17
+                ],
+                [
+                  38
+                ],
+                [
+                  39
+                ],
+                [
+                  51
+                ],
+                [
+                  56
+                ],
+                [
+                  65
+                ],
+                [
+                  66
+                ],
+                [
+                  84
+                ],
+                [
+                  91
+                ]
+              ]
+            }
+          ],
+          "selector_seconds": 0.04606308788061142
+        }
+      },
+      {
+        "config": {
+          "allow_fp16": false,
+          "cluster_fraction": 0.1,
+          "image_pivots": 4,
+          "method": "sparsevlm_fixed",
+          "rank_atol": 1e-08,
+          "rank_rtol": 1e-05,
+          "recycle_fraction": 0.3,
+          "retention": 0.1,
+          "score_layers": [
+            1
+          ],
+          "text_pivots": 4
+        },
+        "failures": [],
+        "fused_w8_calls": 4710,
+        "native_checks": [
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          }
+        ],
+        "oracle_scope": "native no-op; pruned frozen-plan replay shares architecture loop",
+        "pruned_replay_checks": [
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          }
+        ],
+        "repeat_exact": true,
+        "status": "passed",
+        "telemetry": {
+          "cache_lengths_by_step": [
+            [
+              105,
+              105,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24
+            ],
+            [
+              106,
+              106,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25
+            ],
+            [
+              107,
+              107,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26,
+              26
+            ],
+            [
+              108,
+              108,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27,
+              27
+            ]
+          ],
+          "decode_recompute_token_layer_workload": 0,
+          "decoder_layer_tokens": [
+            105,
+            105,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24
+          ],
+          "decoder_layer_visual_tokens": [
+            90,
+            90,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9,
+            9
+          ],
+          "decoder_token_layer_workload": 918,
+          "final_kv_bytes": 3760128,
+          "final_kv_bytes_by_layer": [
+            442368,
+            442368,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592,
+            110592
+          ],
+          "final_kv_tokens": 27,
+          "final_kv_tokens_by_layer": [
+            108,
+            108,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27
+          ],
+          "generation_mode": "cached_prefill_selection",
+          "input_visual_tokens": 9,
+          "method_config": {
+            "allow_fp16": false,
+            "cluster_fraction": 0.1,
+            "image_pivots": 4,
+            "method": "sparsevlm_fixed",
+            "rank_atol": 1e-08,
+            "rank_rtol": 1e-05,
+            "recycle_fraction": 0.3,
+            "retention": 0.1,
+            "score_layers": [
+              1
+            ],
+            "text_pivots": 4
+          },
+          "method_variant": "sparsevlm_fixed",
+          "retained_original_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            12,
+            13,
+            19,
+            23,
+            44,
+            74,
+            83,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "retained_original_visual_ids": [
+            0,
+            8,
+            9,
+            15,
+            19,
+            40,
+            70,
+            79,
+            89
+          ],
+          "selection_calls": 1,
+          "selection_events": [
+            {
+              "anchor_original_positions": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                12,
+                13,
+                19,
+                23,
+                44,
+                74,
+                83,
+                93,
+                94,
+                95,
+                96,
+                97,
+                98,
+                99,
+                100,
+                101,
+                102,
+                103,
+                104
+              ],
+              "budget_rule": "max(1, round(N*r))",
+              "deleted_visual_tokens": 81,
+              "input_tokens": 105,
+              "lambda_value": 0.9,
+              "output_tokens": 24,
+              "output_visual_tokens": 9,
+              "priority_feature": "score-layer pre-attention Q/K, causal all-key softmax, FP32",
+              "priority_rank": 4,
+              "pruning_boundary": 2,
+              "rank_atol": 1e-08,
+              "rank_rtol": 1e-05,
+              "ranked_kept_visual_tokens": 9,
+              "rater_original_positions": [
+                98,
+                101,
+                103,
+                104
+              ],
+              "reconstruction": "sum",
+              "recycled_clusters": 0,
+              "recycled_source_tokens": 0,
+              "score_layer": 1,
+              "visual_lineage": [
+                [
+                  4
+                ],
+                [
+                  12
+                ],
+                [
+                  13
+                ],
+                [
+                  19
+                ],
+                [
+                  23
+                ],
+                [
+                  44
+                ],
+                [
+                  74
+                ],
+                [
+                  83
+                ],
+                [
+                  93
+                ]
+              ]
+            }
+          ],
+          "selector_seconds": 0.05003505200147629
+        }
+      },
+      {
+        "config": {
+          "allow_fp16": false,
+          "cluster_fraction": 0.1,
+          "image_pivots": 4,
+          "method": "sparsevlm",
+          "rank_atol": 1e-08,
+          "rank_rtol": 1e-05,
+          "recycle_fraction": 0.3,
+          "retention": 0.1,
+          "score_layers": [
+            1,
+            5,
+            14
+          ],
+          "text_pivots": 4
+        },
+        "failures": [],
+        "fused_w8_calls": 4722,
+        "native_checks": [
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          }
+        ],
+        "oracle_scope": "native no-op; pruned frozen-plan replay shares architecture loop",
+        "pruned_replay_checks": [
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          },
+          {
+            "greedy_exact": true,
+            "max_abs": 0.0,
+            "passed": true
+          }
+        ],
+        "repeat_exact": true,
+        "status": "passed",
+        "telemetry": {
+          "cache_lengths_by_step": [
+            [
+              105,
+              105,
+              31,
+              31,
+              31,
+              31,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21,
+              21
+            ],
+            [
+              106,
+              106,
+              32,
+              32,
+              32,
+              32,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22
+            ],
+            [
+              107,
+              107,
+              33,
+              33,
+              33,
+              33,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23,
+              23
+            ],
+            [
+              108,
+              108,
+              34,
+              34,
+              34,
+              34,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24,
+              24
+            ]
+          ],
+          "decode_recompute_token_layer_workload": 0,
+          "decoder_layer_tokens": [
+            105,
+            105,
+            31,
+            31,
+            31,
+            31,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21,
+            21
+          ],
+          "decoder_layer_visual_tokens": [
+            90,
+            90,
+            16,
+            16,
+            16,
+            16,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "decoder_token_layer_workload": 889,
+          "final_kv_bytes": 3641344,
+          "final_kv_bytes_by_layer": [
+            442368,
+            442368,
+            139264,
+            139264,
+            139264,
+            139264,
+            102400,
+            102400,
+            102400,
+            102400,
+            102400,
+            102400,
+            102400,
+            102400,
+            102400,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304,
+            98304
+          ],
+          "final_kv_tokens": 24,
+          "final_kv_tokens_by_layer": [
+            108,
+            108,
+            34,
+            34,
+            34,
+            34,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24
+          ],
+          "generation_mode": "cached_prefill_selection",
+          "input_visual_tokens": 6,
+          "method_config": {
+            "allow_fp16": false,
+            "cluster_fraction": 0.1,
+            "image_pivots": 4,
+            "method": "sparsevlm",
+            "rank_atol": 1e-08,
+            "rank_rtol": 1e-05,
+            "recycle_fraction": 0.3,
+            "retention": 0.1,
+            "score_layers": [
+              1,
+              5,
+              14
+            ],
+            "text_pivots": 4
+          },
+          "method_variant": "sparsevlm",
+          "retained_original_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            12,
+            13,
+            44,
+            74,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "retained_original_visual_ids": [
+            0,
+            8,
+            9,
+            40,
+            70,
+            89
+          ],
+          "selection_calls": 3,
+          "selection_events": [
+            {
+              "anchor_original_positions": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                12,
+                13,
+                19,
+                23,
+                25,
+                28,
+                29,
+                40,
+                44,
+                48,
+                64,
+                74,
+                82,
+                83,
+                93,
+                94,
+                95,
+                96,
+                97,
+                98,
+                99,
+                100,
+                101,
+                102,
+                103,
+                104
+              ],
+              "budget_rule": "N-floor((1-r)*(N-rank(P))), minimum one, plus recycled clusters",
+              "deleted_visual_tokens": 77,
+              "input_tokens": 105,
+              "lambda_value": 0.9,
+              "output_tokens": 31,
+              "output_visual_tokens": 16,
+              "priority_feature": "score-layer pre-attention Q/K, causal all-key softmax, FP32",
+              "priority_rank": 4,
+              "pruning_boundary": 2,
+              "rank_atol": 1e-08,
+              "rank_rtol": 1e-05,
+              "ranked_kept_visual_tokens": 13,
+              "rater_original_positions": [
+                98,
+                101,
+                103,
+                104
+              ],
+              "reconstruction": "sum",
+              "recycled_clusters": 3,
+              "recycled_source_tokens": 24,
+              "score_layer": 1,
+              "visual_lineage": [
+                [
+                  4
+                ],
+                [
+                  12
+                ],
+                [
+                  13
+                ],
+                [
+                  19
+                ],
+                [
+                  23
+                ],
+                [
+                  25
+                ],
+                [
+                  11,
+                  5,
+                  55,
+                  81,
+                  57,
+                  14,
+                  73,
+                  20,
+                  28,
+                  87,
+                  68,
+                  62,
+                  6,
+                  24
+                ],
+                [
+                  29
+                ],
+                [
+                  30,
+                  70,
+                  40,
+                  54,
+                  34
+                ],
+                [
+                  44
+                ],
+                [
+                  58,
+                  59,
+                  49,
+                  48,
+                  45
+                ],
+                [
+                  64
+                ],
+                [
+                  74
+                ],
+                [
+                  82
+                ],
+                [
+                  83
+                ],
+                [
+                  93
+                ]
+              ]
+            },
+            {
+              "anchor_original_positions": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                12,
+                13,
+                44,
+                64,
+                74,
+                93,
+                94,
+                95,
+                96,
+                97,
+                98,
+                99,
+                100,
+                101,
+                102,
+                103,
+                104
+              ],
+              "budget_rule": "N-floor((1-r)*(N-rank(P))), minimum one, plus recycled clusters",
+              "deleted_visual_tokens": 10,
+              "input_tokens": 31,
+              "lambda_value": 0.9,
+              "output_tokens": 22,
+              "output_visual_tokens": 7,
+              "priority_feature": "score-layer pre-attention Q/K, causal all-key softmax, FP32",
+              "priority_rank": 4,
+              "pruning_boundary": 6,
+              "rank_atol": 1e-08,
+              "rank_rtol": 1e-05,
+              "ranked_kept_visual_tokens": 6,
+              "rater_original_positions": [
+                98,
+                101,
+                103,
+                104
+              ],
+              "reconstruction": "sum",
+              "recycled_clusters": 1,
+              "recycled_source_tokens": 4,
+              "score_layer": 5,
+              "visual_lineage": [
+                [
+                  4
+                ],
+                [
+                  12
+                ],
+                [
+                  13
+                ],
+                [
+                  44
+                ],
+                [
+                  64,
+                  23,
+                  19,
+                  29
+                ],
+                [
+                  74
+                ],
+                [
+                  93
+                ]
+              ]
+            },
+            {
+              "anchor_original_positions": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                12,
+                13,
+                44,
+                74,
+                93,
+                94,
+                95,
+                96,
+                97,
+                98,
+                99,
+                100,
+                101,
+                102,
+                103,
+                104
+              ],
+              "budget_rule": "N-floor((1-r)*(N-rank(P))), minimum one, plus recycled clusters",
+              "deleted_visual_tokens": 2,
+              "input_tokens": 22,
+              "lambda_value": 0.9,
+              "output_tokens": 21,
+              "output_visual_tokens": 6,
+              "priority_feature": "score-layer pre-attention Q/K, causal all-key softmax, FP32",
+              "priority_rank": 4,
+              "pruning_boundary": 15,
+              "rank_atol": 1e-08,
+              "rank_rtol": 1e-05,
+              "ranked_kept_visual_tokens": 5,
+              "rater_original_positions": [
+                98,
+                101,
+                103,
+                104
+              ],
+              "reconstruction": "sum",
+              "recycled_clusters": 1,
+              "recycled_source_tokens": 1,
+              "score_layer": 14,
+              "visual_lineage": [
+                [
+                  4
+                ],
+                [
+                  12
+                ],
+                [
+                  13
+                ],
+                [
+                  44
+                ],
+                [
+                  74
+                ],
+                [
+                  93
+                ]
+              ]
+            }
+          ],
+          "selector_seconds": 0.028910547494888306
+        }
+      }
+    ],
+    "contract": "qwen3vl_feature_reduction_v1",
+    "deployment_validated": false,
+    "image_sha256": "2833fc744dc919338dc5fab2ec326b8e0b09fef858060feb7707b26ce31a6305",
+    "optimized_prefill": {
+      "dart": {
+        "fused_w8_calls": 784,
+        "logits_exact": true,
+        "optimized_seconds": [
+          0.15418820083141327,
+          0.15143273025751114,
+          0.14872217178344727,
+          0.15022214502096176
+        ],
+        "reference_seconds": [
+          0.15839121490716934,
+          0.15933089703321457,
+          0.15853502601385117,
+          0.21087782084941864
+        ],
+        "retained_visual_tokens": 12,
+        "steps": 4,
+        "tokens_exact": true,
+        "trace_exact": true
+      },
+      "dynamic_fastv": {
+        "fused_w8_calls": 792,
+        "logits_exact": true,
+        "optimized_seconds": [
+          0.15811965614557266,
+          0.15266113728284836,
+          0.1513887345790863,
+          0.152193084359169
+        ],
+        "reference_seconds": [
+          0.17192497104406357,
+          0.17194224894046783,
+          0.17174404859542847,
+          0.17601969093084335
+        ],
+        "retained_visual_tokens": 9,
+        "steps": 4,
+        "tokens_exact": true,
+        "trace_exact": true
+      },
+      "fastv": {
+        "fused_w8_calls": 785,
+        "logits_exact": true,
+        "optimized_seconds": [
+          0.1465880200266838,
+          0.1478973925113678,
+          0.15710751712322235,
+          0.14557602256536484
+        ],
+        "reference_seconds": [
+          0.15112052112817764,
+          0.14924119412899017,
+          0.152489073574543,
+          0.15838972479104996
+        ],
+        "retained_visual_tokens": 9,
+        "steps": 4,
+        "tokens_exact": true,
+        "trace_exact": true
+      },
+      "sparsevlm": {
+        "fused_w8_calls": 787,
+        "logits_exact": true,
+        "optimized_seconds": [
+          0.15782779455184937,
+          0.15486089885234833,
+          0.1558779776096344,
+          0.15337561815977097
+        ],
+        "reference_seconds": [
+          0.170987069606781,
+          0.17553725838661194,
+          0.16983166337013245,
+          0.170535646378994
+        ],
+        "retained_visual_tokens": 6,
+        "steps": 4,
+        "tokens_exact": true,
+        "trace_exact": true
+      },
+      "sparsevlm_fixed": {
+        "fused_w8_calls": 785,
+        "logits_exact": true,
+        "optimized_seconds": [
+          0.15279824286699295,
+          0.14750493317842484,
+          0.14785370975732803,
+          0.15027111023664474
+        ],
+        "reference_seconds": [
+          0.15800901502370834,
+          0.1594180390238762,
+          0.15791220217943192,
+          0.15761499851942062
+        ],
+        "retained_visual_tokens": 9,
+        "steps": 4,
+        "tokens_exact": true,
+        "trace_exact": true
+      }
+    },
+    "quality_status": "not_evaluated",
+    "runtime": "packed",
+    "source_identity": {
+      "evaluation/audits/export_run_audit.py": "b935baf171d9c3609983d4f04021f2438619b8e455d5e30ec62300c86ddc1c79",
+      "evaluation/protocols/feature_reduction_contract.py": "7265c580bac81546c8910bb8298b7c922612b02d7d472d0bdc3ec49120e29802",
+      "evaluation/protocols/feature_reduction_runtime.py": "47607547b939ab67994386abcea8e4ed96370fa2e12d2711c3e130110857282f",
+      "evaluation/protocols/feature_selectors.py": "9099d7af11579ee8e32e320b38f0bbd89216be7d5521ab728ca9011db8f8da89",
+      "evaluation/provenance/feature_reduction/references.json": "93dc2c0fd1deaa78b155e8fc50d48d2d0fa9946b7d4e819322946cf0e400ef9b",
+      "evaluation/provenance/feature_reduction/selector_fixtures.json": "99c928b640c5401adbfccca21e9934f1999b2223f0b0553e1d9a5a90a1c29074",
+      "evaluation/runners/run_token_reduction_matrix.py": "901f5f96a254b75a75bcfba0451f7d25b93530d42b01a55f40f26496ed2f0bf6",
+      "evaluation/tests/check_feature_reduction.py": "be2a6e88f6aad0352e155c57b50e0819f9e35170454706496a60c17c40e39a02",
+      "evaluation/tests/feature_reduction_checks.py": "1a68292af68c66ae729b1aedc3e535b06d89313e737fbae07523ca9e2c550e6d"
+    },
+    "status": "passed",
+    "w8_gate_sha256": "c9b3a5c6fc6d8ee73945128c0f062be3b42f39f224c7117cfede934f49b6b4db"
+  },
+  "quality_pass": false,
+  "retention": 0.1,
+  "status": "passed"
+}

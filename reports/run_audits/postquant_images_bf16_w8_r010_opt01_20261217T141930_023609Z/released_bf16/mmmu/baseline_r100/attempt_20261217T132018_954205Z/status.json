@@ -1,0 +1,18 @@
+{
+  "completed": 877,
+  "elapsed_seconds": 215.60829091072083,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797513837.2850828,
+  "method": "baseline",
+  "model": "released_bf16",
+  "pid": 108158,
+  "processing_seconds": 135.43995637446642,
+  "retention": 1.0,
+  "started_unix": 1797513621.676792,
+  "status": "completed",
+  "suite": "mmmu",
+  "time_unix": 1797513837.2850828,
+  "total": 877,
+  "warnings": 1
+}

@@ -1,0 +1,18 @@
+{
+  "completed": 951,
+  "elapsed_seconds": 286.23498940467834,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797513393.3099604,
+  "method": "fastv",
+  "model": "qat_w8",
+  "pid": 102360,
+  "processing_seconds": 193.59000459313393,
+  "retention": 0.1,
+  "started_unix": 1797513107.074971,
+  "status": "completed",
+  "suite": "hallusionbench",
+  "time_unix": 1797513393.3099604,
+  "total": 951,
+  "warnings": 1
+}

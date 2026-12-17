@@ -1,0 +1,18 @@
+{
+  "completed": 14233,
+  "elapsed_seconds": 3060.0744009017944,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797507114.3531115,
+  "method": "baseline",
+  "model": "released_bf16",
+  "pid": 20427,
+  "processing_seconds": 2162.488452449441,
+  "retention": 1.0,
+  "started_unix": 1797504054.2787106,
+  "status": "completed",
+  "suite": "seedbench_img",
+  "time_unix": 1797507114.3531115,
+  "total": 14233,
+  "warnings": 1
+}

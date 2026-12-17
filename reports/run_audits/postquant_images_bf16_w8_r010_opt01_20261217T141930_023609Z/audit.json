@@ -1,0 +1,299 @@
+{
+  "checkout_at_export": {
+    "branch": "qat-int4-token-reduction",
+    "dirty": true,
+    "head": "82974c2784c56634a32c99e78ada79cde6a6746e",
+    "recorded_at": "export time, not run time"
+  },
+  "complete_cells": 42,
+  "completion_artifact_hashes_verified_on_export_machine": true,
+  "controls_manifest_sha256": "47b3b891325159c63d71376630a89986eafbbe1d92907af86722d667302f6520",
+  "deployment_validated": false,
+  "independent_rescoring_possible": false,
+  "original_model_and_dataset_bytes_rehashed": false,
+  "quality_pass": false,
+  "raw_predictions_included": false,
+  "scored_requests": 161970,
+  "source_files_at_export": {
+    "evaluation/AI2D/eval_ai2d.py": {
+      "expected_sha256": "f402f2ca7ae44ed6c4057b741311df89adee2378bd07784b893e82ad98dbe27d",
+      "matches": true
+    },
+    "evaluation/HallusionBench/eval_hallusion.py": {
+      "expected_sha256": "f732896ca1aaacd548c13bcb67f9c791ea3289b70b09ea1b0658679751c6db31",
+      "matches": true
+    },
+    "evaluation/MMBench/eval_mmbench.py": {
+      "expected_sha256": "55a83d412c3746e06bbd84a4a2c00aa9213fc1d1ac118785c84014bf5097f66b",
+      "matches": true
+    },
+    "evaluation/MMStar/eval_mmstar.py": {
+      "expected_sha256": "12b3a5932b3a58ce48b438e5caaa6c51fd9a720b136c64b34030887bb1d7d9bb",
+      "matches": true
+    },
+    "evaluation/SEEDBench/eval_seedbench.py": {
+      "expected_sha256": "ea7875e4b0e48c9c6ac7d01b2ec54176aa6b3674b9f546fa441340fd2c1b1946",
+      "matches": true
+    },
+    "evaluation/ScienceQA/eval_scienceqa.py": {
+      "expected_sha256": "bd015aa10686e170cca141e69b7b74dc4268ac6ef00e65afd3a9913765533a1c",
+      "matches": true
+    },
+    "evaluation/audits/export_postquant_images.py": {
+      "expected_sha256": "c5d09beb10b110d0ac8e1ccb13ad8b65f68ebfb9d2d015cfe925e3e425820795",
+      "matches": true
+    },
+    "evaluation/audits/export_postquant_static.py": {
+      "expected_sha256": "6d4e21771a23a6396e5c5b75797ff1887eade154a60072cd37e1512dba514d6a",
+      "matches": true
+    },
+    "evaluation/audits/export_run_audit.py": {
+      "expected_sha256": "b935baf171d9c3609983d4f04021f2438619b8e455d5e30ec62300c86ddc1c79",
+      "matches": true
+    },
+    "evaluation/audits/joint_sensitivity.py": {
+      "expected_sha256": "dc9b93f17f9e8d6f62f2cfe77178ec231fa6cb08a2dd1fa9653cd82582721dfd",
+      "matches": true
+    },
+    "evaluation/audits/rescore_saved_protocols.py": {
+      "expected_sha256": "6659fc218865751e374a775c16b7ea2227fa32733a570b49507e9550781dcc44",
+      "matches": true
+    },
+    "evaluation/audits/summarize_constrained_evals.py": {
+      "expected_sha256": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf",
+      "matches": true
+    },
+    "evaluation/mmmu/eval_mmmu.py": {
+      "expected_sha256": "a6102b462da9b1b1525e996618f40860e689687b991b1f4e6001b4fdd7250754",
+      "matches": true
+    },
+    "evaluation/paths.py": {
+      "expected_sha256": "1a649c7641be013f04ff7924526345d677dd2ac9b399693a2d076ffe7dbfa5f2",
+      "matches": true
+    },
+    "evaluation/protocols/artifact_layout.py": {
+      "expected_sha256": "dd7b855ce7fd964eba2e5c715ba0e9ba3322565a66c6f8b629208e6264df4fd3",
+      "matches": true
+    },
+    "evaluation/protocols/dynamic_fastv_runtime.py": {
+      "expected_sha256": "c5bd9cc1285bbc6adae7d4de1fcf70fac58539aafd2d09f572f8594d00b0fe42",
+      "matches": true
+    },
+    "evaluation/protocols/evaluation_progress.py": {
+      "expected_sha256": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+      "matches": true
+    },
+    "evaluation/protocols/fastv_runtime.py": {
+      "expected_sha256": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+      "matches": true
+    },
+    "evaluation/protocols/feature_reduction_contract.py": {
+      "expected_sha256": "7265c580bac81546c8910bb8298b7c922612b02d7d472d0bdc3ec49120e29802",
+      "matches": true
+    },
+    "evaluation/protocols/feature_reduction_runtime.py": {
+      "expected_sha256": "47607547b939ab67994386abcea8e4ed96370fa2e12d2711c3e130110857282f",
+      "matches": true
+    },
+    "evaluation/protocols/feature_selectors.py": {
+      "expected_sha256": "9099d7af11579ee8e32e320b38f0bbd89216be7d5521ab728ca9011db8f8da89",
+      "matches": true
+    },
+    "evaluation/protocols/gpu_job_queue.py": {
+      "expected_sha256": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5",
+      "matches": true
+    },
+    "evaluation/protocols/gpu_reservation.py": {
+      "expected_sha256": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8",
+      "matches": true
+    },
+    "evaluation/protocols/image_pilot.py": {
+      "expected_sha256": "fc1931141dbda4ed8afac7b5ffaaab32c0645304f822f746cdedaa71929fd278",
+      "matches": true
+    },
+    "evaluation/protocols/int4_gemm.py": {
+      "expected_sha256": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86",
+      "matches": true
+    },
+    "evaluation/protocols/int8_gemm.py": {
+      "expected_sha256": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+      "matches": true
+    },
+    "evaluation/protocols/joint_recovery.py": {
+      "expected_sha256": "96666fc99ef913ab036e478bd5f11a154bbb4b3caa9a90ee649d99d6caf5f505",
+      "matches": true
+    },
+    "evaluation/protocols/local_scoring.py": {
+      "expected_sha256": "c689131501db5cb65fb76358b10a93d2666e3e15e77be1f40d65e652f4ec9907",
+      "matches": true
+    },
+    "evaluation/protocols/matched_protocol.py": {
+      "expected_sha256": "b6ba63cef8c7a1f879761170b4eabba77f0e47a6f087bc54cd1e2e42aa6ff970",
+      "matches": true
+    },
+    "evaluation/protocols/postquant_images.py": {
+      "expected_sha256": "24b6f42a0d6ef8b794ac9f9e7e21270735b50e98dc109fa6c0efcb79dc5721dc",
+      "matches": true
+    },
+    "evaluation/protocols/postquant_static.py": {
+      "expected_sha256": "9c9f2058d213395cc885ed9210024ae724ac16698e9d54ba298f78302443d144",
+      "matches": true
+    },
+    "evaluation/protocols/postquant_video_worker.py": {
+      "expected_sha256": "2f42990f0f17ef442395bcd30a6750ff981b9a4c8ac516203d674f60aeb6ac86",
+      "matches": true
+    },
+    "evaluation/protocols/postquant_videos.py": {
+      "expected_sha256": "e6b2b5d68a30080d0329bae000df09ab99e00ab44c018c66a671fb0a456250f0",
+      "matches": true
+    },
+    "evaluation/protocols/qat_w8_runtime.py": {
+      "expected_sha256": "fd9e7f620b9744fc71c58d434fcdb86d31bd5cc820ffd988ef8efe91ec406079",
+      "matches": true
+    },
+    "evaluation/protocols/retention_images.py": {
+      "expected_sha256": "19b91bf6c4b451b4120e1837df5b04eaff8bd2101f153e74282e2da770e46c4f",
+      "matches": true
+    },
+    "evaluation/protocols/token_reduction_runtime.py": {
+      "expected_sha256": "e7c710526c5ed22cf8d8c97aaa28d3dc44933ca5e1b4ede6cda844a08d9c6d17",
+      "matches": true
+    },
+    "evaluation/protocols/video_fastv_contract.py": {
+      "expected_sha256": "56dd19f3def5443e2bc4a82d59e7577605ac3c23e26961511e03d1a4faa1c9e0",
+      "matches": true
+    },
+    "evaluation/protocols/video_fastv_runtime.py": {
+      "expected_sha256": "a1fdcd1edbbfbef35082739d7b4857cb5a93faf6a7f72ac14cc7b8fed4e848ee",
+      "matches": true
+    },
+    "evaluation/protocols/video_memory_runtime.py": {
+      "expected_sha256": "fed0d9f94bd3cd4f5538d47321d5c3a63a83726c9852919e7b670aabda9da3c9",
+      "matches": true
+    },
+    "evaluation/protocols/video_population.py": {
+      "expected_sha256": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661",
+      "matches": true
+    },
+    "evaluation/protocols/video_protocol.py": {
+      "expected_sha256": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816",
+      "matches": true
+    },
+    "evaluation/protocols/video_reducers.py": {
+      "expected_sha256": "8562be9d938829ec7f8e0ece2469a0968f9bd507eb41e444d4130f212d61b86b",
+      "matches": true
+    },
+    "evaluation/protocols/video_representative.py": {
+      "expected_sha256": "1e7c672640253afa8a3024287abcece5a6f5bce1fe0673d0cca99be8787402c1",
+      "matches": true
+    },
+    "evaluation/protocols/w8_gate_contract.py": {
+      "expected_sha256": "3689177f6955077f08d761dd5b83f51f40eaf63bb0b0ecaa76cc9e1b7d3d4c2d",
+      "matches": true
+    },
+    "evaluation/protocols/w8_parity_diagnostics.py": {
+      "expected_sha256": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+      "matches": true
+    },
+    "evaluation/provenance/feature_reduction/references.json": {
+      "expected_sha256": "93dc2c0fd1deaa78b155e8fc50d48d2d0fa9946b7d4e819322946cf0e400ef9b",
+      "matches": true
+    },
+    "evaluation/provenance/feature_reduction/selector_fixtures.json": {
+      "expected_sha256": "99c928b640c5401adbfccca21e9934f1999b2223f0b0553e1d9a5a90a1c29074",
+      "matches": true
+    },
+    "evaluation/provenance/output_layout_20261125/paths.json": {
+      "expected_sha256": "85b390593917cbfaae1f0568ddd6c92a7e0f1c2504d73a8070256976121697c4",
+      "matches": true
+    },
+    "evaluation/provenance/output_layout_20261125/sources.json": {
+      "expected_sha256": "1328b0e765c2c1698261f085d300bd6307427c3b2625b167cf985a4375b149c5",
+      "matches": true
+    },
+    "evaluation/runners/run_constrained_matrix_evals.py": {
+      "expected_sha256": "7432cff605f0230062cbef8e46f0d232ee69e5e10d9d1e98373fd08906b678cb",
+      "matches": true
+    },
+    "evaluation/runners/run_lmms_matrix.py": {
+      "expected_sha256": "216ff8136924e8d88bf3506d3b13afb78cba29db89a8b0614bf7a00d72121c78",
+      "matches": true
+    },
+    "evaluation/runners/run_local_development.py": {
+      "expected_sha256": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f",
+      "matches": true
+    },
+    "evaluation/runners/run_postquant_images.py": {
+      "expected_sha256": "6b0c58f2f60466445be263e5a582f64afb093bc310b16b5bfe72c8eb5116b53e",
+      "matches": true
+    },
+    "evaluation/runners/run_token_reduction_matrix.py": {
+      "expected_sha256": "901f5f96a254b75a75bcfba0451f7d25b93530d42b01a55f40f26496ed2f0bf6",
+      "matches": true
+    },
+    "evaluation/tests/check_fastv_w8.py": {
+      "expected_sha256": "037e494b275b6221c6daa4ffc5f1baae5c3a1cccfe8e9a585fecaa1d393eb416",
+      "matches": true
+    },
+    "evaluation/tests/check_feature_reduction.py": {
+      "expected_sha256": "be2a6e88f6aad0352e155c57b50e0819f9e35170454706496a60c17c40e39a02",
+      "matches": true
+    },
+    "evaluation/tests/check_int4_kernel.py": {
+      "expected_sha256": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905",
+      "matches": true
+    },
+    "evaluation/tests/check_video_fastv_w8.py": {
+      "expected_sha256": "ff388029b3ff0e2e3d75544581ac3f15635fe8be788810a8ca416e52ec04cd3a",
+      "matches": true
+    },
+    "evaluation/tests/check_video_reducers.py": {
+      "expected_sha256": "40d7aa4f8c2ca3b9cfeadb0631c5b29cd29a608bd797e743247fcec42c79199e",
+      "matches": true
+    },
+    "evaluation/tests/dynamic_fastv_checks.py": {
+      "expected_sha256": "b7bbc3fc4861989b7ad4407e0bc21b10ea3acf8611dfc31c372f66684ceba65c",
+      "matches": true
+    },
+    "evaluation/tests/feature_reduction_checks.py": {
+      "expected_sha256": "1a68292af68c66ae729b1aedc3e535b06d89313e737fbae07523ca9e2c550e6d",
+      "matches": true
+    },
+    "evaluation/tests/video_fastv_checks.py": {
+      "expected_sha256": "d06389e4491817d7c4d881e5f528ad80684390deab2926b984c876180365f392",
+      "matches": true
+    },
+    "evaluation/workers/postquant_images.py": {
+      "expected_sha256": "e1155db9b4b93756deee012bd5ce9d1b3432fd9e67ec98ae38c24a5969c12187",
+      "matches": true
+    },
+    "evaluation/workers/postquant_videos.py": {
+      "expected_sha256": "a6558f8265afc84548b105c0a546ffd91fac16ef940ab98d48586add0c4782a5",
+      "matches": true
+    },
+    "evaluation/workers/video_runtime.py": {
+      "expected_sha256": "aebd3e3fede2aa8bb36aa20898e5d2db54932e4020e27b5dd40164a2fa106b68",
+      "matches": true
+    },
+    "experiments/qat_w8a16_fastv_576_seed42/experiment.json": {
+      "expected_sha256": "c3b46c77087718e202d397ff6181a63ddcf9f794f6c37f2de864f8b403a34069",
+      "matches": true
+    },
+    "experiments/qat_w8a16_fastv_576_seed42/feature_reduction.json": {
+      "expected_sha256": "6131ff504975d85e93d6d7146139fe4bfec7f129c1aa6eb0fe6ac838951f92cf",
+      "matches": true
+    },
+    "qwen-vl-finetune/qwenvl/quantize/awq_linear.py": {
+      "expected_sha256": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a",
+      "matches": true
+    },
+    "qwen-vl-finetune/qwenvl/quantize/qat_to_awq.py": {
+      "expected_sha256": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79",
+      "matches": true
+    },
+    "qwen-vl-finetune/scripts/constrained_experiment.py": {
+      "expected_sha256": "6d51c8d847b86ed384f17fe27d89f3f86ad257a739f19cffd0672ba3740d37ab",
+      "matches": true
+    }
+  }
+}

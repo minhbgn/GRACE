@@ -1,0 +1,18 @@
+{
+  "completed": 877,
+  "elapsed_seconds": 241.58934926986694,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797514084.0980518,
+  "method": "sparsevlm_fixed",
+  "model": "qat_w8",
+  "pid": 110677,
+  "processing_seconds": 156.5775898322463,
+  "retention": 0.1,
+  "started_unix": 1797513842.5087025,
+  "status": "completed",
+  "suite": "mmmu",
+  "time_unix": 1797514084.0980518,
+  "total": 877,
+  "warnings": 1
+}

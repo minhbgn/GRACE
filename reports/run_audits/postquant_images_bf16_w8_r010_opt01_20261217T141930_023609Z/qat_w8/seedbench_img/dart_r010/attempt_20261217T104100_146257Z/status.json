@@ -1,0 +1,18 @@
+{
+  "completed": 14233,
+  "elapsed_seconds": 3670.691959142685,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797507731.3464649,
+  "method": "dart",
+  "model": "qat_w8",
+  "pid": 20792,
+  "processing_seconds": 2752.1896959468722,
+  "retention": 0.1,
+  "started_unix": 1797504060.6545057,
+  "status": "completed",
+  "suite": "seedbench_img",
+  "time_unix": 1797507731.3464649,
+  "total": 14233,
+  "warnings": 1
+}

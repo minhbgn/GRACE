@@ -1,0 +1,18 @@
+{
+  "completed": 3088,
+  "elapsed_seconds": 564.7765653133392,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797510817.2563245,
+  "method": "baseline",
+  "model": "released_bf16",
+  "pid": 74854,
+  "processing_seconds": 433.9736833423376,
+  "retention": 1.0,
+  "started_unix": 1797510252.4797592,
+  "status": "completed",
+  "suite": "ai2d",
+  "time_unix": 1797510817.2563245,
+  "total": 3088,
+  "warnings": 0
+}

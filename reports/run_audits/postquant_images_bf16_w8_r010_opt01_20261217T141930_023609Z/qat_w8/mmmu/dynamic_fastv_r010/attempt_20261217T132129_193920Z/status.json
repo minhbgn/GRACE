@@ -1,0 +1,18 @@
+{
+  "completed": 877,
+  "elapsed_seconds": 278.18731331825256,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797513967.9965525,
+  "method": "dynamic_fastv",
+  "model": "qat_w8",
+  "pid": 109089,
+  "processing_seconds": 190.5618306621909,
+  "retention": 0.1,
+  "started_unix": 1797513689.8092391,
+  "status": "completed",
+  "suite": "mmmu",
+  "time_unix": 1797513967.9965525,
+  "total": 877,
+  "warnings": 1
+}
