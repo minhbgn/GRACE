@@ -318,11 +318,21 @@ def video_generate(model, features, method, cap, eos, policy, *, fixed=False, re
             break
         embedding = model.model.get_input_embeddings()(token)
         if dynamic:
-            h, pos, m, _ = prefix
-            next_pos = next_position + step
-            prefix = (torch.cat((h,embedding.cpu()),1),
-                      torch.cat((pos,pos.new_full((3,1,1),next_pos)),-1),
-                      torch.cat((m,m.new_zeros((1,1))),1),deep)
+            # Append only the new embedding. Never copy the whole video again or
+            # carry decoder state across decisions. Allocate lazily after the EOS check.
+            if step == 0:
+                prompt = hidden.shape[1]
+                capacity = prompt + cap - 1
+                h = hidden.new_empty((1, capacity, hidden.shape[-1]))
+                h[:, :prompt].copy_(hidden)
+                pos = positions.new_empty((3, 1, capacity))
+                pos[..., :prompt].copy_(positions)
+                m = mask.new_zeros((1, capacity))
+                m[:, :prompt].copy_(mask)
+            end = prompt + step + 1
+            h[:, end-1:end].copy_(embedding)
+            pos[..., end-1] = next_position + step
+            prefix = (h[:, :end], pos[..., :end], m[:, :end], deep)
     if dynamic:
         zeros = [0]*len(stats['decoder_layer_visual_tokens'])
         stats.update(timings)

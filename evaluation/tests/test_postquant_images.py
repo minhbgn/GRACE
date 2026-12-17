@@ -115,9 +115,55 @@ class PreparationTests(unittest.TestCase):
                     followup('plan','--retention',bad)
             with self.assertRaises(SystemExit):
                 followup('plan','--recover-002','--retention','.1')
+            with self.assertRaises(SystemExit):
+                followup('plan','--video-only')
+            def video(action, *args):
+                argv = ['runner',action,'--video-only','--original',str(original),*args]
+                with patch.object(sys, 'argv', argv):
+                    runner.main()
+            with self.assertRaisesRegex(ValueError, 'different retention or scope'):
+                video('status','--output',str(fresh))
+            with self.assertRaises(SystemExit):
+                video('plan','--legacy-r50')
+            with patch.object(runner.v, 'prepare', side_effect=lambda f, _: f.update(
+                    videos=dict.fromkeys(runner.v.COUNTS, {}))):
+                video('check')
+                out = exp/'outputs/postquant_videos_bf16_w8_r010'
+                protocol = p.read(out/'preflight/protocol.json')
+                self.assertTrue(protocol['video_only'])
+                runner.pin(out/'video_gate/report.json',dict(status='passed', binding=runner.v.binding(protocol)))
+                tasks = p.cells(protocol)
+                with patch.object(p,'pending', side_effect=[tasks,tasks[-5:],tasks[-5:],[]]):
+                    video('run','--gpus','0,1,2,4','--budget-hours','1','--defer-dynamic')
+                    self.assertEqual(launch.call_args.args[3],tasks[:-5])
+                    video('run','--gpus','0,1,2,4','--budget-hours','1')
+                    self.assertEqual(launch.call_args.args[3],tasks[-5:])
 
 
 class QueueTests(unittest.TestCase):
+    def test_video_only_waits_until_all_other_jobs_are_verified(self):
+        f = dict(video_only=True, retention=.1, videos=dict.fromkeys(runner.v.COUNTS, {}))
+        tasks = p.cells(f)
+        self.assertEqual(set(tasks), {(s,m) for s in runner.v.COUNTS for m in p.FOLLOWUP})
+        self.assertEqual(sum(runner.v.COUNTS[s] for s,m in tasks), 7830)
+        self.assertEqual([m for s,m in tasks[-5:]], ['dynamic_fastv']*5)
+        with self.assertRaises(ValueError):
+            p.cells(dict(f, videos={}))
+        completed = set()
+        def launch(root, frozen, model, task, gpu, device, lock):
+            if task[1] == 'dynamic_fastv':
+                self.assertTrue(set(tasks[:25]) <= completed)
+            process = Mock(returncode=0)
+            process.poll.side_effect = ([None]*12 if task == tasks[0] else []) + [0]
+            return process, root, task
+        def finish(root, frozen, item):
+            completed.add(item[2])
+        with TemporaryDirectory() as tmp, patch.object(runner,'launch',launch), \
+                patch.object(runner,'finish',finish), patch.object(time,'sleep'):
+            runner.dispatch(Path(tmp),f,None,tasks,dict.fromkeys('0124'),None,time.monotonic()+10,
+                            lambda:False, Mock(), Mock())
+        self.assertEqual(completed, set(tasks))
+
     def test_followup_job_paths_models_and_counts(self):
         from evaluation.protocols import postquant_videos as v
         for ratio, tag in [(.1,'r010'),(.125,'r012p5'),(.333,'r033p3')]:

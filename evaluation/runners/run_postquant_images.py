@@ -23,7 +23,8 @@ from evaluation.runners.run_lmms_matrix import pin, sha
 DEFAULT = p.EXP / 'outputs/postquant_images_001'
 
 
-def prepare(root, original, with_video=False, gate: Path | None = None, recover=False, retention=None):
+def prepare(root, original, with_video=False, gate: Path | None = None, recover=False, retention=None,
+            *, video_only=False):
     from evaluation.runners import run_token_reduction_matrix as matrix
     from evaluation.runners.run_lmms_matrix import environment
     from evaluation.protocols.postquant_static import full_image_manifests
@@ -81,6 +82,10 @@ def prepare(root, original, with_video=False, gate: Path | None = None, recover=
         if recover:
             from evaluation.protocols import joint_recovery
             joint_recovery.prepare(root, frozen)
+    if video_only:
+        require(with_video and retention is not None and not recover, 'Invalid video-only protocol')
+        frozen['video_only'] = True
+        p.cells(frozen)  # Validate population before binding the gate.
     if retention is not None:
         frozen['kind'] = p.FOLLOWUP_CONTRACT
         if not with_video:
@@ -189,6 +194,10 @@ def dispatch(root, frozen, model, tasks, devices, lock_fd, deadline, stop, reser
             for gpu, device in devices.items():
                 if not queue or stop() or time.monotonic() >= deadline:
                     break
+                # Keep the expensive replay phase isolated, even with uneven suite lengths.
+                if (frozen.get('video_only') and queue[0][1] == 'dynamic_fastv'
+                        and any(task[1] != 'dynamic_fastv' for _, _, task in active.values())):
+                    break
                 if gpu not in active:
                     reservations.acquire(gpu)
                     if stop() or time.monotonic() >= deadline:
@@ -231,7 +240,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['plan','check','gate','run','status','export'])
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--with-video',action='store_true',help='Include all five Static 004 video subsets')
+    scope_group = parser.add_mutually_exclusive_group()
+    scope_group.add_argument('--with-video',action='store_true',help='Include all five Static 004 video subsets')
+    scope_group.add_argument('--video-only',action='store_true',help='Only the five video subsets, dynamic FastV last')
+    parser.add_argument('--defer-dynamic',action='store_true',
+                        help='Stop this video-only run after the other 25 jobs. Resume without this flag.')
     parser.add_argument('--original', type=Path, default=p.ORIGINAL, help='Original server smoke directory')
     parser.add_argument('--gpus', type=gpu_indices)
     parser.add_argument('--budget-hours', type=float)
@@ -242,6 +255,11 @@ def main():
     parser.add_argument('--legacy-r50', action='store_true', help='Historical four-method 50%% queue only')
     args = parser.parse_args()
     legacy = args.recover_002 or args.legacy_r50
+    if args.video_only and legacy:
+        parser.error('--video-only requires the BF16/W8 follow-up')
+    if args.defer_dynamic and (not args.video_only or args.action != 'run'):
+        parser.error('--defer-dynamic applies only to run --video-only')
+    args.with_video = args.with_video or args.video_only
     if legacy and args.retention is not None:
         parser.error('Historical queues have fixed retention. Omit --retention.')
     if not legacy:
@@ -249,7 +267,7 @@ def main():
             args.retention = .10
         if not 0 < args.retention < 1:
             parser.error('--retention must be a fraction strictly between 0 and 1, e.g. 0.10')
-        scope = 'joint' if args.with_video else 'images'
+        scope = 'videos' if args.video_only else 'joint' if args.with_video else 'images'
         if args.output is None:
             args.output = p.EXP / 'outputs' / f'postquant_{scope}_bf16_w8_{p.ratio_tag(args.retention)}'
         if any(args.output.resolve() == (p.EXP/'outputs'/name).resolve() for name in
@@ -288,6 +306,8 @@ def main():
         scope = dict(previous) if args.with_video else {}
         if not legacy:
             scope['retention'] = args.retention
+        if args.video_only:
+            scope['video_only'] = True
         tasks = p.cells(scope)
         if args.recover_002:
             print('Full scope before joint 002 reuse. Run check to verify the saved questions.')
@@ -298,7 +318,8 @@ def main():
     for protocol in (root/'protocol.json', root.parent/'preflight/protocol.json'):
         if protocol.exists():
             existing = read(protocol)
-            require(existing.get('retention') == args.retention and ('videos' in existing) == args.with_video,
+            require(existing.get('retention') == args.retention and ('videos' in existing) == args.with_video
+                    and existing.get('video_only', False) == args.video_only,
                     'Output belongs to a different retention or scope')
     if args.action == 'status':
         protocol = root/'protocol.json'
@@ -348,7 +369,7 @@ def main():
                 stack.enter_context(gpu_lock(gpu))
                 ensure_gpu_idle(gpu)
             frozen,model = prepare(root.parent/'preflight',args.original,args.with_video,
-                                   recover=args.recover_002,retention=args.retention)
+                                   recover=args.recover_002,retention=args.retention,video_only=args.video_only)
             if gate.exists():
                 v.validate_gate(frozen,read(gate))
                 print('Verified existing gate',gate)
@@ -367,8 +388,11 @@ def main():
             if not (root/'protocol.json').exists():
                 return
         frozen, model = prepare(root,args.original,args.with_video,gate if needs_gate else None,
-                                args.recover_002,args.retention)
+                                args.recover_002,args.retention,video_only=args.video_only)
         tasks = p.pending(root, frozen, args.retry_failed)
+        if args.defer_dynamic:
+            tasks = [task for task in tasks if task[1] != 'dynamic_fastv']
+            print('Dynamic FastV deferred. Resume without --defer-dynamic before full export.')
         print('Pending in order:', tasks, flush=True)
         if args.action == 'run' and tasks:
             try:
@@ -376,7 +400,12 @@ def main():
             except InterruptedError as exc:
                 print(exc, 'Workers stopped. Resume with the same output and remaining devices.')
                 raise SystemExit(130)
-            require(not p.pending(root, frozen), 'Incomplete queue')
+            remaining = p.pending(root, frozen)
+            if args.defer_dynamic and remaining:
+                require(all(m == 'dynamic_fastv' for _, m in remaining), 'Incomplete non-dynamic queue')
+                print('Other jobs verified. Dynamic FastV remains pending.')
+                return
+            require(not remaining, 'Incomplete queue')
             print('All jobs verified. Run export.')
 
 

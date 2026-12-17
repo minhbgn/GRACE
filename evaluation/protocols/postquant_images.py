@@ -300,6 +300,16 @@ def completion(root, frozen, suite, method, tracker=None):
 
 
 def cells(frozen):
+    if frozen.get('video_only'):
+        from evaluation.protocols.postquant_videos import COUNTS as video_counts
+        require('retention' in frozen and set(frozen.get('videos', {})) == set(video_counts),
+                'Video-only follow-up requires all five matched subsets')
+        # Start long suites first. Each BF16 reference must precede its reducers for export.
+        suites = ('videommmu_comprehension', 'videommmu_perception', 'videommmu_adaptation',
+                  'videomme', 'tempcompass')
+        require(set(suites) == set(video_counts), 'Unexpected video schedule')
+        return ([(s, m) for s in suites for m in FOLLOWUP if m != 'dynamic_fastv']
+                + [(s, 'dynamic_fastv') for s in suites])
     if 'retention' in frozen:
         return [(s,m) for s in [*COUNTS, *sorted(frozen.get('videos',{}))] for m in FOLLOWUP]
     return CELLS + [(s,m) for s in sorted(frozen.get('videos',{})) for m in METHODS]

@@ -33,6 +33,63 @@ class VideoReducers(unittest.TestCase):
         cls.policy = p.read(p.EXP/'feature_reduction.json')
 
     @torch.inference_mode()
+    def test_dynamic_matches_fastv_uncached_last_query_topk(self):
+        """FastV HF fastv_forward, K=2, with visual IDs spanning multiple video frames."""
+        from evaluation.tests.video_fastv_checks import extend_prefix, score_layer_inputs, full_prefix_reference
+        model = tiny_model('eager')
+        f = features(83)
+        visual = f[2][0].nonzero().flatten()
+        for drop in (.9, .5):
+            ids = []
+            def check(step, state, logits):
+                prefix = extend_prefix(model, f, ids)
+                hidden, rope = score_layer_inputs(model, prefix, 1)
+                n = hidden.shape[1]
+                causal = torch.full((1, 1, n, n), torch.finfo(hidden.dtype).min).triu(1)
+                _, attention = model.model.language_model.layers[1].self_attn(
+                    hidden, position_embeddings=rope, attention_mask=causal)
+                scores = attention.mean(1)[0, -1]
+                torch.testing.assert_close(state.scores, scores, rtol=1e-5, atol=1e-7)
+                k = round(len(visual) * (1-drop))
+                ranked = scores[visual].topk(k+1)
+                self.assertGreater(ranked.values[k-1], ranked.values[k])  # Exclude ambiguous ties.
+                text = (~prefix[2][0]).nonzero().flatten()
+                keep = torch.cat((text, visual[ranked.indices[:k]])).sort().values
+                self.assertEqual(keep.tolist(), state.indices.tolist())
+                expected = full_prefix_reference(model, prefix, indices=keep)
+                torch.testing.assert_close(logits, expected, rtol=1e-5, atol=1e-6)
+                ids.append(expected.argmax(-1).item())
+            tokens, _ = video_generate(model, f, 'dynamic_fastv', 32, set(), self.policy,
+                retention=round(1-drop, 1), fixed=True, chunk_size=17, require_bf16=False, observe=check)
+            self.assertEqual(tokens.tolist(), [ids])
+
+    @torch.inference_mode()
+    def test_dynamic_append_matches_fresh_prefix_across_chunk_boundary(self):
+        from evaluation.tests.video_fastv_checks import extend_prefix
+        from evaluation.protocols.video_fastv_runtime import ChunkedStaticFastV
+        h, pos, mask, deep = features(511)
+        f = h.bfloat16(), pos, mask, [d.bfloat16() for d in deep]
+        original = copy.deepcopy(f)
+        for ratio in (.1, .5):
+            ids, pointers = [], set()
+            def observe(step, state, logits):
+                fresh = extend_prefix(self.model, f, ids)
+                torch.testing.assert_close(state.features, fresh, rtol=0, atol=0)
+                if step:
+                    pointers.add(state.features[0].data_ptr())
+                reference = ChunkedStaticFastV(self.model, fresh, state.config, cap=5-step)
+                torch.testing.assert_close(logits, reference.prefill(), rtol=0, atol=0)
+                self.assertEqual(state.indices.tolist(), reference.indices.tolist())
+                ids.append(logits.argmax(-1).item())
+            tokens, trace = video_generate(self.model, f, 'dynamic_fastv', 5, set(), self.policy,
+                                           retention=ratio, fixed=True, observe=observe)
+            self.assertEqual(tokens.tolist(), [ids])
+            self.assertEqual(len(pointers), 1)
+            self.assertEqual(trace['final_kv_bytes'], 0)
+            self.assertEqual(trace['prefix_evaluations'], 5)
+            torch.testing.assert_close(f, original, rtol=0, atol=0)
+
+    @torch.inference_mode()
     def test_gate_full_schedule_independent_dense_reference(self):
         h,pos,m,d = features(83)
         f = h.bfloat16(),pos,m,[x.bfloat16() for x in d]
