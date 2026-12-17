@@ -1,0 +1,8 @@
+Model / method,TempCompass MC (n=600) accuracy (%),VideoMME (n=100) accuracy (%),Video-MMMU Perception (n=270) accuracy (%),Video-MMMU Comprehension (n=285) accuracy (%),Video-MMMU Adaptation (n=50) accuracy (%),Notes
+Original BF16 SFT,NA,NA,NA,NA,NA,No matched evaluation of the released BF16 SFT checkpoint
+QAT W8 alone,60.50,61.00,49.26,27.37,34.00,"256-token cutoffs in Video-MMMU Comprehension, Video-MMMU Adaptation"
+W8 + static FastV,59.00,62.00,50.37,28.07,34.00,"256-token cutoffs in Video-MMMU Comprehension, Video-MMMU Adaptation"
+W8 + dynamic FastV,59.00,62.00,50.37,28.07,34.00,"256-token cutoffs in Video-MMMU Perception, Video-MMMU Comprehension, Video-MMMU Adaptation"
+W8 + DART,59.00,56.00,43.70,27.02,26.00,"256-token cutoffs in Video-MMMU Comprehension, Video-MMMU Adaptation"
+W8 + fixed SparseVLM,59.33,61.00,51.85,28.77,32.00,"256-token cutoffs in Video-MMMU Perception, Video-MMMU Comprehension, Video-MMMU Adaptation"
+W8 + adaptive SparseVLM,58.33,59.00,52.96,28.77,36.00,256-token cutoffs in Video-MMMU Comprehension

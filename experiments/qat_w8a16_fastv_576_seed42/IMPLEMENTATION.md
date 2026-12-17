@@ -1,13 +1,41 @@
 # FastV / W8 implementation handoff
 
-**15 December 2026 · Current step** — [Joint 003 recovery and failure sensitivity](joint_recovery_003.md).
-Preserve joint 002. Use `--with-video --recover-002` for the new preflight,
-video gate, resume and audit. The 002 gate passed before a later SparseVLM
-request exceeded the 256 MiB priority guard. Actual saved counts and GPU
-validation of the revised path remain pending.
+**17 December 2026 · Evaluation reported complete.** Start with the
+[results-only handoff](#results-only-handoff). Save the
+[A1 lessons, design choices, decision trees and supervisor preparation](a1_design_and_supervisor_review.md)
+for a separate discussion after the results review.
+
+## Results-only handoff
+
+The final [Joint 003 bundle](../../reports/run_audits/postquant_joint_003_20261217T030621_946564Z/README.md)
+includes the reused Joint 002 evidence. Pair it with the
+[Static 004 controls](../../reports/run_audits/postquant_static_004_20261213T050159_935831Z/README.md).
+Local manifest verification passed for 674 and 190 payloads respectively.
+Scientific review remains open. The local check cannot rehash server-only
+artifacts or independently rescore private predictions.
+
+**Paste into a new chat at the Distillation root**
+
+> Focus only on the completed A1 results. Read the results-only handoff in
+> `reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md`.
+> Use the final Joint 003 bundle and matched Static 004 controls. Check coverage,
+> provenance, gates, scoring and whether the comparisons are fair. Report
+> per-suite quality changes, actual token counts and decoder work, timing,
+> memory, cutoffs, uncertainty and recovery sensitivity. Separate images from
+> sampled video, and distinguish sample scores from weighted estimates. Show
+> counterexamples, limitations and any missing evidence. Stop at the findings.
+> Leave design notes, A2/B1 planning and supervisor preparation for later.
+
+Use the [recovery record](joint_recovery_003.md#sensitivity-analysis) to interpret
+002/003 origins and [flagged video questions](../../reports/run_audits/postquant_joint_003_20261217T030621_946564Z/sensitivity.json).
+Check the planned 48 follow-up cells and 113,200 scored requests across both
+origins separately from the 24 control cells. The interim snapshot and smoke
+are historical diagnostics. The dated launch instructions below are archival.
+
+**15 December 2026 · Recovery history** — [Joint 003](joint_recovery_003.md)
+followed a Joint 002 SparseVLM request exceeding the 256 MiB priority guard.
 
 **13 December 2026 · Historical sequence** — [Joint preflight, packed video gate and resumable image/video queue](joint_run_20261213.md#manual-server-sequence).
-Preserve the returned smoke gates and both static 004 controls.
 
 ## Table of contents
 
@@ -67,7 +95,7 @@ and recycling. The CLI sets the requested methods. Inspect the plan's
 `configurations` and each job, since the inherited `policy.methods` field
 still lists FastV alone. Consult the [dynamic design](../../evaluation/docs/README_dynamic_fastv.md)
 and [DART and SparseVLM design](../../evaluation/docs/README_feature_reduction.md)
-for method details. Use the joint guide above for the next run.
+for method details.
 
 ## Image validation sequence
 
