@@ -1,0 +1,16 @@
+{
+  "completed": 100,
+  "elapsed_seconds": 10478.185691833496,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797231585.1625073,
+  "method": "sparsevlm",
+  "pid": 954323,
+  "processing_seconds": 10116.76363272965,
+  "started_unix": 1797221106.9768155,
+  "status": "completed",
+  "suite": "videomme",
+  "time_unix": 1797231585.1625073,
+  "total": 100,
+  "warnings": 1
+}

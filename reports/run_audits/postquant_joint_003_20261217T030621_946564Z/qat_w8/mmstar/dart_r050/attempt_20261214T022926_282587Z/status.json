@@ -1,0 +1,18 @@
+{
+  "completed": 1500,
+  "elapsed_seconds": 375.69431471824646,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797215742.460236,
+  "method": "dart",
+  "model": "qat_w8",
+  "pid": 882319,
+  "processing_seconds": 304.6005491614342,
+  "retention": 0.5,
+  "started_unix": 1797215366.7659214,
+  "status": "completed",
+  "suite": "mmstar",
+  "time_unix": 1797215742.460236,
+  "total": 1500,
+  "warnings": 0
+}

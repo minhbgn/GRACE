@@ -1,0 +1,18 @@
+{
+  "completed": 2017,
+  "elapsed_seconds": 864.6771867275238,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797173287.9515774,
+  "method": "dynamic_fastv",
+  "model": "qat_w8",
+  "pid": 517504,
+  "processing_seconds": 768.0320164635777,
+  "retention": 0.5,
+  "started_unix": 1797172423.2743907,
+  "status": "completed",
+  "suite": "scienceqa",
+  "time_unix": 1797173287.9515774,
+  "total": 2017,
+  "warnings": 2
+}

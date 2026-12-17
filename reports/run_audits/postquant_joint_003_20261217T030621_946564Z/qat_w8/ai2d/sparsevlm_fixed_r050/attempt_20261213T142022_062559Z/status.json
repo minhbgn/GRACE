@@ -1,0 +1,18 @@
+{
+  "completed": 3088,
+  "elapsed_seconds": 887.0466923713684,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797172509.8307745,
+  "method": "sparsevlm_fixed",
+  "model": "qat_w8",
+  "pid": 510535,
+  "processing_seconds": 735.6334723979235,
+  "retention": 0.5,
+  "started_unix": 1797171622.7840822,
+  "status": "completed",
+  "suite": "ai2d",
+  "time_unix": 1797172509.8307745,
+  "total": 3088,
+  "warnings": 0
+}

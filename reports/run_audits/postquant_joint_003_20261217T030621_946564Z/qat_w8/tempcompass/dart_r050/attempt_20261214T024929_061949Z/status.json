@@ -1,0 +1,17 @@
+{
+  "completed": 272,
+  "elapsed_seconds": 1800.0634377002716,
+  "errors": 0,
+  "eta_seconds": 2045.7663933516426,
+  "index": 272,
+  "last_progress_unix": 1797218370.8664856,
+  "method": "dart",
+  "pid": 896209,
+  "processing_seconds": 1696.4892042428255,
+  "started_unix": 1797216570.803048,
+  "status": "running",
+  "suite": "tempcompass",
+  "time_unix": 1797218370.8664856,
+  "total": 600,
+  "warnings": 1
+}

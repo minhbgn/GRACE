@@ -1,0 +1,16 @@
+{
+  "completed": 600,
+  "elapsed_seconds": 2303.1688380241394,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797220828.897081,
+  "method": "dynamic_fastv",
+  "pid": 920660,
+  "processing_seconds": 2176.690752848983,
+  "started_unix": 1797218525.7282429,
+  "status": "completed",
+  "suite": "tempcompass",
+  "time_unix": 1797220828.897081,
+  "total": 600,
+  "warnings": 1
+}

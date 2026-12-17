@@ -1,0 +1,17 @@
+{
+  "completed": 47,
+  "elapsed_seconds": 21121.627744436264,
+  "errors": 0,
+  "eta_seconds": 32593.298720842664,
+  "index": 47,
+  "last_progress_unix": 1797400629.3699157,
+  "method": "dynamic_fastv",
+  "pid": 2828665,
+  "processing_seconds": 6869.439640715718,
+  "started_unix": 1797379507.7421713,
+  "status": "running",
+  "suite": "videommmu_perception",
+  "time_unix": 1797400629.3699157,
+  "total": 270,
+  "warnings": 1
+}

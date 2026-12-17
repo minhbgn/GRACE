@@ -1,0 +1,16 @@
+{
+  "completed": 270,
+  "elapsed_seconds": 28341.516963005066,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797438263.8456116,
+  "method": "sparsevlm_fixed",
+  "pid": 3150509,
+  "processing_seconds": 27545.8330700472,
+  "started_unix": 1797409922.3286486,
+  "status": "completed",
+  "suite": "videommmu_perception",
+  "time_unix": 1797438263.8456116,
+  "total": 270,
+  "warnings": 2
+}

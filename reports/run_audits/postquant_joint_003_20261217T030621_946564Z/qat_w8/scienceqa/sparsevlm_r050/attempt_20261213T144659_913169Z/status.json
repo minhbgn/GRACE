@@ -1,0 +1,19 @@
+{
+  "completed": 19,
+  "elapsed_seconds": 67.09630060195923,
+  "errors": 0,
+  "eta_seconds": 2249.081470189126,
+  "index": 19,
+  "last_progress_unix": 1797173289.686158,
+  "method": "sparsevlm",
+  "model": "qat_w8",
+  "pid": 526426,
+  "processing_seconds": 21.38766162842512,
+  "retention": 0.5,
+  "started_unix": 1797173222.5898573,
+  "status": "running",
+  "suite": "scienceqa",
+  "time_unix": 1797173289.686158,
+  "total": 2017,
+  "warnings": 0
+}

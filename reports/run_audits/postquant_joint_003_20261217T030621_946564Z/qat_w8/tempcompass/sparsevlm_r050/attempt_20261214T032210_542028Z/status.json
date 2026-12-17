@@ -1,0 +1,16 @@
+{
+  "completed": 600,
+  "elapsed_seconds": 2569.699342727661,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797221101.634173,
+  "method": "sparsevlm",
+  "pid": 920850,
+  "processing_seconds": 2447.349300697446,
+  "started_unix": 1797218531.9348302,
+  "status": "completed",
+  "suite": "tempcompass",
+  "time_unix": 1797221101.634173,
+  "total": 600,
+  "warnings": 1
+}
