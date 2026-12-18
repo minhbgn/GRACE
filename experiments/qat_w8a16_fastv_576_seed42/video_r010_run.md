@@ -2,32 +2,59 @@
 
 17 December 2026 · [Launcher](run_video_r010.sh) · [Image results](image_r010_results_20261217.md) · [50% evidence](a1_results_20261217.md)
 
-## Run on the server
+## Pause and resume on shared GPUs · 18 December 2026
 
-After synchronization, use the existing GRACE environment with the pinned lmms-eval v0.7.1 checkout, original image smoke reports, models and datasets. Start from GRACE. The example allows 24 wall hours for dispatch on four allocated GPUs, with startup and shutdown time additional. Adjust to the available allocation. The prior 50% runs took several sessions.
+Use the activated GRACE environment with the pinned lmms-eval v0.7.1 checkout, original smoke reports, models, data and output directory. After the reviewed launcher is synchronized, run these commands manually on the server. Substitute your allocated idle physical GPU IDs and available dispatch hours. Startup and shutdown take additional time.
 
 ```bash
 cd /raid/bgnminh/Distillation/reproduction/GRACE
 video=experiments/qat_w8a16_fastv_576_seed42/run_video_r010.sh
-bash "$video" start 24
+out=${video%/*}/outputs/postquant_videos_bf16_w8_r010
+bash "$video" status
 ```
 
-The launcher prints a private controller log path. Follow that log until startup succeeds and workers launch. It runs detached via `nohup` and `setsid`. The existing protocol requires a source-bound check on GPU 0 using a small image fixture and one TempCompass clip. This is part of startup with a 45-minute timeout. A failed check stops dispatch. A valid saved check is reused on resume. No pilot or scored image jobs are scheduled. Check the logged BF16 cross-shape diagnostic separately from the required matched-shape checks.
-
-The [runner](../../evaluation/runners/run_postquant_images.py) assigns one independent job per GPU on 0, 1, 2 and 4. The 30 jobs cover all five matched Static 004 subsets, with 1,305 questions per method, 7,830 scored requests and 360 additional fixed-length profile generations. These are the defined video samples. The original datasets are larger. The first 25 jobs evaluate released BF16 at full retention and packed W8 at nominal 10% with static FastV, DART, fixed and adaptive SparseVLM. All 25 must verify before the five Dynamic FastV jobs launch. No training. Unpruned W8 and 50% W8 controls come from Static 004 and Joint 003.
+**Recovery for the reported 17 December attempt.** The traceback reaches the failed-job check for released BF16 Video-MMMU comprehension. The saved exit was nonzero without an interruption flag. This can happen if a worker was killed directly. The traceback does not establish the cause. Review the following files privately and check any other failed attempts in the status output.
 
 ```bash
-# In a new GRACE shell, restore the variable first.
-video=experiments/qat_w8a16_fastv_576_seed42/run_video_r010.sh
-bash "$video" status
-# After every job has verified
-bash "$video" export
+attempt="$out/full/released_bf16/videommmu_comprehension/baseline_r100/attempt_20261217T150432_231520Z"
+cat "$attempt/exit.json"
+tail -n 60 "$attempt/run.log"
 ```
 
-- To leave all dynamic jobs for later, use `bash "$video" start 24 --defer-dynamic` in place of the original start. The full export still requires all 30 cells.
-- To pause during dispatch, verify the logged dispatch PID with `ps -p PID -o pid,args` and send `kill -TERM PID` to that controller only. Budget expiry also stops workers. Wait for shutdown. To resume, use the ordinary start command with remaining hours. Verified jobs are skipped and interrupted jobs recover journaled rows. Repeated work on the current unfinished question is possible.
-- Keep the checkout, output and protocol fixed. If a worker fails, inspect its run log before any explicit retry. The wrapper intentionally leaves automatic failure retries disabled. For a diagnosed worker failure only, use the original runner's `run --video-only --retention 0.10 --gpus 0,1,2,4 --budget-hours HOURS --retry-failed` with the same model environment and output. Avoid syncing during a run.
-- The output is `outputs/postquant_videos_bf16_w8_r010` under this experiment. Keep raw logs, private journals and predictions there. Review the exported bundle before any return transfer.
+If the failures match your manual stop or you have resolved their cause, use the explicit retry below. It permits retrying **all** failed pending jobs. It leaves previous attempts intact and keeps protocol, gate, journal and completion validation enabled. If an error persists, stop and inspect the new log. Keep raw logs and predictions on the server.
+
+```bash
+bash "$video" resume 4 --gpus 2,4 --retry-failed
+```
+
+If the server still has the old wrapper, the already installed controller supports the same retry directly. Use this alternative only with the original environment and an existing passed gate, after the same log review. Run it in the foreground. Do not synchronize while it is running.
+
+```bash
+export BASE_MODEL_DIR="${BASE_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-GRACE-BF16}"
+export QAT_W8_MODEL_DIR="${QAT_W8_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-LoRA-QAT-W8A16}"
+python -u evaluation/runners/run_postquant_images.py run --video-only --retention 0.10 \
+    --output "$out" --gpus 2,4 --budget-hours 4 --retry-failed
+```
+
+**To pause**, press **Ctrl+C once in the launching terminal**. Wait for shutdown and the shell prompt. The launcher signals the gate supervisor or dispatch controller and waits. During dispatch the controller stops issuing jobs, terminates its own worker groups and releases reservations. Exit 130 is expected for Ctrl+C or an exhausted dispatch budget. Confirm your worker PIDs have disappeared from `nvidia-smi` before handing back the devices.
+
+**For an ordinary resume**, supply a new wall-time budget and any available matching GPUs, even just one. The runner rechecks completed jobs and skips them. Workers restore the ordered, checksummed rows in private journals. An unfinished question may run again. An interrupted startup with no saved report repeats the startup check. Status may have no prepared queue yet.
+
+```bash
+bash "$video" status
+bash "$video" resume 2 --gpus 1
+```
+
+- `start`, `run` and `resume` all run in the foreground and reuse this same output. For first use, run e.g. `bash "$video" start 4 --gpus 4,2`. The startup check uses only the first listed GPU. Dispatch uses one independent job per listed GPU. The terminal output is also saved to a fresh private `controller_*.log`.
+- To defer all five Dynamic FastV jobs, append `--defer-dynamic`. Omit it on a later resume to finish. Use `bash "$video" export` only after all 30 jobs verify. Review the exported bundle before transfer.
+- For a still-running **old detached** launch, Ctrl+C in `tail -f` only stops viewing the log. Find the dispatch PID in that controller log, verify your own exact command and output with `ps -p PID -o user,pid,args`, then send `kill -TERM PID` to that controller. Wait for worker exit. A surviving worker can retain the matrix lock. Never remove the lock or attempt files to force a restart.
+- Keep the original protocol, source-bound evaluator files, model paths and environment fixed. Synchronize only with no dependent jobs running. A protocol mismatch or corrupt journal requires investigation even with `--retry-failed`.
+
+## Scope
+
+The startup gate checks a small image fixture and one TempCompass clip with a 45-minute timeout. A failed check stops dispatch. A saved report is validated again before dispatch. No pilot or scored image jobs are scheduled. Check the logged BF16 cross-shape diagnostic separately from the required matched-shape checks.
+
+The 30 jobs cover all five matched Static 004 subsets, with 1,305 questions per method, 7,830 scored requests and 360 additional fixed-length profile generations. These are the defined video samples. The original datasets are larger. The first 25 jobs evaluate released BF16 at full retention and packed W8 at nominal 10% with static FastV, DART, fixed and adaptive SparseVLM. All 25 must verify before the five Dynamic FastV jobs launch. No training. Unpruned W8 and 50% W8 controls come from Static 004 and Joint 003.
 
 ## Dynamic FastV revalidation
 
@@ -43,30 +70,10 @@ On GRACE base `cf25f3e` plus these edits, 51 focused CPU tests passed with Pytho
 
 Of 47 additional tests, 44 passed, two TempCompass checks could not load the absent pinned lmms-eval checkout and one Video-MMMU parser check skipped for missing source. No server commands ran locally. GPU parity, runtime, peak memory and scoring await the server run.
 
-## Manual synchronization before launch
+### Foreground launcher checks · 18 December
 
-From the local Distillation root, review the child diff and the new files, including the two previously untracked image summaries. The child must be clean for the normal sync. If approving these exact files, use the following commands.
+On GRACE base `eec5486` with Python 3.14.6, four [launcher tests](../../evaluation/tests/test_video_r010_launcher.py) and seven queue tests passed. The launcher tests use a pseudo-terminal and CPU stand-ins for the gate, GPUs and inference. They exercise the real dispatch signal handlers, cancellation and failed-attempt checks. Run from GRACE with `python -B -m unittest evaluation.tests.test_video_r010_launcher evaluation.tests.test_postquant_images.QueueTests`. All 70 files in the evaluator source lists were unchanged. Server recovery remains unverified.
 
-```bash
-g=reproduction/GRACE
-e=experiments/qat_w8a16_fastv_576_seed42
-files=(evaluation/protocols/{postquant_images,video_reducers}.py
-       evaluation/runners/run_postquant_images.py
-       evaluation/tests/{test_postquant_images,test_video_reducers}.py
-       "$e"/{run_video_r010.sh,video_r010_run.md,image_r010_results_20261217.md,image_r010_results_20261217.csv})
-git -C "$g" status -sb
-git -C "$g" add -- "${files[@]}"
-git -C "$g" diff --cached --check
-git -C "$g" diff --cached --stat
-git -C "$g" diff --cached -- "${files[@]}"
-```
+## Synchronization
 
-After review, commit those paths and preview synchronization. Apply after reviewing the preview.
-
-```bash
-git -C "$g" commit -m "Review 10% images and queue video-only evaluation with dynamic replay last" -- "${files[@]}"
-bash scripts/sync_push.sh
-bash scripts/sync_push.sh --apply
-```
-
-On the server, from the Distillation root and with no dependent jobs running, use `bash scripts/sync_pull.sh` followed by `bash scripts/sync_pull.sh --apply` after reviewing the preview. Stop on any conflict or partial sync. Then use the launch commands above.
+Review the launcher, this guide and the launcher test in GRACE. After authorized commit, use the parent `bash scripts/sync_push.sh` preview and approved `--apply`. On the server, with no dependent jobs running, review `bash scripts/sync_pull.sh` from Distillation before `bash scripts/sync_pull.sh --apply`. Stop on conflicts or partial sync. Keep the original output in place.

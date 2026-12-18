@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run from the activated GRACE environment. All evidence remains under outputs/.
 set -euo pipefail
+set +m  # Keep setsid from forking away from the PID supervised below.
 script=$(realpath "${BASH_SOURCE[0]}")
 exp=$(dirname "$script")
 cd "$exp/../.."
@@ -9,36 +10,120 @@ out="$exp/outputs/postquant_videos_bf16_w8_r010"
 opts=(--video-only --retention 0.10 --output "$out")
 export BASE_MODEL_DIR="${BASE_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-GRACE-BF16}"
 export QAT_W8_MODEL_DIR="${QAT_W8_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-LoRA-QAT-W8A16}"
+
 usage() {
-    echo "Usage: bash $script {plan|status|export|start HOURS [--defer-dynamic]|run HOURS [--defer-dynamic]}" >&2
+    cat >&2 <<EOF
+Usage: bash $script {plan|status|export}
+       bash $script {start|run|resume} HOURS --gpus ID[,ID...] [--defer-dynamic] [--retry-failed]
+All launches stay in the foreground. Press Ctrl+C once and wait for shutdown.
+Use --retry-failed only after reviewing the failed attempts' run.log files.
+EOF
     exit 2
 }
 case ${1:-} in
     plan|status|export)
         [[ $# == 1 ]] || usage
+        if [[ $1 == status && ! -f $out/full/protocol.json && ! -f $out/preflight/protocol.json ]]; then
+            echo "No prepared queue at $out. Check the startup log if the gate was interrupted." >&2
+            exit 1
+        fi
         exec python -u "$runner" "$1" "${opts[@]}"
         ;;
-    start|run)
-        [[ $# == 2 || ( $# == 3 && $3 == --defer-dynamic ) ]] || usage
-        python -c 'import math,sys; h=float(sys.argv[1]); sys.exit(0 if math.isfinite(h) and h>0 else "Invalid hour budget")' "$2"
-        ;;
+    start|run|resume) (( $# >= 4 )) || usage ;;
     *) usage ;;
 esac
 
-if [[ $1 == start ]]; then
-    command -v setsid >/dev/null
-    command -v nohup >/dev/null
-    mkdir -p "$out"
-    log=$(mktemp "$out/controller_$(date -u +%Y%m%dT%H%M%SZ)_XXXXXX.log")
-    nohup setsid bash "$script" run "${@:2}" </dev/null >"$log" 2>&1 &
-    echo "Submitted startup. Follow progress with tail -f '$log'"
-    exit 0
+action=$1
+hours=$2
+shift 2
+gpus=
+flags=()
+while (( $# )); do
+    case $1 in
+        --gpus)
+            [[ -z $gpus && -n ${2:-} ]] || usage
+            gpus=$2
+            shift 2 ;;
+        --defer-dynamic|--retry-failed) flags+=("$1"); shift ;;
+        *) usage ;;
+    esac
+done
+[[ -n $gpus ]] || usage
+# Check the entire allocation before even the single-GPU startup gate.
+gpus=$(python - "$hours" "$gpus" <<'PY'
+import math, sys
+from evaluation.protocols.gpu_job_queue import gpu_indices
+
+try:
+    hours = float(sys.argv[1])
+    if not math.isfinite(hours) or hours <= 0:
+        raise ValueError("Expected positive finite hours")
+    print(",".join(gpu_indices(sys.argv[2])))
+except ValueError as error:
+    sys.exit(str(error))
+PY
+)
+
+if [[ $action == resume && ! -d $out ]]; then
+    echo "No previous run at $out. Use start for a new run." >&2
+    exit 2
+fi
+if [[ -f $out/full/protocol.json && ! -f $out/video_gate/report.json ]]; then
+    echo "Existing queue requires its original video_gate/report.json. Check $out before resuming." >&2
+    exit 1
+fi
+# A previous controller or an orphaned worker may still hold the runner's lock.
+# This is an early diagnostic only. The runner takes the authoritative lock.
+lock="$out/full/.matrix.lock"
+if [[ -f $lock ]] && ! flock -n "$lock" true; then
+    echo "Cannot lock $lock. Check for a live controller or worker. Do not delete the lock." >&2
+    exit 1
 fi
 
+mkdir -p "$out"
+log=$(mktemp "$out/controller_$(date -u +%Y%m%dT%H%M%SZ)_XXXXXX.log")
+exec > >(trap '' INT TERM HUP; tee -a "$log") 2>&1
+echo "Controller log $log"
 echo "Video-only output $out"
-# The built-in gate prepares the frozen protocol. The run validates it again on resume.
+echo "GPUs $gpus. Press Ctrl+C once to pause, then wait for shutdown."
+
+# Keep terminal signals away from GPU reservation helpers. Signal only the
+# timeout supervisor or controller, which owns shutdown of its child groups.
+child=
+stopped=0
+stop() {
+    trap '' INT TERM HUP
+    stopped=$1
+    if [[ -n $child ]]; then
+        echo "Stopping PID $child. Waiting for cleanup..."
+        kill -TERM "$child" 2>/dev/null || true
+        wait "$child" 2>/dev/null || true
+        echo "Controller stopped. Check status before resuming."
+        exit "$stopped"
+    fi
+}
+trap 'stop 130' INT
+trap 'stop 143' TERM
+trap 'stop 129' HUP
+
+supervise() {
+    local phase=$1 rc=0
+    shift
+    (( stopped == 0 )) || exit "$stopped"
+    setsid "$@" &
+    child=$!
+    # Also handle a signal between starting the child and recording its PID.
+    (( stopped == 0 )) || stop "$stopped"
+    echo "$phase PID $child"
+    wait "$child" || rc=$?
+    child=
+    (( stopped == 0 )) || exit "$stopped"
+    return "$rc"
+}
+
 if [[ ! -f "$out/video_gate/report.json" ]]; then
-    timeout --signal=TERM --kill-after=30s 45m python -u "$runner" gate "${opts[@]}" --gpus 0
+    supervise "Startup gate" timeout --signal=TERM --kill-after=30s 45m \
+        python -u "$runner" gate "${opts[@]}" --gpus "${gpus%%,*}"
 fi
-echo "Dispatch controller PID $$"
-exec python -u "$runner" run "${opts[@]}" --gpus 0,1,2,4 --budget-hours "$2" "${@:3}"
+supervise "Dispatch controller" python -u "$runner" run "${opts[@]}" \
+    --gpus "$gpus" --budget-hours "$hours" "${flags[@]}"
