@@ -14,6 +14,7 @@ export QAT_W8_MODEL_DIR="${QAT_W8_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-LoRA-QAT-W8
 usage() {
     cat >&2 <<EOF
 Usage: bash $script {plan|status|export}
+       bash $script reuse [--apply]
        bash $script {start|run|resume} HOURS --gpus ID[,ID...] [--defer-dynamic] [--retry-failed]
 All launches stay in the foreground. Press Ctrl+C once and wait for shutdown.
 Use --retry-failed only after reviewing the failed attempts' run.log files.
@@ -21,6 +22,10 @@ EOF
     exit 2
 }
 case ${1:-} in
+    reuse)
+        shift
+        exec python -B -u evaluation/runners/reuse_video_r010.py "$@"
+        ;;
     plan|status|export)
         [[ $# == 1 ]] || usage
         if [[ $1 == status && ! -f $out/full/protocol.json && ! -f $out/preflight/protocol.json ]]; then

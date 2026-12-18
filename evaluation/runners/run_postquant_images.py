@@ -93,6 +93,14 @@ def prepare(root, original, with_video=False, gate: Path | None = None, recover=
         frozen['kind'] = p.FOLLOWUP_CONTRACT
         if not with_video:
             frozen['video_code'] = v.sources()  # Shared gate implementation.
+    if root is None:  # CPU-only import preview, before any protocol or gate is pinned.
+        require(videommmu_50 and gate is None, 'Expected a screening preflight')
+        return frozen, model
+    if videommmu_50 and p.audit.safe(root.parent, 'reuse').exists():
+        from evaluation.runners.reuse_video_r010 import verify_snapshot
+        receipt = verify_snapshot(root.parent, frozen)
+        frozen['video_reuse'] = receipt
+        print('Verified staged scored answers:', receipt['count'], flush=True)
     if gate is not None:
         require(gate.is_file(), 'Run the joint video gate before starting the queue' if with_video
                 else 'Run the image gate before starting the queue')

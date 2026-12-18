@@ -28,7 +28,7 @@ def traces(folder, attempt, job):
                    k in ('physical_gpu', 'gpu_uuid_sha256')}
 
 
-def video_rows(folder, attempt, job, done, save, prefix):
+def video_rows(folder, attempt, job, done, save, prefix, imported=()):
     binding = [job['protocol_identity'],job['suite'],job['method']]
     weighted = correct = 0
     with (attempt/'telemetry.jsonl').open() as stream, (attempt/'scoring_numeric.jsonl').open() as scores:
@@ -40,6 +40,9 @@ def video_rows(folder, attempt, job, done, save, prefix):
                       and all(point[k] == t[k] for k in ('index','source_index','question_identity','expansion_weight'))
                       and point['correct'] in (0,1), 'Video checkpoint or scoring drift')
             v.validate_job_trace(job,t,control)
+            if imported:
+                from evaluation.runners.reuse_video_r010 import check_import
+                check_import(imported, t['index'], row, t)
             t['correct'] = point['correct']
             weighted += t['expansion_weight']*t['correct']
             correct += t['correct']
@@ -113,6 +116,10 @@ def export(root, original):
         p.require(frozen.get('video_only') and followup and
                   all(frozen[k] == value for k,value in v.screen(previous_static).items()),
                   'Screening questions or prompt hashes changed')
+    if 'video_reuse' in frozen:
+        from evaluation.runners.reuse_video_r010 import verify_snapshot
+        target = {k:x for k,x in frozen.items() if k not in ('video_reuse','video_gate_sha256')}
+        p.require(verify_snapshot(root.parent,target) == frozen['video_reuse'], 'Import receipt changed')
     evidence = audit.Evidence(root)
     previous = None
     video_table = {}
@@ -212,7 +219,11 @@ def export(root, original):
             def checked_rows():
                 nonlocal count
                 if suite in frozen.get('videos',{}):
-                    for record in video_rows(folder,tracker.root/attempt,job,done,save,prefix):
+                    reused = ()
+                    if 'video_reuse' in frozen:
+                        from evaluation.runners.reuse_video_r010 import imported_rows
+                        reused = imported_rows(root.parent,frozen,suite,method)
+                    for record in video_rows(folder,tracker.root/attempt,job,done,save,prefix,reused):
                         if previous:
                             joint_sensitivity.record(video_table, suite, method, record)
                         count += 1
@@ -229,6 +240,10 @@ def export(root, original):
             p.require(count == done['count'], 'Missing telemetry')
             item = dict(model=job['model'], suite=suite, method=method, retention=job['retention'],
                         status='complete', result=audit.curate(done), controls={})
+            if 'video_reuse' in frozen:
+                imported = frozen['video_reuse']['cells'][suite][method]['count']
+                p.require(done.get('imported_rows',0) == imported, 'Imported count mismatch')
+                item.update(imported_rows=imported, new_scored_generations=count-imported)
             references = {m:p.STATIC / p.cell(suite,m) for m in ('baseline','fastv')}
             if followup:
                 references = {'qat_w8_r100':references['baseline']}

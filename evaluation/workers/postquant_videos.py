@@ -11,10 +11,11 @@ from evaluation.workers.postquant_images import append_record, records
 
 
 class Journal:
-    def __init__(self, attempt, job, stream):
+    def __init__(self, attempt, job, stream, imported=()):
         self.job, self.stream = job, stream
         self.binding = [job['protocol_identity'], job['suite'], job['method']]
         self.controls = list(v.job_controls(job))
+        self.imported = imported
         self.saved = []
         for row,trace in records(attempt.parent,self.binding,job.get('prior')):
             self.check(row,trace,len(self.saved))
@@ -27,14 +28,33 @@ class Journal:
                   and p.digest(row['sampling']) == trace['sampling_identity']
                   and len(trace['generated_token_ids']) == trace['output_text_tokens'],
                   'Restored video row or sampling mismatch')
+        if self.imported:
+            from evaluation.runners.reuse_video_r010 import check_import
+            check_import(self.imported, i, row, trace)
         v.validate_job_trace(self.job,trace,self.controls[i])
 
     def persist(self,raw,trace,meta):
-        trace.update(physical_gpu=int(self.job['gpu']),gpu_uuid_sha256=self.job['gpu_uuid_sha256'])
+        if self.index >= len(self.imported):
+            trace.update(physical_gpu=int(self.job['gpu']),gpu_uuid_sha256=self.job['gpu_uuid_sha256'])
         row = dict(raw=raw,sampling=meta,generation=dict(token_ids=trace['generated_token_ids']))
         self.check(row,trace,self.index)
         append_record(self.stream,self.binding,row,trace)
         self.index += 1
+
+    def reuse(self, index, *, profile=None):
+        """Append a verified source prediction once, preserving its original GPU and timing."""
+        p.require(index == self.index, 'Unexpected import order')
+        row, scored = self.imported[index]
+        trace = dict(scored)
+        if profile is not None:
+            meta, seconds, records, elapsed = profile
+            p.require(index < 3 and not scored['fixed_output_profile_records']
+                      and p.digest(meta) == scored['sampling_identity'], 'New profile input differs from import')
+            trace.update(fixed_output_profile_seconds=seconds, fixed_output_profile_records=records,
+                         separate_profile_seconds=elapsed, profile_physical_gpu=int(self.job['gpu']),
+                         profile_gpu_uuid_sha256=self.job['gpu_uuid_sha256'])
+        self.persist(row['raw'], trace, row['sampling'])
+        return row['raw'], trace
 
     def validate(self,job,rows,layers):
         p.require(job == self.job and layers == 28 and self.index == len(rows) == len(self.controls),
@@ -55,6 +75,10 @@ def worker(path):
               and job['video_manifest'] == frozen['videos'][suite]
               and job['video_prompt_hashes'] == frozen['video_prompt_hashes'][suite], 'Video source or job drift')
     p.check_arm(job, frozen)
+    imported = []
+    if 'video_reuse' in frozen:
+        from evaluation.runners.reuse_video_r010 import imported_rows
+        imported = imported_rows(attempt.parents[4], frozen, suite, job['method'])
     w.configure_tasks().source_check()
     if job['method'] in ('baseline','fastv'):
         measure = partial(w.measured_once, retention=job['retention'])
@@ -62,7 +86,7 @@ def worker(path):
         measure = partial(measured_video, policy=job['policy']['feature_reduction'], retention=job['retention'])
     with ProgressLog(attempt,total=len(job['video_manifest']['selected']),suite=suite,method=job['method']) as log:
         with (attempt/'private.jsonl').open('xb') as stream:
-            journal = Journal(attempt,job,stream)
+            journal = Journal(attempt,job,stream,imported)
             w.video_worker(path,log,measure=measure,validate=journal.validate,journal=journal)
 
 

@@ -15,6 +15,28 @@ out=${video%/*}/outputs/postquant_videos_bf16_w8_r010_videommmu50
 bash "$video" plan
 ```
 
+### Reuse the original r010 answers before starting
+
+After reviewing the old failure privately, keep both queues idle. From the same activated environment and GRACE directory, run the [importer](../../evaluation/runners/reuse_video_r010.py) through the wrapper. It uses the original `outputs/postquant_videos_bf16_w8_r010/full` and its sibling `video_gate/report.json`. It needs the actual private journals and the same model and data paths. The curated reports alone cannot restore answers.
+
+```bash
+bash "$video" reuse
+```
+
+The CPU preview runs the real offline preflight and validates the original gate, evaluator versions, checkpoints, environment, input manifests, prompt hashes, method, ratio, sampling and ordered checksummed journal rows. It prints saved and reusable counts per job and a total out of 5,100. An incomplete trailing write is ignored. A completed job must also pass its original completion checks. A failed or interrupted job can contribute verified rows before the failure. A protocol mismatch, damaged record or busy lock requires investigation. Do not edit the old protocol or delete a lock.
+
+If the counts look right and at least one answer matches, stage the private copy once, **before the first startup gate**.
+
+```bash
+bash "$video" reuse --apply
+```
+
+This repeats validation, writes to a private temporary directory, verifies the copy and renames it to `$out/reuse`. The original run stays unchanged. An existing import, gate, preflight or scored queue blocks replacement. Keep the entire import under ignored outputs on the server. The receipt binds the source protocol, gate, journal hashes, selected counts, importer and target configuration. Keep sources and paths fixed after import.
+
+The normal launcher below automatically checks the receipt and binds it to a fresh gate. It still schedules all 30 jobs for model setup, harness scoring and completion checks. Reused answers keep their original device and scored timing. The runner recalculates scores and weights in the new order. When a selected question moves into the first three and lacks the fixed-length profile, the worker runs only the four diagnostic generations for that question and records the extra timing separately. After interruption, use ordinary `resume` without another import. The export checks imported rows and reports `imported_rows` and `new_scored_generations` in the comparison.
+
+### Start and resume
+
 For an approved allocation, the example below uses two hours of dispatch on GPU 2 and defers the five expensive Dynamic FastV jobs. Substitute the actual idle GPU IDs and budget. Startup has a separate 45-minute timeout. Check the startup report, then monitor the foreground output. Stop on gate, sampling, memory, completion or worker errors. Review private logs before any retry.
 
 ```bash
@@ -101,3 +123,7 @@ On GRACE base `eec5486` with Python 3.14.6, four [launcher tests](../../evaluati
 ## Synchronization
 
 Review the launcher, affected runner, protocols, worker, exporter, tests and experiment files in GRACE. After authorized commit, use the parent `bash scripts/sync_push.sh` preview and approved `--apply`. On the server, with no dependent jobs running, review `bash scripts/sync_pull.sh` from Distillation before `bash scripts/sync_pull.sh --apply`. Stop on conflicts or partial sync. Keep the original output in place.
+
+### Local verification of r010 reuse · 18 December
+
+GRACE base `2ab317f` plus local changes, parent `2947a48` with existing edits. Confirmed the historical evaluator maps at `eec5486` and `e769d5f`. With Python 3.12, CPU Torch 2.14.1 and Transformers 5.9.0, 74 tests passed and one pinned Video-MMMU parser test skipped for missing source. The [six importer tests](../../evaluation/tests/test_reuse_video_r010.py) exercise synthetic private journals with real selection indices, partial writes, multiple attempts, completed artifact checks, incompatible protocols, locks, changed payloads and resume. In a five-request worker fixture, four answers carried over, three inputs needed fixed-length diagnostics and only the fifth request needed scored generation. A first combined run exposed a test stub clearing unrelated module imports. Limiting cleanup to the harness stubs restored the image resume test. The server journals, real overlap, new gate and GPU behavior remain unverified.

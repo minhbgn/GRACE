@@ -244,8 +244,12 @@ def video_worker(job_path, progress, *, measure=measured_once, validate=numerica
                 row = dict(json.loads(self.task_dict[task_name][split][doc_id]['_grace_row']), prompt=prompt)
                 if digest(prompt) != job['video_prompt_hashes'][doc_id]:
                     raise ValueError('Actual harness request prompt differs from CPU preflight')
-                if journal is not None and doc_id < len(journal.saved):
-                    raw, result = journal.saved[doc_id]
+                restored = journal is not None and doc_id < len(journal.saved)
+                imported = journal is not None and doc_id < len(journal.imported)
+                needs_profile = (imported and doc_id < policy['profile_samples']
+                                 and not journal.imported[doc_id][1]['fixed_output_profile_records'])
+                if restored or (imported and not needs_profile):
+                    raw, result = journal.saved[doc_id] if restored else journal.reuse(doc_id)
                     telemetry.append(result)
                     answers.append(raw)
                     with (attempt / 'telemetry.jsonl').open('a') as stream:
@@ -256,6 +260,8 @@ def video_worker(job_path, progress, *, measure=measured_once, validate=numerica
                 with local_video(row['asset']) as path:
                     inputs, meta = adaptive_video_inputs(processor, row, path, policy,
                         job['method'], job['retention'], decoder_token_cap=131072)
+                if imported and digest(meta) != journal.imported[doc_id][1]['sampling_identity']:
+                    raise ValueError('Reused input changed before profiling')
                 inputs = inputs.to('cuda:0')
                 preprocessed = time.perf_counter() - request_started
                 profile, profile_records, profile_started = [], [], time.perf_counter()
@@ -280,6 +286,15 @@ def video_worker(job_path, progress, *, measure=measured_once, validate=numerica
                         progress.event('profile_repeat', index=doc_id, repeat=repeat + 1)
                         profile.append(profile_once('measured_repeat', repeat))
                 profile_wall = time.perf_counter() - profile_started
+                if imported:
+                    # This input moved into the first three. Only its fixed-length diagnostic was missing.
+                    raw, result = journal.reuse(doc_id, profile=(meta, profile, profile_records, profile_wall))
+                    telemetry.append(result)
+                    answers.append(raw)
+                    with (attempt / 'telemetry.jsonl').open('a') as stream:
+                        stream.write(json.dumps(result) + '\n')
+                    progress.event('restored_prefix', index=doc_id, completed=len(telemetry))
+                    continue
                 torch.cuda.reset_peak_memory_stats()
                 before = audit['fused_calls']
                 progress.event('generation_start', index=doc_id)
@@ -350,6 +365,8 @@ def video_worker(job_path, progress, *, measure=measured_once, validate=numerica
             telemetry=aggregate_telemetry(telemetry), quality_pass=False)
         if journal is not None:
             validated['restored_rows'] = len(journal.saved)
+            if journal.imported:
+                validated['imported_rows'] = len(journal.imported)
         write(attempt / 'dataset.json', info)
         write(attempt / 'validated.json', validated)
         progress.event('validation_passed', count=len(rows), score=validated['score_percent'])
