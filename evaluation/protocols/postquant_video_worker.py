@@ -92,7 +92,7 @@ def preflight_harness(suite, docs, expected_prompts, policy):
     estimates = weighted_result(suite, samples, [dict(expansion_weight=1.)] * len(samples), len(samples), helpers)
     if not math.isclose(validated['score_percent'], estimates['sample_accuracy_percent'], abs_tol=.00051):
         raise ValueError('Pinned scalar/native aggregate scorer disagreement in CPU preflight')
-    return dict(status='passed', requests=len(seen), inference_executed=False,
+    return dict(status='passed', requests=len(seen), sample_identity=validated['sample_identity'], inference_executed=False,
                 prompt_identity=digest(expected_prompts), scalar_aggregate_consistent=True,
                 synthetic_response_nonempty=True)
 

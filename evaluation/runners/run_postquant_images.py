@@ -24,7 +24,7 @@ DEFAULT = p.EXP / 'outputs/postquant_images_001'
 
 
 def prepare(root, original, with_video=False, gate: Path | None = None, recover=False, retention=None,
-            *, video_only=False):
+            *, video_only=False, videommmu_50=False):
     from evaluation.runners import run_token_reduction_matrix as matrix
     from evaluation.runners.run_lmms_matrix import environment
     from evaluation.protocols.postquant_static import full_image_manifests
@@ -77,6 +77,9 @@ def prepare(root, original, with_video=False, gate: Path | None = None, recover=
         frozen.update(retention=retention, bf16_identity=dense['files_sha256'],
                       model_paths={m:str(exp.paths[m]) for m in ('released_bf16','qat_w8')},
                       fixture_sha256=sha(fixture))
+    if videommmu_50:
+        require(video_only and with_video and retention is not None and not recover, 'Expected video-only screening')
+        frozen['videommmu_50'] = True
     if with_video:
         v.prepare(frozen,previous)
         if recover:
@@ -243,6 +246,8 @@ def main():
     scope_group = parser.add_mutually_exclusive_group()
     scope_group.add_argument('--with-video',action='store_true',help='Include all five Static 004 video subsets')
     scope_group.add_argument('--video-only',action='store_true',help='Only the five video subsets, dynamic FastV last')
+    parser.add_argument('--videommmu-50',action='store_true',
+                        help='Screen on 50 matched questions per Video-MMMU suite with --video-only')
     parser.add_argument('--defer-dynamic',action='store_true',
                         help='Stop this video-only run after the other 25 jobs. Resume without this flag.')
     parser.add_argument('--original', type=Path, default=p.ORIGINAL, help='Original server smoke directory')
@@ -255,6 +260,8 @@ def main():
     parser.add_argument('--legacy-r50', action='store_true', help='Historical four-method 50%% queue only')
     args = parser.parse_args()
     legacy = args.recover_002 or args.legacy_r50
+    if args.videommmu_50 and not args.video_only:
+        parser.error('--videommmu-50 requires --video-only')
     if args.video_only and legacy:
         parser.error('--video-only requires the BF16/W8 follow-up')
     if args.defer_dynamic and (not args.video_only or args.action != 'run'):
@@ -269,7 +276,8 @@ def main():
             parser.error('--retention must be a fraction strictly between 0 and 1, e.g. 0.10')
         scope = 'videos' if args.video_only else 'joint' if args.with_video else 'images'
         if args.output is None:
-            args.output = p.EXP / 'outputs' / f'postquant_{scope}_bf16_w8_{p.ratio_tag(args.retention)}'
+            suffix = '_videommmu50' if args.videommmu_50 else ''
+            args.output = p.EXP / 'outputs' / f'postquant_{scope}_bf16_w8_{p.ratio_tag(args.retention)}{suffix}'
         if any(args.output.resolve() == (p.EXP/'outputs'/name).resolve() for name in
                ('postquant_joint_001','postquant_joint_002','postquant_joint_003','postquant_images_001','postquant_static_004')):
             parser.error('Preserve existing runs. Choose a fresh output.')
@@ -304,6 +312,8 @@ def main():
         if args.with_video:
             v.review(previous)
         scope = dict(previous) if args.with_video else {}
+        if args.videommmu_50:
+            scope.update(v.screen(previous))
         if not legacy:
             scope['retention'] = args.retention
         if args.video_only:
@@ -312,14 +322,18 @@ def main():
         if args.recover_002:
             print('Full scope before joint 002 reuse. Run check to verify the saved questions.')
         print('Verified historical smoke and control receipts. FIFO order:', tasks)
-        print(len(tasks), 'jobs,', sum((p.COUNTS | v.COUNTS)[s] for s,m in tasks), 'scored requests')
+        counts = {s:len(m['selected']) for s,m in scope.get('videos',{}).items()}
+        if counts:
+            print('Video questions per arm:', counts)
+        print(len(tasks), 'jobs,', sum((p.COUNTS | counts)[s] for s,m in tasks), 'scored requests')
         return
     root = args.output.resolve() / 'full'
     for protocol in (root/'protocol.json', root.parent/'preflight/protocol.json'):
         if protocol.exists():
             existing = read(protocol)
             require(existing.get('retention') == args.retention and ('videos' in existing) == args.with_video
-                    and existing.get('video_only', False) == args.video_only,
+                    and existing.get('video_only', False) == args.video_only
+                    and existing.get('videommmu_50', False) == args.videommmu_50,
                     'Output belongs to a different retention or scope')
     if args.action == 'status':
         protocol = root/'protocol.json'
@@ -340,7 +354,9 @@ def main():
             elif attempts:
                 last = attempts[-1]
                 status = read(last/'status.json') if (last/'status.json').exists() else {}
-                state = f"{last.name} {status.get('stage')} {status.get('completed',0)}/{(p.COUNTS | v.COUNTS)[task[0]]}"
+                suite = task[0]
+                total = p.COUNTS[suite] if suite in p.COUNTS else len(frozen['videos'][suite]['selected'])
+                state = f"{last.name} {status.get('stage')} {status.get('completed',0)}/{total}"
                 if (last/'exit.json').exists():
                     state += ' ' + str(read(last/'exit.json'))
             print(*task, state)
@@ -369,7 +385,8 @@ def main():
                 stack.enter_context(gpu_lock(gpu))
                 ensure_gpu_idle(gpu)
             frozen,model = prepare(root.parent/'preflight',args.original,args.with_video,
-                                   recover=args.recover_002,retention=args.retention,video_only=args.video_only)
+                                   recover=args.recover_002,retention=args.retention,video_only=args.video_only,
+                                   videommmu_50=args.videommmu_50)
             if gate.exists():
                 v.validate_gate(frozen,read(gate))
                 print('Verified existing gate',gate)
@@ -388,7 +405,8 @@ def main():
             if not (root/'protocol.json').exists():
                 return
         frozen, model = prepare(root,args.original,args.with_video,gate if needs_gate else None,
-                                args.recover_002,args.retention,video_only=args.video_only)
+                                args.recover_002,args.retention,video_only=args.video_only,
+                                videommmu_50=args.videommmu_50)
         tasks = p.pending(root, frozen, args.retry_failed)
         if args.defer_dynamic:
             tasks = [task for task in tasks if task[1] != 'dynamic_fastv']

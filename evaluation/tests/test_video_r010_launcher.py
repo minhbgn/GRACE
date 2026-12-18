@@ -36,7 +36,8 @@ if sys.argv[1] == 'gate':
     sys.exit(0)
 
 def prepare(root, *args, **kwargs):
-    frozen = dict(video_only=True, retention=.1, videos=dict.fromkeys(r.v.COUNTS, {}))
+    frozen = dict(video_only=True, videommmu_50=True, retention=.1,
+                  videos={s:dict(selected=[{}]*50) for s in r.v.COUNTS})
     r.pin(root/'protocol.json', frozen)
     return frozen, None
 
@@ -65,7 +66,7 @@ class LauncherTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.exp = self.root / 'experiments' / p.EXP.name
         self.exp.mkdir(parents=True)
-        self.out = self.exp / 'outputs/postquant_videos_bf16_w8_r010'
+        self.out = self.exp / 'outputs/postquant_videos_bf16_w8_r010_videommmu50'
         script = shutil.copy(p.EXP / 'run_video_r010.sh', self.exp)
         self.cmd = ['bash', script]
         runner = self.root / 'evaluation/runners/run_postquant_images.py'
@@ -112,6 +113,8 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(all(p.read(path)['interrupted'] for path in exits))
         self.invoke('resume', '.5', '--gpus', '1', '--defer-dynamic')
         gate, run, resume = self.calls()
+        for call in (gate, run, resume):
+            self.assertIn('--videommmu-50', call)
         self.assertEqual(gate[-2:], ['--gpus', '4'])
         self.assertEqual(run[-4:], ['--gpus', '4,2', '--budget-hours', '2'])
         self.assertEqual(resume[-5:], ['--gpus', '1', '--budget-hours', '.5', '--defer-dynamic'])
@@ -125,7 +128,7 @@ class LauncherTests(unittest.TestCase):
         saved = path.read_bytes()
         args = ('resume', '1', '--gpus', '2')
         self.assertIn('Review failed job', self.invoke(*args, code=1))
-        self.assertIn('attempt_old', self.invoke('status'))
+        self.assertIn('attempt_old None 0/50', self.invoke('status'))
         self.assertIn('Pending in order', self.invoke(*args, '--retry-failed'))
         self.assertEqual(path.read_bytes(), saved)
 

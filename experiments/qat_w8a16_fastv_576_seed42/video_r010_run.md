@@ -2,7 +2,31 @@
 
 17 December 2026 · [Launcher](run_video_r010.sh) · [Image results](image_r010_results_20261217.md) · [50% evidence](a1_results_20261217.md)
 
-## Pause and resume on shared GPUs · 18 December 2026
+## Current 50-question screen · 18 December 2026
+
+The [launcher](run_video_r010.sh) now selects [50 fixed questions per Video-MMMU suite](videommmu50_indices.json). See the [timing analysis and sample checks](videommmu50_review.md). This supersedes the larger queue for method development. Keep its interrupted attempts and logs. The new protocol requires its own startup gate and journals. Source hashes changed, so a historical resume requires the exact original evaluator checkout and environment.
+
+After authorized synchronization while idle, use the activated GRACE environment with the pinned lmms-eval v0.7.1 checkout, original smoke reports, models and data. Run manually from GRACE on the server. Check for **50 each** on perception, comprehension and adaptation, **100** VideoMME and **600** TempCompass. Expect **30 jobs, 5,100 scored requests** across released BF16 and five packed W8 reducers, plus 360 separate fixed-output generations.
+
+```bash
+cd /raid/bgnminh/Distillation/reproduction/GRACE
+video=experiments/qat_w8a16_fastv_576_seed42/run_video_r010.sh
+out=${video%/*}/outputs/postquant_videos_bf16_w8_r010_videommmu50
+bash "$video" plan
+```
+
+For an approved allocation, the example below uses two hours of dispatch on GPU 2 and defers the five expensive Dynamic FastV jobs. Substitute the actual idle GPU IDs and budget. Startup has a separate 45-minute timeout. Check the startup report, then monitor the foreground output. Stop on gate, sampling, memory, completion or worker errors. Review private logs before any retry.
+
+```bash
+bash "$video" start 2 --gpus 2 --defer-dynamic
+bash "$video" status
+```
+
+Press Ctrl+C once and wait for cleanup. Use `bash "$video" resume 2 --gpus 2 --defer-dynamic` to continue with the same screen. Omitting `--defer-dynamic` allows the final five jobs after the other 25 verify. Use `bash "$video" export` only after all 30 jobs verify. Review the new bundle before transfer. Only the new output above is used by this wrapper. The underlying Python runner takes `--video-only --videommmu-50` for this selection.
+
+## Historical recovery for the larger queue · 18 December 2026
+
+**The commands in this section refer to the previous launcher and original checkout only.** The current wrapper cannot resume the old queue.
 
 Use the activated GRACE environment with the pinned lmms-eval v0.7.1 checkout, original smoke reports, models, data and output directory. After the reviewed launcher is synchronized, run these commands manually on the server. Substitute your allocated idle physical GPU IDs and available dispatch hours. Startup and shutdown take additional time.
 
@@ -50,7 +74,7 @@ bash "$video" resume 2 --gpus 1
 - For a still-running **old detached** launch, Ctrl+C in `tail -f` only stops viewing the log. Find the dispatch PID in that controller log, verify your own exact command and output with `ps -p PID -o user,pid,args`, then send `kill -TERM PID` to that controller. Wait for worker exit. A surviving worker can retain the matrix lock. Never remove the lock or attempt files to force a restart.
 - Keep the original protocol, source-bound evaluator files, model paths and environment fixed. Synchronize only with no dependent jobs running. A protocol mismatch or corrupt journal requires investigation even with `--retry-failed`.
 
-## Scope
+## Historical scope of the larger queue
 
 The startup gate checks a small image fixture and one TempCompass clip with a 45-minute timeout. A failed check stops dispatch. A saved report is validated again before dispatch. No pilot or scored image jobs are scheduled. Check the logged BF16 cross-shape diagnostic separately from the required matched-shape checks.
 
@@ -76,4 +100,4 @@ On GRACE base `eec5486` with Python 3.14.6, four [launcher tests](../../evaluati
 
 ## Synchronization
 
-Review the launcher, this guide and the launcher test in GRACE. After authorized commit, use the parent `bash scripts/sync_push.sh` preview and approved `--apply`. On the server, with no dependent jobs running, review `bash scripts/sync_pull.sh` from Distillation before `bash scripts/sync_pull.sh --apply`. Stop on conflicts or partial sync. Keep the original output in place.
+Review the launcher, affected runner, protocols, worker, exporter, tests and experiment files in GRACE. After authorized commit, use the parent `bash scripts/sync_push.sh` preview and approved `--apply`. On the server, with no dependent jobs running, review `bash scripts/sync_pull.sh` from Distillation before `bash scripts/sync_pull.sh --apply`. Stop on conflicts or partial sync. Keep the original output in place.

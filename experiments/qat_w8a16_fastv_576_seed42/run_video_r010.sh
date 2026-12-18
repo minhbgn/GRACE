@@ -6,8 +6,8 @@ script=$(realpath "${BASH_SOURCE[0]}")
 exp=$(dirname "$script")
 cd "$exp/../.."
 runner=evaluation/runners/run_postquant_images.py
-out="$exp/outputs/postquant_videos_bf16_w8_r010"
-opts=(--video-only --retention 0.10 --output "$out")
+out="$exp/outputs/postquant_videos_bf16_w8_r010_videommmu50"
+opts=(--video-only --videommmu-50 --retention 0.10 --output "$out")
 export BASE_MODEL_DIR="${BASE_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-GRACE-BF16}"
 export QAT_W8_MODEL_DIR="${QAT_W8_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-LoRA-QAT-W8A16}"
 

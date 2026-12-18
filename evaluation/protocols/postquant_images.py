@@ -270,6 +270,14 @@ def completion(root, frozen, suite, method, tracker=None):
     video = suite in frozen.get('videos',{})
     if video:
         population = read(STATIC / cell(suite,'baseline') / 'completion.json')
+        if frozen.get('videommmu_50'):
+            from evaluation.protocols.postquant_videos import REDRAW
+            if suite in REDRAW:
+                # lmms hashes the ordered documents and targets, including local ordinals.
+                probe = frozen['video_preflight'][suite]
+                require(probe['requests'] == len(frozen['videos'][suite]['selected']) == 50,
+                        'Wrong screening preflight count')
+                population = dict(population, count=50, sample_identity=probe['sample_identity'])
         require({'samples.jsonl','scoring_numeric.jsonl','dataset.json'} <= done['sha256'].keys()
                 and job['video_manifest'] == frozen['videos'][suite]
                 and job['video_prompt_hashes'] == frozen['video_prompt_hashes'][suite]

@@ -14,7 +14,7 @@ class Journal:
     def __init__(self, attempt, job, stream):
         self.job, self.stream = job, stream
         self.binding = [job['protocol_identity'], job['suite'], job['method']]
-        self.controls = list(v.controls(job['suite']))
+        self.controls = list(v.job_controls(job))
         self.saved = []
         for row,trace in records(attempt.parent,self.binding,job.get('prior')):
             self.check(row,trace,len(self.saved))

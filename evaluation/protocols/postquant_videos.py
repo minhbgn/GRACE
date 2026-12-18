@@ -11,6 +11,63 @@ COUNTS = dict(tempcompass=600, videomme=100, videommmu_perception=270,
               videommmu_comprehension=285, videommmu_adaptation=50)
 CONTRACT = 'postquant_joint_v1'
 LIMIT = 36 * 1024**3
+SCREEN = 'videommmu_50_nested_v1'
+REDRAW = ('videommmu_perception', 'videommmu_comprehension')
+
+
+def screening_sample(parent):
+    """Subsample Static 004 within its QA-type × visual workload strata."""
+    from evaluation.protocols.video_representative import allocation
+    sizes = {s['stratum_identity']: s['population_questions'] for s in parent['strata']}
+    require(len(sizes) == 10 and sum(sizes.values()) == parent['population_count'] == 300
+            and digest(parent['selected']) == parent['subset_identity'], 'Unexpected sampling frame')
+    quotas = allocation(sizes, 50)
+    selected, strata = [], []
+    for group in parent['strata']:
+        key = group['stratum_identity']
+        pool = [item for item in parent['selected'] if item['stratum_identity'] == key]
+        n, total = quotas[key], sizes[key]
+        require(n <= len(pool) == group['selected_questions'], 'Insufficient stratum coverage')
+        strata.append(dict(group, selected_questions=n, parent_questions=len(pool)))
+        # A separate stable ordering from the parent's random.Random(42) draw.
+        pool.sort(key=lambda item: digest([SCREEN, 42, key, item['question_identity']]))
+        for item in pool[:n]:
+            selected.append(dict(item, inclusion_probability=n/total, expansion_weight=total/n))
+    selected.sort(key=lambda item: item['index'])
+    require(len({item['video_identity'] for item in selected}) == len(selected) == 50
+            and math.isclose(sum(item['expansion_weight'] for item in selected), 300),
+            'Invalid screening sample')
+    # Old backtests, uncertainty and acceptance flags apply only to the parent.
+    manifest = {k: parent[k] for k in ('population_identity', 'population_count', 'annotation_sha256', 'source_reference')}
+    return dict(manifest, design=SCREEN, seed=42, parent_subset_identity=parent['subset_identity'],
+                selected=selected, strata=strata, subset_identity=digest(selected), selected_video_count=50,
+                quality_equivalence_validated=False, fresh_w8_timing_validated=False)
+
+
+def screen(previous):
+    videos = previous['videos'].copy()
+    prompts = previous['video_prompt_hashes'].copy()
+    for suite in REDRAW:
+        parent = videos[suite]
+        by_index = {item['index']: value for item, value in zip(parent['selected'], prompts[suite], strict=True)}
+        videos[suite] = screening_sample(parent)
+        prompts[suite] = [by_index[item['index']] for item in videos[suite]['selected']]
+    return dict(videos=videos, video_prompt_hashes=prompts, videommmu_50=True)
+
+
+def job_controls(job):
+    """Keep historical geometry and sampling checks, with new ordinals and weights."""
+    suite, manifest = job['suite'], job['video_manifest']
+    if manifest.get('design') != SCREEN:
+        yield from controls(suite)
+        return
+    parent = read(p.STATIC/'protocol.json')['videos'][suite]
+    require(suite in REDRAW and manifest == screening_sample(parent), 'Screening manifest drift')
+    by_index = {r['source_index']: r for r in controls(suite)}
+    for i, item in enumerate(manifest['selected']):
+        row = by_index[item['index']]
+        require(row['question_identity'] == item['question_identity'], 'Screening control drift')
+        yield dict(row, index=i, expansion_weight=item['expansion_weight'])
 
 
 def sources():
@@ -60,7 +117,8 @@ def prepare(frozen, previous):
     from evaluation.protocols import postquant_video_worker as w
     review(previous)
     w.configure_tasks().source_check()
-    frozen.update(kind=CONTRACT,videos=previous['videos'],video_prompt_hashes=previous['video_prompt_hashes'],
+    sample = screen(previous) if frozen.get('videommmu_50') else previous
+    frozen.update(kind=CONTRACT,videos=sample['videos'],video_prompt_hashes=sample['video_prompt_hashes'],
                   video_code=sources(),video_preflight={})
     frozen['policy']['video_fps'] = 2
     for suite in COUNTS:

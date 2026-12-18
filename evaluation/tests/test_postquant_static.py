@@ -378,6 +378,7 @@ class StaticPacketTests(unittest.TestCase):
             self.assertFalse(result['inference_executed'])
             self.assertTrue(result['synthetic_response_nonempty'])
             self.assertEqual(result['requests'], 1)
+            self.assertEqual(result['sample_identity'], protocol.digest([(0, 'hash', 'B')]))
             with self.assertRaisesRegex(ValueError, 'prompt'):
                 worker.preflight_harness('tempcompass', [{}], [protocol.digest('different')], {})
 

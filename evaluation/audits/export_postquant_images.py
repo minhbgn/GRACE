@@ -1,5 +1,6 @@
 """Image and joint image/video audit export. Private checkpoint and prediction files never leave the server."""
 import datetime as dt
+import gzip
 import hashlib
 import json
 import math
@@ -31,7 +32,7 @@ def video_rows(folder, attempt, job, done, save, prefix):
     binding = [job['protocol_identity'],job['suite'],job['method']]
     weighted = correct = 0
     with (attempt/'telemetry.jsonl').open() as stream, (attempt/'scoring_numeric.jsonl').open() as scores:
-        for line,score,pair,control in zip(stream,scores,records(folder,binding,job.get('prior')),v.controls(job['suite']),strict=True):
+        for line,score,pair,control in zip(stream,scores,records(folder,binding,job.get('prior')),v.job_controls(job),strict=True):
             row,t = pair
             point = json.loads(score)
             p.require(t == json.loads(line) and v.sampling(row['sampling']) == t['baseline_sampling_identity']
@@ -67,6 +68,38 @@ def historical_joint(frozen):
     return joint
 
 
+def screened_control(directory, manifest):
+    """Project a verified historical cell onto the exact screening questions."""
+    done = p.read(directory/'completion.json')
+    p.require(done['population_estimates']['subset_identity'] == manifest['parent_subset_identity'],
+              'Wrong historical screening parent')
+    selected = iter(manifest['selected'])
+    item = next(selected)
+    correct = cutoffs = count = 0
+    seconds = weighted = 0.
+    for path in sorted(directory.glob('telemetry-*.jsonl.gz')):
+        with gzip.open(path, 'rt') as stream:
+            for line in stream:
+                row = json.loads(line)
+                p.require(row['index'] == count, 'Historical telemetry order changed')
+                count += 1
+                if item is None or row['source_index'] != item['index']:
+                    continue
+                p.require(row['question_identity'] == item['question_identity'] and row['correct'] in (0,1),
+                          'Historical question mismatch')
+                correct += row['correct']
+                weighted += row['correct'] * item['expansion_weight']
+                seconds += row['model_seconds']
+                cutoffs += row['hit_token_cap']
+                item = next(selected, None)
+    p.require(item is None and count == done['count'], 'Missing historical screening rows')
+    n = len(manifest['selected'])
+    return dict(metric=done['metric'], count=n, output_cutoffs=cutoffs, score_percent=100*correct/n,
+                telemetry=dict(model_seconds=dict(total=seconds)),
+                population_estimates=dict(subset_identity=manifest['subset_identity'],
+                    weighted_estimated_accuracy_percent=100*weighted/manifest['population_count']))
+
+
 def export(root, original):
     frozen = p.read(root / 'protocol.json')
     followup = 'retention' in frozen
@@ -75,6 +108,11 @@ def export(root, original):
     if followup:
         joint = historical_joint(frozen)
     p.review()
+    if frozen.get('videommmu_50'):
+        previous_static = p.read(p.STATIC/'protocol.json')
+        p.require(frozen.get('video_only') and followup and
+                  all(frozen[k] == value for k,value in v.screen(previous_static).items()),
+                  'Screening questions or prompt hashes changed')
     evidence = audit.Evidence(root)
     previous = None
     video_table = {}
@@ -201,9 +239,14 @@ def export(root, original):
                     reference_root = p.STATIC if method == 'fastv' else joint
                     references[method+'_r050'] = reference_root / p.cell(suite,method)
             for reference, directory in references.items():
-                other = dense_results[suite] if directory is None else p.read(directory / 'completion.json')
-                p.require((done['sample_identity'], done['metric'], count) ==
-                          (other['sample_identity'], other['metric'], other['count']), 'Control mismatch')
+                if directory is not None and frozen.get('videommmu_50') and suite in v.REDRAW:
+                    other = screened_control(directory, frozen['videos'][suite])
+                    p.require(done['population_estimates']['subset_identity'] ==
+                              other['population_estimates']['subset_identity'], 'Screening control mismatch')
+                else:
+                    other = dense_results[suite] if directory is None else p.read(directory / 'completion.json')
+                    p.require(done['sample_identity'] == other['sample_identity'], 'Control mismatch')
+                p.require((done['metric'], count) == (other['metric'], other['count']), 'Control mismatch')
                 item['controls'][reference] = dict(score_delta_pp=done['score_percent']-other['score_percent'],
                     control_cutoffs=other['output_cutoffs'], control_score_percent=other['score_percent'],
                     cross_run_model_time_ratio=other['telemetry']['model_seconds']['total'] /
