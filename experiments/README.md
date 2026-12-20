@@ -1,5 +1,7 @@
 # Experiments and evaluation
 
+For the December video diagnostics, see [Video inference optimization](video_inference_optimization/README.md).
+
 The latest completed study is **QAT W4 with visual token reduction**: 120 full configurations across seven image and five video suites, plus a separate ten-configuration VideoMME timing sweep. Start with the [combined experiment report](REPORT.md), the [detailed current report](qat_int4_token_reduction_576_seed42/REPORT.md), or the [complete score table](../reports/SUMMARY.md).
 
 Run the commands below from `reproduction/GRACE`. The launcher also works by absolute path from another directory.

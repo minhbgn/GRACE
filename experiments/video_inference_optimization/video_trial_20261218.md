@@ -1,5 +1,7 @@
 # Video inference pilot · 18 December 2026
 
+For the remaining comparisons, use the [combined validation guide](README.md). The single-candidate instructions and private paths below describe the original pilot.
+
 ## EXP-020 · Lookahead GPU result · 20 December 2026
 
 The recovered user-supplied summary supersedes the incomplete console excerpt below. The worker exited with status 0 after 1,744.10 s of a 3,600 s budget. **Keep one-request lookahead as a candidate.** Both orders improved throughput. The four questions cross suite boundaries, so the gain for a production queue remains open.
@@ -28,11 +30,11 @@ Local review at Distillation `37a369a` with existing edits, GRACE `44c43b6` and 
 
 The plan's source digest `9a1f968145b4bf3e499cbf034c71b73cfb37d1092a4dc7130f702fabddfe4228` matches the local trial sources at GRACE `44c43b6`. The console for `lookahead_inputs_20261220T082603Z` ended with `input_pairs = 8`. This supports matching real CPU inputs on the four fixtures for both model paths. The private receipt has not been independently inspected here.
 
-The supplied `lookahead_gpu_20261220T082603Z` excerpt ends mid-line during the Video-MMMU adaptation preflight. The harness returns a fixed A for every request at that stage. GPU execution, parity, memory and speedup remain unconfirmed. Inspect the existing attempt before considering a retry. The separate [pre-optimization report](video_r010_results_20261220.md) covers the completed non-dynamic screen.
+The supplied `lookahead_gpu_20261220T082603Z` excerpt ends mid-line during the Video-MMMU adaptation preflight. The harness returns a fixed A for every request at that stage. GPU execution, parity, memory and speedup remain unconfirmed. Inspect the existing attempt before considering a retry. The separate [pre-optimization report](../qat_w8a16_fastv_576_seed42/video_r010_results_20261220.md) covers the completed non-dynamic screen.
 
 ## Original pilot scope
 
-**The 10% queue and answer import stay on hold.** This is a diagnostic for choosing the next experiment. It cannot dispatch a benchmark, create a scoring gate, import an answer or resume an interrupted attempt. Preserve both old queues. Review the failed BF16 attempt privately using the [recovery notes](video_r010_run.md#historical-recovery-for-the-larger-queue--18-december-2026).
+**The 10% queue and answer import stay on hold.** This is a diagnostic for choosing the next experiment. It cannot dispatch a benchmark, create a scoring gate, import an answer or resume an interrupted attempt. Preserve both old queues. Review the failed BF16 attempt privately using the [recovery notes](../qat_w8a16_fastv_576_seed42/video_r010_run.md#historical-recovery-for-the-larger-queue--18-december-2026).
 
 The [runner](../../evaluation/runners/run_video_trial.py) implements `grace_video_execution_trial_v1` separately from the frozen evaluator. Start with **lookahead**. It keeps the original input builder, arithmetic and decoder. It gives a single background thread its own processor and at most one future request. The consumer owns CUDA, ordering and output. A completed producer exception is raised when its request comes due. A consumer failure cancels pending work. Frozen journal decisions have synthetic coverage only. The pilot always generates fresh answers.
 

@@ -1,5 +1,7 @@
 # Approach A1: post-quantization visual token reduction on LoRA-QAT W8A16
 
+See the separate [video inference optimization experiment](../video_inference_optimization/README.md) for the lookahead pilot and combined GPU validation.
+
 **13 December 2026 · [Joint image and video run guide](joint_run_20261213.md).**
 The [returned image smoke](image_smoke_review_20261213.md) passed. Dynamic FastV,
 DART and both SparseVLM variants now have video adapters and a shared resumable

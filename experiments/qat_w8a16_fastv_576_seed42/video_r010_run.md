@@ -1,5 +1,7 @@
 # 10% W8 video run and Dynamic FastV check
 
+The [video inference optimization experiment](../video_inference_optimization/README.md) owns the unscored trials. Keep this scoring queue and answer staging on hold during validation.
+
 17 December 2026 · [Launcher](run_video_r010.sh) · [Image results](image_r010_results_20261217.md) · [50% evidence](a1_results_20261217.md)
 
 ## Export the 25 completed jobs with Dynamic FastV deferred · 20 December 2026
