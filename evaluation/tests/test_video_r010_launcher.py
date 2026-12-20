@@ -83,6 +83,18 @@ class LauncherTests(unittest.TestCase):
     def calls(self):
         return [json.loads(line) for line in (self.root/'calls').read_text().splitlines()]
 
+    def test_explicit_interim_export_only(self):
+        stub = self.root/'evaluation/audits/snapshot_video_r010.py'
+        stub.parent.mkdir(parents=True)
+        for folder in (stub.parent, stub.parent.parent):
+            (folder/'__init__.py').touch()
+        stub.write_text("import os, sys\nassert len(sys.argv) == 1 and os.environ['CUDA_VISIBLE_DEVICES'] == ''\nprint('interim')\n")
+        self.assertIn('interim', self.invoke('export', '--defer-dynamic'))
+        self.invoke('export', '--defer-dynamic', 'extra', code=2)
+        self.invoke('status', '--defer-dynamic', code=2)
+        self.assertFalse((self.root/'calls').exists())
+        self.assertFalse(self.out.exists())
+
     def interrupt(self, mode):
         master, slave = os.openpty()
         self.addCleanup(os.close, master)

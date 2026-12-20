@@ -2,6 +2,60 @@
 
 17 December 2026 · [Launcher](run_video_r010.sh) · [Image results](image_r010_results_20261217.md) · [50% evidence](a1_results_20261217.md)
 
+## Export the 25 completed jobs with Dynamic FastV deferred · 20 December 2026
+
+For the pre-optimization report, keep all five r010 Dynamic FastV jobs deferred.
+After review and approved synchronization, run manually in the activated GRACE
+environment on the server with the controller and workers stopped.
+
+```bash
+cd /raid/bgnminh/Distillation/reproduction/GRACE
+video=experiments/qat_w8a16_fastv_576_seed42/run_video_r010.sh
+bash "$video" status
+# Expect 25 complete jobs and five pending dynamic_fastv jobs.
+bash "$video" export --defer-dynamic
+```
+
+The [interim diagnostic](../../evaluation/audits/snapshot_video_r010.py) reads
+only the Video-MMMU 50 screen and its supporting evidence. It requires the original
+gates, private journals, any import receipt, historical controls and an idle matrix
+lock. It rejects an incomplete non-dynamic cell or any Dynamic FastV attempt in this
+screen. On failure, keep the lock, attempts and protocol intact and review the error.
+Plain `export` still requires all 30 cells. Neither export launches inference.
+
+Use the exact path printed at the end. Keep the manifest digest for the receiving check.
+
+```bash
+bundle=reports/run_audits/INTERIM_postquant_videos_bf16_w8_r010_videommmu50_REPLACE_WITH_TIMESTAMP
+python -B evaluation/audits/export_run_audit.py verify "$bundle"
+sha256sum "$bundle/manifest.json"
+du -sh "$bundle"
+git status --short -- "$bundle"
+```
+
+Expect 25 completed jobs and 4,250 scored requests including verified imports.
+The five deferred jobs account for the other 850 planned requests. The original
+six-method protocol stays intact. `comparison.json` lists completed results and
+deferred jobs separately. Project Static 004 and Joint 003 onto the same questions
+during local analysis. Label results as development-sample measurements and keep
+reused timings separate from fresh timings. Review source matches in `audit.json`.
+Any later measurement with changed inference code needs separate provenance.
+
+Review the entire curated directory, including compressed telemetry, for confidentiality
+and redistribution. Follow the [approved child-first transfer procedure](../../evaluation/docs/README_run_audit_handoff.md#review-commit-and-synchronize-manually)
+for this exact directory. Keep original outputs private on the server. Repeat verification
+and compare the manifest digest locally. This checks transferred bytes. Only the server
+collector verifies completion-listed raw files. The snapshot cannot independently rescore
+predictions or certify a complete matrix.
+
+Local CPU checks on GRACE `fd1f1fc` plus the diagnostic changes, Python 3.14.6,
+passed 28 tests covering the collector, launcher, sample, existing interim diagnostic,
+queue and five import checks. [Synthetic fixtures](../../evaluation/tests/test_snapshot_video_r010.py)
+exercise 4,250 rows, import provenance, lock contention, incorrect scope, missing cells,
+tampering and transfer verification. All 70 evaluator source files were unchanged.
+A separate worker fixture lacked Torch in the default environment and Transformers
+in the available Python 3.12 Torch environment. Real server evidence remains unverified.
+
 ## Current 50-question screen · 18 December 2026
 
 The [launcher](run_video_r010.sh) now selects [50 fixed questions per Video-MMMU suite](videommmu50_indices.json). See the [timing analysis and sample checks](videommmu50_review.md). This supersedes the larger queue for method development. Keep its interrupted attempts and logs. The new protocol requires its own startup gate and journals. Source hashes changed, so a historical resume requires the exact original evaluator checkout and environment.

@@ -13,7 +13,8 @@ export QAT_W8_MODEL_DIR="${QAT_W8_MODEL_DIR:-$PWD/models/Qwen3-VL-2B-LoRA-QAT-W8
 
 usage() {
     cat >&2 <<EOF
-Usage: bash $script {plan|status|export}
+Usage: bash $script {plan|status}
+       bash $script export [--defer-dynamic]
        bash $script reuse [--apply]
        bash $script {start|run|resume} HOURS --gpus ID[,ID...] [--defer-dynamic] [--retry-failed]
 All launches stay in the foreground. Press Ctrl+C once and wait for shutdown.
@@ -27,6 +28,10 @@ case ${1:-} in
         exec python -B -u evaluation/runners/reuse_video_r010.py "$@"
         ;;
     plan|status|export)
+        if [[ $1 == export && $# == 2 && $2 == --defer-dynamic ]]; then
+            export CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+            exec python -B -u -m evaluation.audits.snapshot_video_r010
+        fi
         [[ $# == 1 ]] || usage
         if [[ $1 == status && ! -f $out/full/protocol.json && ! -f $out/preflight/protocol.json ]]; then
             echo "No prepared queue at $out. Check the startup log if the gate was interrupted." >&2
