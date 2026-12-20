@@ -1,0 +1,76 @@
+{
+  "count": 50,
+  "metric": "sample_accuracy_and_weighted_population_estimate",
+  "output_cutoffs": 0,
+  "population_estimates": {
+    "estimator": "Horvitz_Thompson_known_population_total",
+    "fresh_w8_full_population_validated": false,
+    "population_questions": 300,
+    "projected_model_seconds": 19342.5431896266,
+    "projected_request_seconds": 39803.848555098804,
+    "sample_accuracy_percent": 38.0,
+    "sampled_questions": 50,
+    "subset_identity": "f619756ad9d5cbc6f18fbcc627705d7fb85c2d6a52403ed571bbbe74bb8c76cf",
+    "weighted_estimated_accuracy_percent": 39.000000000000014
+  },
+  "quality_pass": false,
+  "restored_rows": 0,
+  "sample_identity": "c6af2d64782defe312f9e90e173b7cd6c5b77c082e1a8754847267e233360859",
+  "score_percent": 38.0,
+  "telemetry": {
+    "actual_retention": 1.0,
+    "decode_seconds": {
+      "max": 0.06856372952461243,
+      "mean": 0.061892101913690566,
+      "total": 3.0946050956845284
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 53.736514038509796
+    },
+    "input_text_tokens": {
+      "max": 13802,
+      "mean": 4993.42,
+      "total": 249671
+    },
+    "input_visual_tokens": {
+      "max": 124416,
+      "mean": 108566.66,
+      "total": 5428333
+    },
+    "model_seconds": {
+      "max": 84.7891748920083,
+      "mean": 64.65548145890236,
+      "total": 3232.774072945118
+    },
+    "original_input_visual_tokens": {
+      "max": 124416,
+      "mean": 108566.66,
+      "total": 5428333
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 100
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 20339279360,
+      "mean": 18458801684.48,
+      "total": 922940084224
+    },
+    "prefill_seconds": {
+      "max": 63.032554522156715,
+      "mean": 51.290736357420684,
+      "total": 2564.536817871034
+    },
+    "reduction_seconds": {
+      "max": 0.0,
+      "mean": 0.0,
+      "total": 0.0
+    },
+    "vision_and_embedding_seconds": {
+      "max": 30.51855255663395,
+      "mean": 12.139588414728642,
+      "total": 606.9794207364321
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "attempt": "attempt_20261218T174905_448392Z",
+  "count": 100,
+  "metric": "sample_accuracy_and_weighted_population_estimate",
+  "output_cutoffs": 0,
+  "population_estimates": {
+    "estimator": "Horvitz_Thompson_known_population_total",
+    "fresh_w8_full_population_validated": false,
+    "population_questions": 1800,
+    "projected_model_seconds": 27671.742540970445,
+    "projected_request_seconds": 62184.8604952544,
+    "sample_accuracy_percent": 53.0,
+    "sampled_questions": 100,
+    "subset_identity": "28fa1ee9aba6330911be07b2ac55892a4fa58961709cbbe444d6aa6e5c0ceec5",
+    "weighted_estimated_accuracy_percent": 53.0
+  },
+  "quality_pass": false,
+  "restored_rows": 0,
+  "sample_identity": "4faefc581ca24e79358d14f1964ac2f6e684cf608c6d4ffdebfa0422cf3a9adb",
+  "score_percent": 53.0,
+  "sha256": {
+    "GPU_GO": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GPU_READY": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset.json": "7b8595e9077cc313adfbdec612f6a15e245e4f05279c67d0a8ec67aff0818dc8",
+    "events.jsonl": "1d68b94bebb210246a8bd798daf2091c89fedadbf55e68d0d1bd1a54d83f8130",
+    "exit.json": "4db185efbd4a49f7e3e56c19eba1c8ed0fa4bf0e8852befc5593a8288a681f31",
+    "heartbeat.json": "d1cb6bd9dca8347eb35e20da584d342e8e53cc4a06a2e936f96cafbaceabfe49",
+    "job.json": "4cebe1dd1932074f1f22e5f30ebfcc9e1cdd696c7f0e753b294c7636c1bb6881",
+    "private.jsonl": "8ff0c59cbe0d11faaaf69589f45fdd96e9bfda887353dbd761172bd83f5551d4",
+    "progress.log": "aa2341d43e6fda6efd1a72b7546cb20e4a526821a2a6a703fe364cb46d954ad4",
+    "results.json": "3a85e1ffa5ee1438e47eccb600be7ecd2642a12695a819803a081f2bb188eba8",
+    "runtime.json": "7566c033491056295ae8c90f376dc6398d6513f6df5d225cdb8f5555f0bc5658",
+    "samples.jsonl": "d487911cb681f4be838504b0b123b186310d6ca726df70a05f9d256fb2332316",
+    "scoring_numeric.jsonl": "3f18e74ab5c40ec5358fdc149ae2d907e9c60fa05b89b683d8d21b8b07c810aa",
+    "status.json": "71349c76e520b4e455180fe29b0a85ff9dfb9dc025a280c274d53bb220d535eb",
+    "telemetry.jsonl": "81b0564a618644e52473711ebe301ca169955cd83480582503e0ef928c62613d",
+    "validated.json": "60d4724b88f9c1b04f721b1ec3245e21ceae6ecaea5737c8b25ebee6b2b99285",
+    "video_inputs.jsonl": "eacb16268044297da7f1f347da016db8d2c075e7b1a788fb13c83d60e52f00a0"
+  },
+  "telemetry": {
+    "actual_retention": 0.09999964398684888,
+    "decode_recompute_token_layer_workload": {
+      "max": 0,
+      "mean": 0.0,
+      "total": 0
+    },
+    "decode_seconds": {
+      "max": 0.05215751379728317,
+      "mean": 0.03647005386650562,
+      "total": 3.6470053866505623
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 10.027775200704733
+    },
+    "input_text_tokens": {
+      "max": 8728,
+      "mean": 3012.5,
+      "total": 301250
+    },
+    "input_visual_tokens": {
+      "max": 12528,
+      "mean": 7864.85,
+      "total": 786485
+    },
+    "model_seconds": {
+      "max": 33.47083577513695,
+      "mean": 15.373190300539136,
+      "total": 1537.3190300539136
+    },
+    "original_input_visual_tokens": {
+      "max": 125280,
+      "mean": 78648.78,
+      "total": 7864878
+    },
+    "output_text_tokens": {
+      "max": 2,
+      "mean": 2.0,
+      "total": 200
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 6190524928,
+      "mean": 4946913290.24,
+      "total": 494691329024
+    },
+    "prefill_seconds": {
+      "max": 13.376913264393806,
+      "mean": 6.813560562133789,
+      "total": 681.3560562133789
+    },
+    "reduction_seconds": {
+      "max": 0.3626684620976448,
+      "mean": 0.05253939546644688,
+      "total": 5.253939546644688
+    },
+    "selection_calls": {
+      "max": 1,
+      "mean": 1.0,
+      "total": 100
+    },
+    "selector_seconds": {
+      "max": 0.3626684620976448,
+      "mean": 0.05253939546644688,
+      "total": 5.253939546644688
+    },
+    "vision_and_embedding_seconds": {
+      "max": 21.200483448803425,
+      "mean": 7.57339927084744,
+      "total": 757.339927084744
+    }
+  }
+}

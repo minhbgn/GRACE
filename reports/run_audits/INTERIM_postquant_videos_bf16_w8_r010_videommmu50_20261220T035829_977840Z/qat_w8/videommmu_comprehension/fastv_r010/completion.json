@@ -1,0 +1,111 @@
+{
+  "attempt": "attempt_20261218T084521_254652Z",
+  "count": 50,
+  "imported_rows": 50,
+  "metric": "sample_accuracy_and_weighted_population_estimate",
+  "output_cutoffs": 0,
+  "population_estimates": {
+    "estimator": "Horvitz_Thompson_known_population_total",
+    "fresh_w8_full_population_validated": false,
+    "population_questions": 300,
+    "projected_model_seconds": 17892.153725583103,
+    "projected_request_seconds": 60066.00364935398,
+    "sample_accuracy_percent": 14.0,
+    "sampled_questions": 50,
+    "subset_identity": "b494d95f9c81fe5ddea50f6cd4b3ef2f6cc33b4eda34d31b2e5c59580fc34040",
+    "weighted_estimated_accuracy_percent": 13.833333333333334
+  },
+  "quality_pass": false,
+  "restored_rows": 0,
+  "sample_identity": "9866b64a06c2e86e5890ce5804e13a793bd3de765d95e9130aa5bb60d235c985",
+  "score_percent": 14.000000000000002,
+  "sha256": {
+    "GPU_GO": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GPU_READY": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset.json": "a827c29be33a1432b9fb73a28638bdb48d6dbc69db13d41e83ba52c1baee2ec7",
+    "events.jsonl": "c6acccd0cbe8f3dce7913d1dcadef9d168d0103f16dce396011bc4ef7a13879f",
+    "exit.json": "4db185efbd4a49f7e3e56c19eba1c8ed0fa4bf0e8852befc5593a8288a681f31",
+    "heartbeat.json": "cf42d07f89dbcd6e71ebc7b828539f1e645ab43e225bcd304bec596bf1a65d66",
+    "job.json": "ca047433013efa14c608a5400410e09d2689626e1df144e4b325152fc2b11f1b",
+    "private.jsonl": "6a98e080ee5eb7307fac0478a95c61361483b2475b3e588d4547f791be3c83cf",
+    "progress.log": "27cfcd055148e1375d7257ebd9e96e819df23733d15a1df2432af079226ef63e",
+    "results.json": "db1cebbe2d85bcfe08bc52c7c56940f4a48c17449b4614eed721ee7f698daf41",
+    "runtime.json": "520475733119f9ef0077370a33d622ca888edf46b2c163f05fd5fdf960794eb2",
+    "samples.jsonl": "4a8b1da21122c7ddbd62bd1b07445d6045124e5ba9226f792e6dc328a6916bc0",
+    "scoring_numeric.jsonl": "d41c272eab10f6052202d3c16d9178fe35c8880b684b30bc2ae81c0e7122579b",
+    "status.json": "eac79472082b6ab530688fa6fba16aa34de63a3e1266689a42a6ff139fbedbde",
+    "telemetry.jsonl": "317b9a19a531596be8492999a5a4a48e6d78b2cb626db00db8f7ba266ef2e65b",
+    "validated.json": "1ab3f96901e6722a28139f5309d1b7b59be2a398a20aa06bb975ecd58fddd653"
+  },
+  "telemetry": {
+    "actual_retention": 0.0999997221129972,
+    "decode_recompute_token_layer_workload": {
+      "max": 0,
+      "mean": 0.0,
+      "total": 0
+    },
+    "decode_seconds": {
+      "max": 5.503766268491745,
+      "mean": 0.22070672526955604,
+      "total": 11.035336263477802
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 25.399094565047154
+    },
+    "input_text_tokens": {
+      "max": 11292,
+      "mean": 5208.6,
+      "total": 260430
+    },
+    "input_visual_tokens": {
+      "max": 12597,
+      "mean": 11515.44,
+      "total": 575772
+    },
+    "model_seconds": {
+      "max": 138.90440291166306,
+      "mean": 59.601428820639846,
+      "total": 2980.0714410319924
+    },
+    "original_input_visual_tokens": {
+      "max": 125970,
+      "mean": 115154.72,
+      "total": 5757736
+    },
+    "output_text_tokens": {
+      "max": 133,
+      "mean": 6.4,
+      "total": 320
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 6452921856,
+      "mean": 5967258951.68,
+      "total": 298362947584
+    },
+    "prefill_seconds": {
+      "max": 18.253480590879917,
+      "mean": 13.803179687857629,
+      "total": 690.1589843928814
+    },
+    "reduction_seconds": {
+      "max": 0.8432951346039772,
+      "mean": 0.4267977252602577,
+      "total": 21.339886263012886
+    },
+    "selection_calls": {
+      "max": 1,
+      "mean": 1.0,
+      "total": 50
+    },
+    "selector_seconds": {
+      "max": 0.8432951346039772,
+      "mean": 0.4267977252602577,
+      "total": 21.339886263012886
+    },
+    "vision_and_embedding_seconds": {
+      "max": 121.56212664395571,
+      "mean": 42.893876527249816,
+      "total": 2144.6938263624907
+    }
+  }
+}

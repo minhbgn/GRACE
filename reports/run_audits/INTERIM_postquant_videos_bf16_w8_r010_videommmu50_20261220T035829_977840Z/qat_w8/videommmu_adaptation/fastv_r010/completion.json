@@ -1,0 +1,111 @@
+{
+  "attempt": "attempt_20261218T143451_125587Z",
+  "count": 50,
+  "metric": "sample_accuracy_and_weighted_population_estimate",
+  "output_cutoffs": 2,
+  "population_estimates": {
+    "estimator": "Horvitz_Thompson_known_population_total",
+    "fresh_w8_full_population_validated": false,
+    "population_questions": 300,
+    "projected_model_seconds": 7821.670992815493,
+    "projected_request_seconds": 24205.452731546764,
+    "sample_accuracy_percent": 32.0,
+    "sampled_questions": 50,
+    "subset_identity": "7846c43dadaed311e521fa4fec907415cc5f839504213dd49a2cad8801c20c5a",
+    "weighted_estimated_accuracy_percent": 31.599999999999987
+  },
+  "quality_pass": false,
+  "restored_rows": 0,
+  "sample_identity": "7396b4f1b36d82be77c8afa2b151701ee693e65672dbf03305373c653f13f4cd",
+  "score_percent": 32.0,
+  "sha256": {
+    "GPU_GO": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GPU_READY": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dataset.json": "3126e1732abca76e70e751faf81d4cffede6a15bcc2ef2f3ba971525bc3c6bc7",
+    "events.jsonl": "648a0034e6b26cbc9ced07a46c3dd6025cb2177a5333d69664f622ed6e679fd0",
+    "exit.json": "4db185efbd4a49f7e3e56c19eba1c8ed0fa4bf0e8852befc5593a8288a681f31",
+    "heartbeat.json": "d8f9f46b72a0145a11f1275f75253874b661a8f9f702bf05c661215d261f77eb",
+    "job.json": "4d327717d41af4a16b06ff94393fac1129af5c5b3b521aba13de8a431f1a9f4a",
+    "private.jsonl": "40e4173cc95d42dc72a00de63b0f078e3468ea30ae5a69dd748bd1bc4c41bc65",
+    "progress.log": "256fd343aacbd286f286bfe0578ac7df5147d0bcf88aa52ccd85ecfcab355caf",
+    "results.json": "74c8203bb443d875f319bfa15c385fd36e51feb8bf3984473555bce01b14e25b",
+    "runtime.json": "ee18275d64043ecb8b0e5b9cdce58a4de0c8b5bb58150d74bf61a3a2062608f9",
+    "samples.jsonl": "d8c12fb1d24f960e2424fc5bf5403670a6803bac28c4496d9cc829fefdf1a68c",
+    "scoring_numeric.jsonl": "b6c5592743fa04f22a61a82a0a68b865c998b295c98d81b0ec247f17bb414359",
+    "status.json": "bbb9401faff72e9e78f38c2386e6838f4792da34b0b9e7fceb54501292c6811b",
+    "telemetry.jsonl": "1ab4de8abbc9f9019f8975130acb2d158be92cd2be9768855a6a4fbb1215f9e1",
+    "validated.json": "542d5ea1064362b051bf5464e77f001203f650e1e479ffc6ba3e0d5056efd4c8",
+    "video_inputs.jsonl": "5021ba6ff2a2c5f6bbea0e8e08f7f4b58aba95e5c1d1cd4fd7f3c882dcceaf56"
+  },
+  "telemetry": {
+    "actual_retention": 0.10000017516754776,
+    "decode_recompute_token_layer_workload": {
+      "max": 0,
+      "mean": 0.0,
+      "total": 0
+    },
+    "decode_seconds": {
+      "max": 9.63551702350378,
+      "mean": 0.4615990735590458,
+      "total": 23.07995367795229
+    },
+    "fixed_output_profile": {
+      "mean_seconds": 26.751811688145
+    },
+    "input_text_tokens": {
+      "max": 12660,
+      "mean": 5086.9,
+      "total": 254345
+    },
+    "input_visual_tokens": {
+      "max": 12442,
+      "mean": 11417.66,
+      "total": 570883
+    },
+    "model_seconds": {
+      "max": 43.367323867976665,
+      "mean": 26.199635510742663,
+      "total": 1309.9817755371332
+    },
+    "original_input_visual_tokens": {
+      "max": 124416,
+      "mean": 114176.4,
+      "total": 5708820
+    },
+    "output_text_tokens": {
+      "max": 256,
+      "mean": 13.5,
+      "total": 675
+    },
+    "peak_gpu_allocated_bytes": {
+      "max": 6555767808,
+      "mean": 5929178613.76,
+      "total": 296458930688
+    },
+    "prefill_seconds": {
+      "max": 13.510532073676586,
+      "mean": 10.927341574728489,
+      "total": 546.3670787364244
+    },
+    "reduction_seconds": {
+      "max": 0.34575706720352173,
+      "mean": 0.0814261195063591,
+      "total": 4.071305975317955
+    },
+    "selection_calls": {
+      "max": 1,
+      "mean": 1.0,
+      "total": 50
+    },
+    "selector_seconds": {
+      "max": 0.34575706720352173,
+      "mean": 0.0814261195063591,
+      "total": 4.071305975317955
+    },
+    "vision_and_embedding_seconds": {
+      "max": 29.411919124424458,
+      "mean": 13.277293650358915,
+      "total": 663.8646825179458
+    }
+  }
+}

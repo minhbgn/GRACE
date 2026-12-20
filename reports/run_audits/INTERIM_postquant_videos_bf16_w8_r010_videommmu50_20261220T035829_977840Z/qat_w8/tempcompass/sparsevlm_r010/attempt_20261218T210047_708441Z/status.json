@@ -1,0 +1,18 @@
+{
+  "active_stage": "worker_complete",
+  "completed": 600,
+  "elapsed_seconds": 871.4125227928162,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797628520.9126332,
+  "method": "sparsevlm",
+  "pid": 1398362,
+  "processing_seconds": 803.131509296596,
+  "stage": "worker_complete",
+  "started_unix": 1797627649.5001104,
+  "status": "completed",
+  "suite": "tempcompass",
+  "time_unix": 1797628520.9126332,
+  "total": 600,
+  "warnings": 1
+}

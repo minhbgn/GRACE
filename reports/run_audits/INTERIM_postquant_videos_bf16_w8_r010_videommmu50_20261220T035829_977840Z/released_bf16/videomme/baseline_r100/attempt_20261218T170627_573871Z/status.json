@@ -1,0 +1,18 @@
+{
+  "active_stage": "worker_complete",
+  "completed": 100,
+  "elapsed_seconds": 6471.827310562134,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797620061.3601632,
+  "method": "baseline",
+  "pid": 1197918,
+  "processing_seconds": 6149.080632373691,
+  "stage": "worker_complete",
+  "started_unix": 1797613589.5328526,
+  "status": "completed",
+  "suite": "videomme",
+  "time_unix": 1797620061.3601632,
+  "total": 100,
+  "warnings": 1
+}

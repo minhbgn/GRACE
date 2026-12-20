@@ -1,0 +1,18 @@
+{
+  "active_stage": "worker_complete",
+  "completed": 600,
+  "elapsed_seconds": 919.0039312839508,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797626710.1413505,
+  "method": "dart",
+  "pid": 1370265,
+  "processing_seconds": 827.8499642089009,
+  "stage": "worker_complete",
+  "started_unix": 1797625791.1374192,
+  "status": "completed",
+  "suite": "tempcompass",
+  "time_unix": 1797626710.1413505,
+  "total": 600,
+  "warnings": 1
+}

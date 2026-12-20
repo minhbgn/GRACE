@@ -1,0 +1,18 @@
+{
+  "active_stage": "worker_complete",
+  "completed": 50,
+  "elapsed_seconds": 4617.995340824127,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797613581.250286,
+  "method": "sparsevlm_fixed",
+  "pid": 1147699,
+  "processing_seconds": 4236.864679388702,
+  "stage": "worker_complete",
+  "started_unix": 1797608963.2549453,
+  "status": "completed",
+  "suite": "videommmu_adaptation",
+  "time_unix": 1797613581.250286,
+  "total": 50,
+  "warnings": 2
+}

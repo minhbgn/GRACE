@@ -1,0 +1,18 @@
+{
+  "active_stage": "worker_complete",
+  "completed": 50,
+  "elapsed_seconds": 4462.456090927124,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797608955.336696,
+  "method": "fastv",
+  "pid": 1098053,
+  "processing_seconds": 4100.7997020334005,
+  "stage": "worker_complete",
+  "started_unix": 1797604492.880605,
+  "status": "completed",
+  "suite": "videommmu_adaptation",
+  "time_unix": 1797608955.336696,
+  "total": 50,
+  "warnings": 3
+}

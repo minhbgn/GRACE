@@ -1,0 +1,18 @@
+{
+  "active_stage": "worker_complete",
+  "completed": 50,
+  "elapsed_seconds": 4702.701239347458,
+  "errors": 0,
+  "eta_seconds": 0.0,
+  "last_progress_unix": 1797611674.4126966,
+  "method": "dart",
+  "pid": 1124829,
+  "processing_seconds": 4321.219963036478,
+  "stage": "worker_complete",
+  "started_unix": 1797606971.7114573,
+  "status": "completed",
+  "suite": "videommmu_adaptation",
+  "time_unix": 1797611674.4126966,
+  "total": 50,
+  "warnings": 5
+}
