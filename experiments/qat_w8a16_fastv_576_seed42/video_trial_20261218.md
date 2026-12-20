@@ -1,5 +1,37 @@
 # Video inference pilot · 18 December 2026
 
+## EXP-020 · Lookahead GPU result · 20 December 2026
+
+The recovered user-supplied summary supersedes the incomplete console excerpt below. The worker exited with status 0 after 1,744.10 s of a 3,600 s budget. **Keep one-request lookahead as a candidate.** Both orders improved throughput. The four questions cross suite boundaries, so the gain for a production queue remains open.
+
+| Method | Serial → lookahead questions per GPU-hour | Paired speedup range | Mean four-question window | Peak allocated / reserved GiB on both sides |
+|---|---:|---:|---:|---:|
+| Released BF16 SFT | 88.75 → 105.29 | 1.1843–1.1884× | 162.25 → 136.76 s | 19.06 / 22.08 |
+| Packed W8A16 static FastV, 10% | 141.61 → 160.20 | 1.1283–1.1343× | 101.69 → 89.89 s | 5.99 / 6.47 |
+
+Each method had two paired, unscored windows per side, four fresh answers per window. Rates are medians. For each side I recovered both window times as 14,400 divided by the reported extreme hourly rates. Mean elapsed time fell 15.7% and 11.6%, respectively. Measured model time summed across the four questions increased slightly, from 115.78 to 116.19 s and 55.88 to 56.59 s. The benefit came from overlapping CPU work with inference.
+
+| Source index in processing order | BF16 mean request seconds, serial → lookahead | FastV mean request seconds, serial → lookahead |
+|---|---:|---:|
+| TempCompass 0 | 0.575 → 0.599 | 0.543 → 0.572 |
+| TempCompass 21 | 1.516 → 1.250 | 1.557 → 1.289 |
+| VideoMME 14 | 32.965 → 32.241 | 19.547 → 19.312 |
+| Video-MMMU comprehension 172 | 127.032 → 102.517 | 79.879 → 68.517 |
+
+Request timing starts when the consumer asks for the prepared clip. The last request accounts for about 96% of each window's time saving. VideoMME 14 gave the CPU about 24.72 s of BF16 model time or 11.89 s of FastV model time to prepare the last clip. The first request had no prior inference to overlap. Test consecutive clips within a suite before projecting to the 850-question screen. The model outputs here were checked for agreement, with no accuracy scoring.
+
+**Evidence scope.** The supplied file lists 24 files and contains the exit record and output of the [validated summary](../../evaluation/audits/export_video_trial.py). Its SHA-256 is `5c6ac66c021b4cc306b4918c9e8859c8e622e211f51da9a192517acdad3e07b9`. The exit record reports clean GRACE `a0ec0ac`, six CPU cores, 17.01 GiB peak host RSS against 48 GiB and 22.60 GiB sampled whole-device peak. RSS is cumulative. The A100 and runtime requirements are in the original protocol below. Device details, actual kernel timings and individual parity records are absent from the pasted summary.
+
+Local review at Distillation `37a369a` with existing edits, GRACE `44c43b6` and LLMC `b765ab1` matched all 76 trial source hashes to the reported GRACE revision. The per-question distributions, paired ratios and peak deltas reconcile. The summary command requires successful server-side validation including generated IDs, selection, KV and packed arithmetic. Local review has not verified the private receipts or the curated bundle. Export the existing attempt `lookahead_gpu_20261220T082603Z` before changing source. No rerun is needed for collection.
+
+## 20 December 2026 · User-provided terminal output
+
+The plan's source digest `9a1f968145b4bf3e499cbf034c71b73cfb37d1092a4dc7130f702fabddfe4228` matches the local trial sources at GRACE `44c43b6`. The console for `lookahead_inputs_20261220T082603Z` ended with `input_pairs = 8`. This supports matching real CPU inputs on the four fixtures for both model paths. The private receipt has not been independently inspected here.
+
+The supplied `lookahead_gpu_20261220T082603Z` excerpt ends mid-line during the Video-MMMU adaptation preflight. The harness returns a fixed A for every request at that stage. GPU execution, parity, memory and speedup remain unconfirmed. Inspect the existing attempt before considering a retry. The separate [pre-optimization report](video_r010_results_20261220.md) covers the completed non-dynamic screen.
+
+## Original pilot scope
+
 **The 10% queue and answer import stay on hold.** This is a diagnostic for choosing the next experiment. It cannot dispatch a benchmark, create a scoring gate, import an answer or resume an interrupted attempt. Preserve both old queues. Review the failed BF16 attempt privately using the [recovery notes](video_r010_run.md#historical-recovery-for-the-larger-queue--18-december-2026).
 
 The [runner](../../evaluation/runners/run_video_trial.py) implements `grace_video_execution_trial_v1` separately from the frozen evaluator. Start with **lookahead**. It keeps the original input builder, arithmetic and decoder. It gives a single background thread its own processor and at most one future request. The consumer owns CUDA, ordering and output. A completed producer exception is raised when its request comes due. A consumer failure cancels pending work. Frozen journal decisions have synthetic coverage only. The pilot always generates fresh answers.
