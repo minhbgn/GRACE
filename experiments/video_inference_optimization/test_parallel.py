@@ -141,8 +141,9 @@ class Parallel(unittest.TestCase):
             receipt['files']['exit.json'] = p.audit.sha(folder/'exit.json')
             (folder/'receipt.json').write_bytes(p.audit.encode(receipt))
 
-    def execute(self, phase):
-        args = Namespace(gpus=self.gpus, name='example', candidates=single.DEFAULT, include_lookahead=None,
+    def execute(self, phase, *, previous=None, lookahead=None):
+        args = Namespace(gpus=self.gpus, name='continued' if previous else 'example', candidates=single.DEFAULT,
+                         include_lookahead=lookahead, continue_from=previous,
                          minutes=360, host_gib=48)
         allocation = ({g:workers.device(g, fake_gpu(g)) for g in self.gpus},
                       {'4':list(range(4)), '2':list(range(4,8))}, [])
@@ -151,6 +152,12 @@ class Parallel(unittest.TestCase):
         self.enterContext(patch.object(t,'sources',return_value={'test':p.digest('test')}))
         self.enterContext(patch.object(p,'review',return_value=(None,p.read(p.STATIC/'protocol.json'),None)))
         self.enterContext(patch.object(v,'review'))
+        if lookahead:
+            from experiments.video_inference_optimization.test_validation import simulate_worker
+            self.enterContext(patch.object(single, 'LEGACY', self.folder))
+            with patch.object(single.runner, 'ROOT', self.folder):
+                simulate_worker(Namespace(candidate='lookahead', name=lookahead, action='pilot',
+                                          minutes=60, host_gib=48))
         with patch.object(workers,'allocation',return_value=nullcontext(allocation)), \
                 patch.object(workers,'phase',side_effect=phase):
             parallel.run(args)
@@ -166,6 +173,45 @@ class Parallel(unittest.TestCase):
         (folder/'manifest.json').write_bytes(p.audit.encode(manifest))
         with self.assertRaisesRegex(ValueError,'GPU mismatch'):
             parallel.verify(folder)
+
+    def test_recover_v1_admission_and_verify_combined_bundle(self):
+        # Recreate the previous controller's admission policy and immutable source identities.
+        real_sources = parallel.sources
+        def old_sources():
+            return dict(real_sources(), controller=parallel.V1_CONTROLLER, launcher=single.V1_LAUNCHER)
+        original = single.require_cost
+        def old_admission(costs, name, **_):
+            original(costs, name, legacy=True)
+        with patch.object(parallel, 'CONTRACT', parallel.V1_CONTRACT), \
+                patch.object(parallel, 'sources', side_effect=old_sources), \
+                patch.object(single, 'require_cost', side_effect=old_admission):
+            with self.assertRaisesRegex(ValueError, 'v1 reference CPU time'):
+                self.execute(self.simulate, lookahead='historical')
+        old, = (self.folder/'reports/video_inference_optimization').iterdir()
+        self.assertEqual(parallel.verify(old)['completed_pairs'], 5)
+        root = single.attempt('example')
+        before = {f:p.audit.sha(f) for f in root.rglob('*.json')}
+        dispatched = []
+        def track(root, jobs, action, *args):
+            if action == 'pilot':
+                dispatched.append(tuple(jobs.values()))
+            self.simulate(root, jobs, action, *args)
+        self.execute(track, previous='example')
+        self.assertEqual(dispatched, list(parallel.PAIRS[5:]))
+        self.assertEqual(before, {f:p.audit.sha(f) for f in root.rglob('*.json')})
+        new, = set(old.parent.iterdir())-{old}
+        manifest = parallel.verify(new)
+        self.assertEqual(manifest['status'], 'complete')
+        self.assertEqual(set(manifest['files']), {n+'.json' for n in (*single.DEFAULT, 'lookahead')})
+        self.assertEqual(len(manifest['prior']['receipts']), 10)
+        self.assertNotIn('prior_attempt', manifest)
+        with (root/'reader-pilot'/'fastv.json').open('ab') as stream:
+            stream.write(b' ')
+        with self.assertRaisesRegex(ValueError, 'bytes'):
+            parallel.read_prefix(manifest, 'example')
+        old_state = p.read(root/'result.json')
+        old_state['sources']['supervisor'] = '0'*64
+        self.assertFalse(parallel.valid_sources(old_state))
 
     def test_partial_bundle_and_no_further_dispatch(self):
         actions = []

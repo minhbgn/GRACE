@@ -11,7 +11,9 @@ from evaluation.protocols import postquant_images as p, postquant_videos as v, v
 from evaluation.protocols.postquant_images import require
 from evaluation.runners import run_video_trial as runner
 
-CONTRACT = 'grace_video_inference_optimization_v1'
+CONTRACT = 'grace_video_inference_optimization_v2'
+V1_CONTRACT = 'grace_video_inference_optimization_v1'
+V1_LAUNCHER = '921120537838b0b905bdb309e21911cf0c24bd6c217e18b3fb49968849b044c4'
 HERE = Path(__file__).resolve().parent
 LEGACY = p.EXP / 'outputs/video_trials'
 DEFAULT = ('reader', 'threads-2', 'threads-4', 'indexed-2', 'indexed-4', 'resize-2', 'resize-4',
@@ -76,7 +78,31 @@ def binding(data):
 
 def reference_costs(data):
     ops = data['fastv']['checks'][1]['reference']['kernels']['operators']
-    return {name: ops.get(key, {}).get('cpu_us', 0) for name, key in PROFILE.items()}
+    return {name: ops.get(key, {}) for name, key in PROFILE.items()}
+
+
+def require_cost(costs, name, *, legacy=False):
+    """An observed scope may have only device time. Never sum overlapping clocks."""
+    scope = costs[name]
+    cpu = scope.get('cpu_us')
+    if legacy:
+        require(trial.positive(cpu), 'Missing v1 reference CPU time for '+name)
+        return
+    calls, device = scope.get('calls'), scope.get('device_us', 0)
+    require(type(calls) is int and calls > 0 and
+            all(type(value) in (int, float) and 0 <= value < float('inf') for value in (cpu, device))
+            and (cpu > 0 or device > 0),
+            f'Missing measured reference cost for {name}: {PROFILE[name]} '
+            f'calls={calls}, cpu_us={cpu}, device_us={device}')
+    print(f'{name} reference {PROFILE[name]} calls={calls} cpu_us={cpu:.3f} device_us={device:.3f}',
+          file=sys.stderr, flush=True)
+
+
+def valid_sources(state):
+    expected = sources()
+    if state['contract'] == V1_CONTRACT:
+        expected['launcher'] = V1_LAUNCHER
+    return state['contract'] in (CONTRACT, V1_CONTRACT) and state['sources'] == expected
 
 
 def curated(data):
@@ -110,7 +136,7 @@ def check_report(name, report):
 def verify(folder):
     require(not folder.is_symlink(), 'Symlink bundle')
     manifest = p.read(audit.safe(folder, 'manifest.json'))
-    require(manifest['contract'] == CONTRACT and manifest['sources'] == sources()
+    require(valid_sources(manifest)
             and manifest['quality_pass'] is False and manifest['benchmark_authorized'] is False,
             'Unexpected experiment or source drift')
     names = selection(manifest['candidates'], manifest.get('reviewed_vision_4'))
@@ -141,7 +167,7 @@ def verify(folder):
                 identity, costs = binding(data), reference_costs(data)
             require(identity == binding(data), 'Inconsistent device, model, data or protocol')
             if name in PROFILE:
-                require(trial.positive(costs[name]), 'Missing reference profile')
+                require_cost(costs, name, legacy=manifest['contract'] == V1_CONTRACT)
         for method in t.METHODS:
             summary = data['summary'][method]
             speed = summary['paired_speedup']
@@ -154,7 +180,7 @@ def verify(folder):
 
 def export(root):
     state = p.read(audit.safe(root, 'result.json'))
-    require(state['sources'] == sources(), 'Source drift before export')
+    require(valid_sources(state), 'Source drift before export')
     folder = audit.safe(p.ROOT, Path('reports/video_inference_optimization') / audit.default_bundle_name(root))
     folder.mkdir(parents=True, exist_ok=False)
     files = {}
@@ -214,7 +240,7 @@ def run(args):
         for name in state['candidates']:
             state.update(current=name, phase='admission')
             if name in PROFILE:
-                require(trial.positive(costs[name]), 'Missing measured reference cost for '+name)
+                require_cost(costs, name)
             for action in ('inputs', 'pilot'):
                 state['phase'] = action
                 require(sources() == state['sources'], 'Sources changed between phases')

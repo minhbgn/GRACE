@@ -1,6 +1,7 @@
 """Run the video inference comparisons in pairs on two allocated A100s."""
 import argparse
 import json
+import sys
 from pathlib import Path
 import time
 
@@ -9,7 +10,9 @@ from evaluation.protocols import gpu_job_queue, postquant_images as p, video_tri
 from evaluation.protocols.postquant_images import require
 from experiments.video_inference_optimization import parallel_workers as workers, run_validation as single
 
-CONTRACT = 'grace_video_inference_two_gpu_v1'
+CONTRACT = 'grace_video_inference_two_gpu_v2'
+V1_CONTRACT = 'grace_video_inference_two_gpu_v1'
+V1_CONTROLLER = 'f7170b3f7b0d29dff1e4ac2abcb4f4386a38be934ab3053367bb4283710fffd2'
 # Keep dependent shapes on the same device. Each column has its own reference profile.
 PAIRS = (('reader', 'threads-2'), ('threads-4', 'indexed-2'),
          ('indexed-4', 'resize-2'), ('resize-4', 'vision-buffers'),
@@ -21,6 +24,15 @@ audit = p.audit
 def sources():
     return dict(single.sources(), controller=audit.sha(Path(__file__)),
                 supervisor=audit.sha(Path(workers.__file__)), gpu_queue=audit.sha(Path(gpu_job_queue.__file__)))
+
+
+def valid_sources(state):
+    # Only the two controllers changed since 809a6bd. Require exact historical
+    # hashes for both, and current hashes for every worker and trial dependency.
+    expected = sources()
+    if state['contract'] == V1_CONTRACT:
+        expected.update(controller=V1_CONTROLLER, launcher=single.V1_LAUNCHER)
+    return state['contract'] in (CONTRACT, V1_CONTRACT) and state['sources'] == expected
 
 
 def schedule(gpus, names):
@@ -60,11 +72,50 @@ def check_binding(state, gpu, name, report, bindings):
     pair = next(i for i, jobs in enumerate(state['pairs']) if jobs.get(gpu) == name)
     overlap = report['exit']['paired_compute_samples']
     require(bindings['overlap'].setdefault(pair, overlap) == overlap, 'Inconsistent GPU overlap samples')
-    shared = p.digest([single.input_binding(report), report['device']])
+    inputs = single.input_binding(report)
+    bindings.setdefault('inputs', inputs)
+    shared = p.digest([inputs, report['device']])
     require(bindings.setdefault('shared', shared) == shared, 'Model, data, device type or protocol drift')
     costs = bindings['costs'].setdefault(gpu, single.reference_costs(report))
     if name in single.PROFILE:
-        require(trial.positive(costs[name]), 'Missing measured reference cost for '+name)
+        single.require_cost(costs, name, legacy=state['contract'] == V1_CONTRACT)
+
+
+def read_prefix(state, attempt):
+    """Revalidate the v1 admission failure without editing or rerunning its accepted pairs."""
+    root = single.attempt(attempt)
+    result = audit.safe(root, 'result.json')
+    old = p.read(result)
+    require(old['contract'] == V1_CONTRACT and valid_sources(old), 'Unexpected previous sources')
+    count = old['completed_pairs']
+    require(old['status'] == 'incomplete' and old['phase'] == 'admission' and old['failure_type'] == 'ValueError'
+            and 0 < count < len(old['pairs']) and old['pair'] == count+1
+            and set(old['pairs'][count].values()) <= set(single.PROFILE),
+            'Expected a v1 stop before the KV/mask pair')
+    require(all(state[key] == old[key] for key in ('gpus', 'pairs', 'candidates', 'fixtures', 'methods',
+                'host_gib_per_worker', 'timing', 'quality_pass', 'benchmark_authorized')),
+            'Restore the previous schedule, GPU order and host limit')
+    require(p.read(audit.safe(root, 'allocation.json')) == dict(cpus=old['cpus'], uuid_hashes=old['uuid_hashes']),
+            'Previous allocation drift')
+    bindings = dict(costs={}, overlap={})
+    receipts = {}
+    for jobs in old['pairs'][:count]:
+        for gpu, name in jobs.items():
+            data = single.validate_pair(root, name)
+            check_binding(old, gpu, name, data, bindings)
+            receipts[name] = receipt_identity(data)
+    for gpu, name in old['pairs'][count].items():
+        single.require_cost(bindings['costs'][gpu], name)
+    prior = dict(contract=old['contract'], sources=old['sources'], result_sha256=audit.sha(result),
+                 checkouts=old['checkouts'], elapsed_seconds=old['elapsed_seconds'], cpus=old['cpus'],
+                 uuid_hashes=old['uuid_hashes'], completed_pairs=count, receipts=receipts)
+    print(f'Validated {len(receipts)} previous comparisons. Next pair {count+1}/{len(old["pairs"])}.',
+          file=sys.stderr, flush=True)
+    return prior, bindings, old['include_lookahead']
+
+
+def receipt_identity(data):
+    return p.digest([data['cpu_evidence'], data['evidence']])
 
 
 def verify(folder):
@@ -73,7 +124,7 @@ def verify(folder):
     total = manifest.stat().st_size
     require(total <= audit.MAX_FILE, 'Oversized manifest')
     state = p.read(manifest)
-    require(state['contract'] == CONTRACT and state['sources'] == sources()
+    require(valid_sources(state)
             and state['timing'] == 'concurrent_independent_workers'
             and state['quality_pass'] is False and state['benchmark_authorized'] is False,
             'Parallel contract or source drift')
@@ -83,6 +134,13 @@ def verify(folder):
     require(pairs == state['pairs'] and type(completed) is int and 0 <= completed <= len(pairs)
             and state['status'] == ('complete' if completed == len(pairs) else 'incomplete'),
             'Invalid parallel coverage')
+    prior = state.get('prior')
+    if prior:
+        count = prior['completed_pairs']
+        require(state['contract'] == CONTRACT and prior['contract'] == V1_CONTRACT and valid_sources(prior)
+                and 0 < count <= completed and prior['uuid_hashes'] == state['uuid_hashes']
+                and set(prior['receipts']) == {n for jobs in pairs[:count] for n in jobs.values()}
+                and audit.HEX.fullmatch(prior['result_sha256']), 'Invalid prior comparison provenance')
     if completed:
         hashes = [state['uuid_hashes'][gpu] for gpu in gpus]
         a, b = [state['cpus'][gpu] for gpu in gpus]
@@ -104,7 +162,11 @@ def verify(folder):
         report = p.read(path)
         single.check_report(name, report)
         if gpu is not None:
-            check_binding(state, gpu, name, report, bindings)
+            if prior and name in prior['receipts']:
+                require(receipt_identity(report) == prior['receipts'][name], 'Previous receipt changed')
+                check_binding(dict(state, cpus=prior['cpus']), gpu, name, report, bindings)
+            else:
+                check_binding(state, gpu, name, report, bindings)
         for method, summary in report['summary'].items():
             speed = summary['paired_speedup']
             print(f"{'GPU '+gpu if gpu else 'prior'} {name:16} {method:8} "
@@ -117,7 +179,7 @@ def verify(folder):
 
 def export(root):
     state = p.read(audit.safe(root, 'result.json'))
-    require(state['contract'] == CONTRACT and state['sources'] == sources(), 'Source drift before export')
+    require(valid_sources(state), 'Source drift before export')
     folder = audit.safe(p.ROOT, Path('reports/video_inference_optimization') / audit.default_bundle_name(root))
     folder.mkdir(parents=True, exist_ok=False)
     files = {}
@@ -130,28 +192,42 @@ def export(root):
             data = trial.read_completed(prior, 'pilot')
         else:
             require(name in single.DEFAULT, 'Unexpected parallel candidate')
-            data = single.validate_pair(root, name)
+            if name in state.get('prior', {}).get('receipts', {}):
+                previous = single.attempt(state['prior_attempt'])
+                require(audit.sha(audit.safe(previous, 'result.json')) == state['prior']['result_sha256'],
+                        'Previous result changed')
+                data = single.validate_pair(previous, name)
+                require(receipt_identity(data) == state['prior']['receipts'][name], 'Previous receipt changed')
+            else:
+                data = single.validate_pair(root, name)
         require(data['protocol']['candidate'] == name, 'Mismatched trial')
         path = folder/(name+'.json')
         t.write(path, single.curated(data))
         files[path.name] = dict(bytes=path.stat().st_size, sha256=audit.sha(path))
+    state.pop('prior_attempt', None)
     t.write(folder/'manifest.json', dict(state, files=files, include_lookahead=bool(state['include_lookahead'])))
     verify(folder)
     print('Review bundle', folder, flush=True)
     return folder
 
 
-def execute(root, state, allocation, deadline):
+def execute(root, state, allocation, deadline, prefix=None):
     devices, cpus, stopped = allocation
     state.update(cpus=cpus, uuid_hashes={g:p.digest(d['uuid']) for g,d in devices.items()})
     t.write(root/'allocation.json', dict(cpus=cpus, uuid_hashes=state['uuid_hashes']))
     bindings = dict(costs={}, overlap={})
     inputs = None
-    for i, jobs in enumerate(state['pairs'], 1):
+    if prefix:
+        prior, bindings = prefix
+        inputs = bindings['inputs']
+        require(prior['uuid_hashes'] == state['uuid_hashes'], 'Restore the original physical GPUs')
+        state.update(prior=prior, completed_pairs=prior['completed_pairs'])
+    start = state['completed_pairs']
+    for i, jobs in enumerate(state['pairs'][start:], start+1):
         state.update(pair=i, phase='admission')
         for gpu, name in jobs.items():
             if name in single.PROFILE:
-                require(trial.positive(bindings['costs'][gpu][name]), 'Missing measured cost for '+name)
+                single.require_cost(bindings['costs'][gpu], name)
         for action in ('inputs', 'pilot'):
             state['phase'] = action
             workers.check_stop(stopped, deadline)
@@ -191,8 +267,14 @@ def run(args):
     for repo, path in [('Distillation', p.ROOT.parent.parent), ('GRACE', p.ROOT), ('LLMC', p.ROOT.parent/'LLMC')]:
         checkout = audit.checkout_identity(path)
         state['checkouts'][repo] = dict(head=checkout['head'], dirty=checkout['dirty'])
-    if args.include_lookahead:
-        prior = trial.read_completed(audit.safe(single.LEGACY, audit.component(args.include_lookahead)), 'pilot')
+    prefix = None
+    if getattr(args, 'continue_from', None):
+        prior, bindings, lookahead = read_prefix(state, args.continue_from)
+        require(not args.include_lookahead or args.include_lookahead == lookahead, 'Lookahead attempt changed')
+        prefix = prior, bindings
+        state.update(prior_attempt=args.continue_from, include_lookahead=lookahead)
+    if state['include_lookahead']:
+        prior = trial.read_completed(audit.safe(single.LEGACY, audit.component(state['include_lookahead'])), 'pilot')
         require(prior['protocol']['candidate'] == 'lookahead', 'Expected original lookahead pilot')
     root = single.attempt(args.name)
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -200,7 +282,7 @@ def run(args):
     t.write(root/'plan.json', state)
     try:
         with workers.allocation(args.gpus, args.host_gib) as allocation:
-            execute(root, state, allocation, started+args.minutes*60)
+            execute(root, state, allocation, started+args.minutes*60, prefix)
     except (Exception, KeyboardInterrupt) as error:
         state['failure_type'] = type(error).__name__
         state['failed_exits'] = {}
@@ -223,6 +305,7 @@ def main():
         sub = commands.add_parser(action)
         sub.add_argument('--gpus', required=True, type=gpu_job_queue.gpu_indices, metavar='INDEX,INDEX')
         sub.add_argument('--host-gib', required=True, type=int, help='Worker RSS limit per GPU')
+        sub.add_argument('--continue-from', metavar='V1_ATTEMPT', help='Verify and carry forward pairs before the v1 KV admission stop')
         sub.add_argument('--candidates', nargs='+', choices=single.DEFAULT, default=single.DEFAULT)
         if action == 'run':
             sub.add_argument('--name', required=True)
@@ -232,7 +315,11 @@ def main():
     commands.add_parser('verify').add_argument('folder', type=Path)
     args = parser.parse_args()
     if args.action == 'plan':
-        print(json.dumps(plan(args), indent=2))
+        state = plan(args)
+        if args.continue_from:
+            state['prior'], _, _ = read_prefix(state, args.continue_from)
+            state['pending_pairs'] = state['pairs'][state['prior']['completed_pairs']:]
+        print(json.dumps(state, indent=2))
     elif args.action == 'run':
         run(args)
     elif args.action == 'verify':

@@ -1,6 +1,8 @@
 # Video inference optimization
 
-**20 December 2026 · Unscored GPU validation**
+**21 December 2026 · Unscored GPU validation**
+
+**For the run that stopped at 10/16 with `Missing measured cost for append-kv`, follow the [pair 6 recovery guide](recovery_20261221.md).** The commands below start a fresh comparison. The recovery guide preserves all five verified pairs and the original lookahead pilot.
 
 The [EXP-020 lookahead pilot](video_trial_20261218.md) passed according to the supplied GPU summary. The last clip explained about 96% of the saving. Keep lookahead as a candidate until we test consecutive clips within a suite. The new [launcher](run_validation.py) can return that existing pilot alongside the remaining comparisons without rerunning it.
 
@@ -8,7 +10,7 @@ One launch can test **16 single changes**. Each gets a fresh serial control, eve
 
 ## Two-GPU run on the asset machine
 
-Use the reviewed, synchronized GRACE checkout while the evaluator is idle. Use the same activated environment, offline lmms-eval v0.7.1 checkout, original smoke gate reports, media and model paths as EXP-020. The existing `BASE_MODEL_DIR` and `QAT_W8_MODEL_DIR` overrides work. Keep the original private trial in place. The plan reads only tracked controls and sources.
+Use the reviewed, synchronized GRACE checkout while the evaluator is idle. Use the same activated environment, offline lmms-eval v0.7.1 checkout, original smoke gate reports, media and model paths as EXP-020. The existing `BASE_MODEL_DIR` and `QAT_W8_MODEL_DIR` overrides work. Keep the original private trial in place. The ordinary plan reads only tracked controls and sources. The recovery plan also reads the previous private receipts.
 
 The [parallel launcher](run_parallel.py) schedules **eight pairs**. Each worker runs one full comparison, including both methods and its own reference, on one GPU. Both input checks must pass before either pilot starts. Both pilots must verify before the next pair. This is independent work on two devices. Each model still handles one clip at a time.
 
@@ -99,7 +101,7 @@ For a smaller allocation, append e.g. `--candidates vision-buffers features boun
 | 13–14 | `prefill-1024`, `prefill-2048` | Larger decoder chunks against 512, with vision fixed |
 | 15–16 | `vision-2`, `vision-4` | Multiple temporal groups per call against one, with 512-position prefill |
 
-- The first completed FastV serial profile on each device must show positive measured CPU time for `DynamicLayer.update` before append-KV and `chunk_attention_mask` before mask reuse. Include an earlier comparison when selecting either. This qualifies a diagnostic only. Inspect the operator times before attributing a speedup. The boundary and mask switches affect FastV only. BF16 is an unchanged control for those rows.
+- The first completed FastV serial profile on each device must show calls and positive CPU or device time for `DynamicLayer.update` before append-KV and `chunk_attention_mask` before mask reuse. Include an earlier comparison when selecting either. This qualifies a diagnostic only. Inspect the CPU and device times separately before attributing a speedup. The boundary and mask switches affect FastV only. BF16 is an unchanged control for those rows.
 - Include 1,024 before 2,048 and two groups before four. A smaller setting must pass before the next size runs. Shape changes are last because earlier BF16 cross-shape comparisons showed drift.
 - **Eight groups require review.** Inspect four-group parity, allocation, reserved VRAM and sampled device usage first. Only after reviewing headroom and approving a new budget, use a fresh single-GPU run with `--candidates vision-8 --reviewed-vision-4 PREVIOUS_RUN_NAME`. The launcher verifies the prior CPU and GPU receipts. The operator judges the available margin.
 - Multiple clips on one GPU, shared media caches, storage staging and hardware decoding still depend on measured bottlenecks, aggregate budgets or dependency approval. Testing all reducers, within-suite lookahead, combinations and adopting changes for scoring are separate decisions.

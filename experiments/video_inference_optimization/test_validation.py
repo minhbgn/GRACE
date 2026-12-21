@@ -34,7 +34,10 @@ def simulate_worker(args):
                     packed_vs_fp32=dict(passed=True)) for n in [chunk]*(3455//chunk)+[3455%chunk, 1]]
                    for i in range(196)}
         t.write(root/'arithmetic.json', records)
-        operators = {key:dict(calls=1, cpu_us=1.) for key in (*run.PROFILE.values(), 'aten::_scaled_dot_product_test')}
+        # Match the observed server profile, including zero CPU time on an active KV scope.
+        operators = {'trial.DynamicLayer.update': dict(calls=94, cpu_us=0, device_us=5113.823000000091),
+                     'trial.chunk_attention_mask': dict(calls=66, cpu_us=31848.136, device_us=856.707),
+                     'aten::_scaled_dot_product_test': dict(calls=1, cpu_us=1.)}
         for method in t.METHODS:
             rows, checks, rounds = [], [], []
             for i, case in enumerate(spec['cases']):
@@ -164,9 +167,23 @@ class Validation(unittest.TestCase):
             run.phase(self.args, 'reader', 'pilot', 9000)
             self.assertEqual(call.call_args.args[0].minutes, 60)
 
+    def test_profile_time_requires_calls_and_a_real_measurement(self):
+        def check(**scope):
+            run.require_cost({'append-kv':scope}, 'append-kv')
+        check(calls=94, cpu_us=0, device_us=5113.823000000091)
+        check(calls=94, cpu_us=2, device_us=0)
+        for invalid in ({}, dict(calls=0, cpu_us=0, device_us=123), dict(calls=True, cpu_us=1),
+                        dict(calls=94, cpu_us=0, device_us=0), dict(calls=94, cpu_us=0),
+                        dict(calls=94, cpu_us=1, device_us=-1), dict(calls=94, cpu_us=0, device_us=float('inf')),
+                        dict(calls=94, cpu_us=float('nan'), device_us=123)):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, 'reference cost'):
+                check(**invalid)
+        with self.assertRaisesRegex(ValueError, 'v1'):
+            run.require_cost({'append-kv':dict(calls=94, cpu_us=0, device_us=5113.)}, 'append-kv', legacy=True)
+
     def test_unmeasured_cost_blocks_dependent_trial(self):
         with patch.object(run.runner, 'supervise', side_effect=simulate_worker) as call, \
-                patch.object(run, 'reference_costs', return_value={'mask':0}):
+                patch.object(run, 'reference_costs', return_value={'mask':dict(calls=66, cpu_us=0, device_us=0)}):
             with self.assertRaisesRegex(ValueError, 'reference cost'):
                 run.run(self.args)
             self.assertEqual(call.call_count, 2)
