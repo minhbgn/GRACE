@@ -18,8 +18,9 @@ GIB = 1024**3
 
 def sources():
     extra = ('protocols/video_trial', 'protocols/video_trial_inputs', 'protocols/video_trial_runtime',
-             'tests/check_video_trial', 'runners/run_video_trial', 'audits/export_video_trial',
-             'protocols/video_protocol', 'workers/video_runtime', 'audits/export_run_audit')
+             'protocols/video_trial_profile', 'tests/check_video_trial', 'runners/run_video_trial',
+             'audits/export_video_trial', 'protocols/video_protocol', 'workers/video_runtime',
+             'audits/export_run_audit')
     return p.sources(followup=True) | v.sources() | {
         f'evaluation/{name}.py': p.audit.sha(p.ROOT / f'evaluation/{name}.py') for name in extra}
 

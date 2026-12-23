@@ -1,8 +1,12 @@
 # Video inference optimization
 
-**21 December 2026 · Unscored GPU validation**
+**23 December 2026 · Unscored GPU validation**
 
-**For the run that stopped at 10/16 with `Missing measured cost for append-kv`, follow the [pair 6 recovery guide](recovery_20261221.md).** The commands below start a fresh comparison. The recovery guide preserves all five verified pairs and the original lookahead pilot.
+The [comparison review](review_20261223.md) covers 12 completed changes and the separate lookahead pilot. Prioritize GPU-resident features and Decord threads for isolated tests. Pair 7 failed both parity checks and pair 8 was blocked. The pair 6 recovery is complete. No changes have been promoted to scoring.
+
+The [pair 6 recovery guide](recovery_20261221.md) documents the historical stop at 10/16. Its continuation only applies to the original admission failure. The commands below start a fresh comparison.
+
+**Profiler update, 23 December.** Both v3 launchers preserve [separate CPU and CUDA rows](#reading-operator-times-in-v3). No rerun of EXP-020 or EXP-021 is needed for this change.
 
 The [EXP-020 lookahead pilot](video_trial_20261218.md) passed according to the supplied GPU summary. The last clip explained about 96% of the saving. Keep lookahead as a candidate until we test consecutive clips within a suite. The new [launcher](run_validation.py) can return that existing pilot alongside the remaining comparisons without rerunning it.
 
@@ -127,15 +131,44 @@ python -B -m experiments.video_inference_optimization.run_validation verify \
 
 Verification checks inventory, hashes, source bindings, paired evidence and recomputed summaries, then prints the speedup range and memory changes. Check the final status and count. A valid partial transfer remains incomplete. Verification cannot inspect absent raw media, weights, predictions or private arithmetic records.
 
+## Reading operator times in v3
+
+The [collector](../../evaluation/protocols/video_trial_profile.py) keeps every matching PyTorch `key_averages()` entry under `operators[operation].rows.cpu` or `.rows.cuda`. Earlier versions overwrote same-name entries in iteration order. A CUDA entry could replace a CPU scope and leave `cpu_us=0`. The old summaries cannot establish which rows existed or recover discarded host timings.
+
+| Field | Interpretation |
+|---|---|
+| `calls` | Host calls when CPU rows exist, otherwise the CUDA count. The two counts can differ. |
+| `cpu_us` | Inclusive CPU scope time. Check `rows.cpu` for missing events. A zero cannot establish zero host cost. |
+| `device_us` | Device time attributed to CPU scopes when positive, otherwise the CUDA rows' device time. The two views can cover the same work. |
+
+Rows retain counts, both clocks and the annotation and legacy flags. The verifier recomputes the three summary fields from the rows. A missing or zero host time for a trial scope prints a warning in the private worker log. The measured-cost condition still requires calls and positive time on at least one clock. Keep nested scopes separate. Report speedups from the alternating natural-EOS windows, which run outside the profiler.
+
+On the next approved pilot, check the existing TempCompass 21 receipt from GRACE. Set `run` and `candidate` to the new attempt and comparison names. This inspection uses no GPU.
+
+```bash
+python -B - "experiments/video_inference_optimization/outputs/$run/$candidate-pilot/fastv-fixed-1.json" <<'PY'
+import json, pathlib, sys
+ops = json.loads(pathlib.Path(sys.argv[1]).read_text())['reference']['kernels']['operators']
+for key in ('trial.DynamicLayer.update', 'trial.QATW8Linear.forward', 'trial.chunk_attention_mask'):
+    op = ops[key]
+    print(key, op['calls'], op['cpu_us'], op['device_us'], op['rows'])
+PY
+```
+
+Expect positive host times for captured CPU scopes. CUDA rows can be empty when PyTorch attributes GPU work to the CPU entry. If host times remain zero, check whether the CPU row exists before using those costs to prioritize optimization.
+
 ## Implementation and local checks
 
-The experiment owns the launcher, documentation, tests and new attempts. The [protocol](../../evaluation/protocols/video_trial.py), [input builder](../../evaluation/protocols/video_trial_inputs.py), [runtime](../../evaluation/protocols/video_trial_runtime.py), [validator and exporter](../../evaluation/audits/export_video_trial.py) and frozen W8 configuration stay at their source-bound paths. This preserves the original 76-file digest and permits the EXP-020 export. Historical scoring reports, smoke inputs and the shared Triton cache remain in their original locations.
+Both v3 launchers bind the [protocol](../../evaluation/protocols/video_trial.py) and the new collector to the trial source digest. The [validator](../../evaluation/audits/export_video_trial.py) checks v1/v2 reports against the historical file hashes and still accepts the separate EXP-020 lookahead control. Use the matching original checkout for private re-exports or the historical v1 recovery. A fresh comparison cannot resume across profiler versions. Historical reports, scoring and the shared Triton cache are unchanged.
 
 ```bash
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -B -m unittest -v \
   experiments.video_inference_optimization.test_parallel \
-  experiments.video_inference_optimization.test_validation evaluation.tests.test_video_trial
+  experiments.video_inference_optimization.test_validation \
+  evaluation.tests.test_video_trial_profile evaluation.tests.test_video_trial
 ```
+
+On 23 December, all 29 checks passed with Python 3.12.14, Torch 2.14.1+cpu and Transformers 5.9.0. The three profiler regressions also passed on Torch 2.5.1+cpu using synthetic CUDA events. A live CPU trace captured all 94 annotated calls with positive host time. Both v3 plans passed and the verified historical review reproduced the same CSV byte for byte. Live CUDA attribution remains unverified.
 
 The two-GPU addition started at Distillation `df8820c`, GRACE `c6e2a86` and LLMC `b765ab1`. Seven additional CPU tests passed. They exercised two simultaneous spawned processes with simulated GPU status, separate CPU and CUDA visibility settings, peer cancellation, memory admission, deadlines, GPU identity changes and full and partial bundle verification. The dry run checked all eight pairs. Actual GPU overlap, timing, device mapping and host pressure remain to be measured.
 

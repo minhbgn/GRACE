@@ -8,8 +8,30 @@ import statistics
 from evaluation.protocols import postquant_images as p, postquant_videos as v
 from evaluation.protocols.postquant_images import require
 from evaluation.protocols import video_trial as t
+from evaluation.protocols.video_trial_profile import summarize
 
 audit = p.audit
+PROFILE_SOURCE = 'evaluation/protocols/video_trial_profile.py'
+
+# EXP-020 and EXP-021 v1/v2 shared these exact files. Rebuild the old
+# source map from the current dependencies so unrelated drift still fails.
+PRE_PROFILE = {
+    'evaluation/protocols/video_trial.py': '3ecd9805cd8b724d1a296aa11c3268bc1301d5e5e6847cdfc750309adb2d4e53',
+    'evaluation/tests/check_video_trial.py': '2fdf8dc2cfe853600ce034305951136b767efd49533f170ea3fde49c143ea52f',
+    'evaluation/audits/export_video_trial.py': '5487e18bbf8d9583732574695f49550e6c45146f002c8dadef5ff4ac854f3bab',
+}
+
+
+def previous_sources(current):
+    return {key: PRE_PROFILE.get(key, value) for key, value in current.items() if key != PROFILE_SOURCE}
+
+
+def expected_protocol(candidate, spec, *, historical=False):
+    expected = t.protocol(candidate, v.screen(p.read(p.STATIC/'protocol.json')))
+    # The prior lookahead pilot is a separate control, never a cost reference.
+    if historical or (candidate == 'lookahead' and spec['sources'] != expected['sources']):
+        expected['sources'] = previous_sources(expected['sources'])
+    return expected
 
 
 def positive(number):
@@ -42,6 +64,9 @@ def validate_method(method, result, spec, limit):
             require(row['output_text_tokens'] == 2, 'Wrong fixed output')
             if i == 1:
                 kernels = row['kernels']
+                if PROFILE_SOURCE in spec['sources']:
+                    for op in kernels['operators'].values():
+                        require(op == summarize(op.get('rows')), 'Profiler summary drift')
                 require(any(k.startswith('aten::_scaled_dot_product') and positive(value['calls'])
                             for k, value in kernels['operators'].items()) and
                         positive(kernels['transfers']['h2d_count']), 'Missing SDPA/transfer evidence')
@@ -85,7 +110,7 @@ def read_completed(root, action):
     require(status['status'] == 0 and 0 < status['elapsed'] <= status['seconds_allowed'] <= 3600
             and 0 < status['host_peak'] <= status['host_limit'], 'Failed or over-budget trial')
     spec = result['protocol']
-    base = t.protocol(spec['candidate'], v.screen(p.read(p.STATIC/'protocol.json')))
+    base = expected_protocol(spec['candidate'], spec)
     require(all(spec[k] == val for k, val in base.items()) and all(audit.HEX.fullmatch(spec[k])
             for k in ('preflight', 'bf16', 'w8', 'policy', 'parent_gate')), 'Trial protocol or source drift')
     validate_inputs(result['inputs'])

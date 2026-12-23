@@ -7,6 +7,7 @@ import torch
 
 from evaluation.protocols import postquant_videos as v
 from evaluation.protocols.postquant_images import digest, require
+from evaluation.protocols.video_trial_profile import collect_operators
 from evaluation.protocols.video_trial_runtime import AppendLayer
 from evaluation.protocols.w8_parity_diagnostics import audit_packed_linears
 
@@ -120,12 +121,11 @@ def kernel_trace(*, cuda=True):
         finally:
             sys.setprofile(None)
     require(not active, 'Unclosed kernel timing scope')
-    operators = {}
-    for item in prof.key_averages():
-        if item.key.startswith(('trial.', 'aten::_scaled_dot_product', 'aten::_flash_attention',
-                                'aten::_efficient_attention', 'aten::cat', 'aten::repeat_interleave')):
-            operators[item.key] = dict(calls=item.count, cpu_us=item.cpu_time_total,
-                                       device_us=item.device_time_total)
+    operators = collect_operators(prof.key_averages())
+    for name, op in operators.items():
+        if name.startswith('trial.') and not op['cpu_us']:
+            print(f'No positive CPU time for {name} (CPU rows {len(op["rows"]["cpu"])}, '
+                  f'CUDA rows {len(op["rows"]["cuda"])})', file=sys.stderr, flush=True)
     require(any(k.startswith('aten::_scaled_dot_product') for k in operators), 'No SDPA backend observed')
     if cuda:
         require(any(item.device_type == torch.autograd.DeviceType.CUDA for item in prof.events()),

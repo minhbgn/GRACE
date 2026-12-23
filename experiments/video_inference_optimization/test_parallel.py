@@ -149,7 +149,10 @@ class Parallel(unittest.TestCase):
                       {'4':list(range(4)), '2':list(range(4,8))}, [])
         for target, attr, value in [(single,'HERE',self.folder), (p,'ROOT',self.folder)]:
             self.enterContext(patch.object(target, attr, value))
-        self.enterContext(patch.object(t,'sources',return_value={'test':p.digest('test')}))
+        dependencies = {'test':p.digest('test')}
+        if not previous and parallel.CONTRACT != parallel.V1_CONTRACT:
+            dependencies[single.trial.PROFILE_SOURCE] = p.digest('new profiler')
+        self.enterContext(patch.object(t, 'sources', return_value=dependencies))
         self.enterContext(patch.object(p,'review',return_value=(None,p.read(p.STATIC/'protocol.json'),None)))
         self.enterContext(patch.object(v,'review'))
         if lookahead:
@@ -189,6 +192,8 @@ class Parallel(unittest.TestCase):
                 self.execute(self.simulate, lookahead='historical')
         old, = (self.folder/'reports/video_inference_optimization').iterdir()
         self.assertEqual(parallel.verify(old)['completed_pairs'], 5)
+        with self.assertRaisesRegex(ValueError, 'Cannot mix profiler versions'):
+            parallel.read_prefix(dict(sources=dict(trial=p.digest('new profiler'))), 'example')
         root = single.attempt('example')
         before = {f:p.audit.sha(f) for f in root.rglob('*.json')}
         dispatched = []

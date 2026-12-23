@@ -10,7 +10,9 @@ from evaluation.protocols import gpu_job_queue, postquant_images as p, video_tri
 from evaluation.protocols.postquant_images import require
 from experiments.video_inference_optimization import parallel_workers as workers, run_validation as single
 
-CONTRACT = 'grace_video_inference_two_gpu_v2'
+CONTRACT = 'grace_video_inference_two_gpu_v3'
+V2_CONTRACT = 'grace_video_inference_two_gpu_v2'
+V2_CONTROLLER = '018c9e0c5735a00e789467b353418348ed72876b30745e065045a178160f7260'
 V1_CONTRACT = 'grace_video_inference_two_gpu_v1'
 V1_CONTROLLER = 'f7170b3f7b0d29dff1e4ac2abcb4f4386a38be934ab3053367bb4283710fffd2'
 # Keep dependent shapes on the same device. Each column has its own reference profile.
@@ -27,12 +29,13 @@ def sources():
 
 
 def valid_sources(state):
-    # Only the two controllers changed since 809a6bd. Require exact historical
-    # hashes for both, and current hashes for every worker and trial dependency.
     expected = sources()
-    if state['contract'] == V1_CONTRACT:
-        expected.update(controller=V1_CONTROLLER, launcher=single.V1_LAUNCHER)
-    return state['contract'] in (CONTRACT, V1_CONTRACT) and state['sources'] == expected
+    if state['contract'] in (V1_CONTRACT, V2_CONTRACT):
+        first = state['contract'] == V1_CONTRACT
+        expected.update(controller=V1_CONTROLLER if first else V2_CONTROLLER,
+                        launcher=single.V1_LAUNCHER if first else single.V2_LAUNCHER,
+                        trial=p.digest(trial.previous_sources(t.sources())))
+    return state['contract'] in (CONTRACT, V1_CONTRACT, V2_CONTRACT) and state['sources'] == expected
 
 
 def schedule(gpus, names):
@@ -87,6 +90,8 @@ def read_prefix(state, attempt):
     result = audit.safe(root, 'result.json')
     old = p.read(result)
     require(old['contract'] == V1_CONTRACT and valid_sources(old), 'Unexpected previous sources')
+    require(old['sources']['trial'] == state['sources']['trial'],
+            'Cannot mix profiler versions. Use the original v2 checkout for v1 recovery.')
     count = old['completed_pairs']
     require(old['status'] == 'incomplete' and old['phase'] == 'admission' and old['failure_type'] == 'ValueError'
             and 0 < count < len(old['pairs']) and old['pair'] == count+1
@@ -137,7 +142,8 @@ def verify(folder):
     prior = state.get('prior')
     if prior:
         count = prior['completed_pairs']
-        require(state['contract'] == CONTRACT and prior['contract'] == V1_CONTRACT and valid_sources(prior)
+        require(state['contract'] in (CONTRACT, V2_CONTRACT) and prior['contract'] == V1_CONTRACT and valid_sources(prior)
+                and prior['sources']['trial'] == state['sources']['trial']
                 and 0 < count <= completed and prior['uuid_hashes'] == state['uuid_hashes']
                 and set(prior['receipts']) == {n for jobs in pairs[:count] for n in jobs.values()}
                 and audit.HEX.fullmatch(prior['result_sha256']), 'Invalid prior comparison provenance')
@@ -160,7 +166,7 @@ def verify(folder):
         require(size <= audit.MAX_FILE and total <= audit.MAX_TOTAL and
                 state['files'][path.name] == dict(bytes=size, sha256=audit.sha(path)), 'Bad transfer size or hash')
         report = p.read(path)
-        single.check_report(name, report)
+        single.check_report(name, report, historical=state['contract'] != CONTRACT)
         if gpu is not None:
             if prior and name in prior['receipts']:
                 require(receipt_identity(report) == prior['receipts'][name], 'Previous receipt changed')
@@ -179,7 +185,8 @@ def verify(folder):
 
 def export(root):
     state = p.read(audit.safe(root, 'result.json'))
-    require(valid_sources(state), 'Source drift before export')
+    require(state['sources'] == sources() and state['contract'] == CONTRACT,
+            'Source drift before export. Use the original checkout for historical attempts.')
     folder = audit.safe(p.ROOT, Path('reports/video_inference_optimization') / audit.default_bundle_name(root))
     folder.mkdir(parents=True, exist_ok=False)
     files = {}

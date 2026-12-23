@@ -11,7 +11,9 @@ from evaluation.protocols import postquant_images as p, postquant_videos as v, v
 from evaluation.protocols.postquant_images import require
 from evaluation.runners import run_video_trial as runner
 
-CONTRACT = 'grace_video_inference_optimization_v2'
+CONTRACT = 'grace_video_inference_optimization_v3'
+V2_CONTRACT = 'grace_video_inference_optimization_v2'
+V2_LAUNCHER = '77b9d25df2862c9abb62eb18f878d4c271f74ebd8227e2752c8c2bd81d9459f4'
 V1_CONTRACT = 'grace_video_inference_optimization_v1'
 V1_LAUNCHER = '921120537838b0b905bdb309e21911cf0c24bd6c217e18b3fb49968849b044c4'
 HERE = Path(__file__).resolve().parent
@@ -100,9 +102,10 @@ def require_cost(costs, name, *, legacy=False):
 
 def valid_sources(state):
     expected = sources()
-    if state['contract'] == V1_CONTRACT:
-        expected['launcher'] = V1_LAUNCHER
-    return state['contract'] in (CONTRACT, V1_CONTRACT) and state['sources'] == expected
+    if state['contract'] in (V1_CONTRACT, V2_CONTRACT):
+        expected.update(launcher=V1_LAUNCHER if state['contract'] == V1_CONTRACT else V2_LAUNCHER,
+                        trial=p.digest(trial.previous_sources(t.sources())))
+    return state['contract'] in (CONTRACT, V1_CONTRACT, V2_CONTRACT) and state['sources'] == expected
 
 
 def curated(data):
@@ -116,9 +119,9 @@ def curated(data):
     return report
 
 
-def check_report(name, report):
+def check_report(name, report, *, historical=False):
     spec = report['protocol']
-    expected = t.protocol(name, v.screen(p.read(p.STATIC/'protocol.json')))
+    expected = trial.expected_protocol(name, spec, historical=historical)
     require(all(spec[k] == value for k, value in expected.items()), 'Wrong trial configuration or sources')
     trial.validate_inputs(report['inputs'])
     for key in (['exit'] if name == 'lookahead' else ['cpu_exit', 'exit']):
@@ -161,7 +164,7 @@ def verify(folder):
                 and manifest['files'][path.name] == dict(bytes=size, sha256=audit.sha(path)),
                 'Invalid transfer size or hash')
         data = p.read(path)
-        check_report(name, data)
+        check_report(name, data, historical=manifest['contract'] != CONTRACT)
         if name != 'lookahead':
             if identity is None:
                 identity, costs = binding(data), reference_costs(data)
@@ -180,7 +183,8 @@ def verify(folder):
 
 def export(root):
     state = p.read(audit.safe(root, 'result.json'))
-    require(valid_sources(state), 'Source drift before export')
+    require(state['sources'] == sources() and state['contract'] == CONTRACT,
+            'Source drift before export. Use the original checkout for historical attempts.')
     folder = audit.safe(p.ROOT, Path('reports/video_inference_optimization') / audit.default_bundle_name(root))
     folder.mkdir(parents=True, exist_ok=False)
     files = {}

@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from experiments.video_inference_optimization import run_validation as run
 from evaluation.protocols import postquant_images as p, postquant_videos as v, video_trial as t
+from evaluation.protocols.video_trial_profile import summarize
 from evaluation.tests.check_video_trial import check_arithmetic
 
 
@@ -38,6 +39,12 @@ def simulate_worker(args):
         operators = {'trial.DynamicLayer.update': dict(calls=94, cpu_us=0, device_us=5113.823000000091),
                      'trial.chunk_attention_mask': dict(calls=66, cpu_us=31848.136, device_us=856.707),
                      'aten::_scaled_dot_product_test': dict(calls=1, cpu_us=1.)}
+        if run.trial.PROFILE_SOURCE in spec['sources']:
+            for key, old in operators.items():
+                flags = dict(annotation=key.startswith('trial.'), legacy=False)
+                host = dict(flags, calls=old['calls'], cpu_us=old['cpu_us'] or 1200., device_us=0.)
+                gpu = dict(flags, calls=old['calls'], cpu_us=0., device_us=old.get('device_us', 0.))
+                operators[key] = summarize(dict(cpu=[host], cuda=[gpu]))
         for method in t.METHODS:
             rows, checks, rounds = [], [], []
             for i, case in enumerate(spec['cases']):
@@ -73,7 +80,8 @@ class Validation(unittest.TestCase):
                                        reviewed_vision_4=None, candidates=['reader', 'mask'])
         self.enterContext(patch.object(run, 'HERE', self.folder))
         self.enterContext(patch.object(p, 'ROOT', self.folder))
-        self.enterContext(patch.object(t, 'sources', return_value={'test':p.digest('test')}))
+        self.enterContext(patch.object(t, 'sources', return_value={
+            'test':p.digest('test'), run.trial.PROFILE_SOURCE:p.digest('new profiler')}))
         self.enterContext(patch.object(p, 'review', return_value=(None,p.read(p.STATIC/'protocol.json'),None)))
         self.enterContext(patch.object(v, 'review'))
         self.enterContext(patch.object(run.runner, 'ROOT', run.attempt(self.args.name)))
@@ -121,7 +129,8 @@ class Validation(unittest.TestCase):
         self.args.include_lookahead = 'existing'
         with patch.object(run, 'LEGACY', self.folder), patch.object(run.runner, 'supervise',
                                                                     side_effect=simulate_worker) as call:
-            with patch.object(run.runner, 'ROOT', self.folder):
+            with patch.object(run.runner, 'ROOT', self.folder), \
+                    patch.object(t, 'sources', return_value=run.trial.previous_sources(t.sources())):
                 simulate_worker(argparse.Namespace(name='existing', candidate='lookahead', action='pilot',
                                                    minutes=60, host_gib=48))
             run.run(self.args)
@@ -132,6 +141,15 @@ class Validation(unittest.TestCase):
         folder = self.bundle()
         self.assertEqual(run.verify(folder)['status'], 'complete')
         self.assertEqual(len(list(folder.iterdir())), 4)
+        op = run.reference_costs(p.read(folder/'reader.json'))['append-kv']
+        self.assertEqual((op['calls'], op['cpu_us'], op['device_us']), (94, 1200., 5113.823000000091))
+        self.assertEqual(op['rows']['cuda'][0]['cpu_us'], 0.)
+        older = run.trial.previous_sources(t.sources())
+        legacy = dict(contract=run.V2_CONTRACT, sources=dict(launcher=run.V2_LAUNCHER, trial=p.digest(older)))
+        self.assertTrue(run.valid_sources(legacy))
+        self.assertFalse(run.valid_sources(dict(legacy, contract=run.CONTRACT)))
+        with patch.object(t, 'sources', return_value=dict(t.sources(), test=p.digest('drift'))):
+            self.assertFalse(run.valid_sources(legacy))
         self.assertNotIn('PRIVATE TEST', (folder/'reader.json').read_text())
         with (folder/'mask.json').open('ab') as stream:
             stream.write(b' ')

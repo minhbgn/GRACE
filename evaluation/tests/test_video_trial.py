@@ -14,6 +14,7 @@ from evaluation.protocols import postquant_images as p
 from evaluation.protocols.postquant_video_worker import measured_once, streamed_vision
 from evaluation.protocols.video_reducers import measured_video
 from evaluation.protocols.video_trial_inputs import CANDIDATES, REFERENCE, ordered, prepare
+from evaluation.protocols.video_trial_profile import summarize
 from evaluation.protocols.video_trial_runtime import AppendLayer, generate, vision
 from evaluation.tests.check_video_trial import check_arithmetic, compare_tensors, trace_identity
 from evaluation.tests import test_video_reducers as fixtures
@@ -219,8 +220,11 @@ class ExecutionTests(unittest.TestCase):
         from evaluation.tests.check_video_trial import kernel_trace
         with kernel_trace(cuda=False) as trace:
             generate(self.model, self.fixture(153), 'fastv', self.policy, REFERENCE, cap=2, fixed=True)
-        self.assertIn('trial.DynamicLayer.update', trace['operators'])
-        self.assertIn('trial.chunk_attention_mask', trace['operators'])
+        for key in ('trial.DynamicLayer.update', 'trial.chunk_attention_mask'):
+            op = trace['operators'][key]
+            self.assertGreater(op['cpu_us'], 0)
+            self.assertEqual(op['rows']['cuda'], [])
+            self.assertEqual(op['calls'], sum(row['calls'] for row in op['rows']['cpu']))
         self.assertIsNone(sys.getprofile())
 
 
@@ -262,7 +266,9 @@ class TrialReceipts(unittest.TestCase):
                                     n if method=='baseline' else round(n*.1)))
                     rows.append(dict(item, request_seconds=2., cpu_seconds=1., wait_seconds=.5,
                                      ttft_seconds=1., serial_service_seconds=2., host_peak_rss=100))
-                    fixed = dict(item, kernels=dict(operators={'aten::_scaled_dot_product_fake':dict(calls=1)},
+                    op = summarize(dict(cpu=[dict(calls=1, cpu_us=1., device_us=2.,
+                                                 annotation=False, legacy=False)], cuda=[]))
+                    fixed = dict(item, kernels=dict(operators={'aten::_scaled_dot_product_fake':op},
                                                    transfers=dict(h2d_count=1)))
                     checks.append(dict(reference=fixed, candidate=fixed,
                                        max_abs=dict(positions=0, mask=0, features=[0]*4, logits=[0]*2)))
@@ -283,6 +289,10 @@ class TrialReceipts(unittest.TestCase):
                 f.name:p.audit.sha(f) for f in root.glob('*.json')}))
             data = export.read_completed(root, 'pilot')
             self.assertEqual(export.summary(data)['fastv']['paired_speedup']['median'], 1.25)
+            op = data['fastv']['checks'][1]['reference']['kernels']['operators']['aten::_scaled_dot_product_fake']
+            with patch.dict(op, cpu_us=0):
+                with self.assertRaisesRegex(ValueError, 'Profiler summary drift'):
+                    export.validate_method('fastv', data['fastv'], spec, device['limit'])
             with patch.object(p,'ROOT',Path(folder)), patch.object(export,'read_completed',return_value=data):
                 out = export.export(root)
                 self.assertFalse(export.verify(out)['protocol']['quality_pass'])
