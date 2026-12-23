@@ -2,6 +2,8 @@
 
 **23 December 2026 · Unscored GPU validation**
 
+**Current experiment · [EXP-022 adaptive A–D validation](adaptive_20261223.md)** uses a single GPU launch and one verified review bundle. The independent sweep commands below belong to EXP-020 and EXP-021.
+
 The [comparison review](review_20261223.md) covers 12 completed changes and the separate lookahead pilot. Prioritize GPU-resident features and Decord threads for isolated tests. Pair 7 failed both parity checks and pair 8 was blocked. The pair 6 recovery is complete. No changes have been promoted to scoring.
 
 The [pair 6 recovery guide](recovery_20261221.md) documents the historical stop at 10/16. Its continuation only applies to the original admission failure. The commands below start a fresh comparison.
