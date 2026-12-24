@@ -1,0 +1,312 @@
+{
+  "data": {
+    "arm": "tail",
+    "case": "videomme-14",
+    "control": "45a5953ad807761c35089b519ac89e5acd3e57ed02384467d8f70b2addd77b4e",
+    "differences": {
+      "features": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "logits": [
+        0.0,
+        0.0
+      ],
+      "mask": 0.0,
+      "positions": 0.0
+    },
+    "fast": "45a5953ad807761c35089b519ac89e5acd3e57ed02384467d8f70b2addd77b4e",
+    "integer": 0,
+    "logits": [
+      {
+        "actual_dtype": "torch.bfloat16",
+        "actual_shape": [
+          1,
+          1,
+          151936
+        ],
+        "atol": 0.03,
+        "elements": 151936,
+        "expected_dtype": "torch.bfloat16",
+        "expected_shape": [
+          1,
+          1,
+          151936
+        ],
+        "finite": true,
+        "max_abs": 0.0,
+        "mismatch_fraction": 0.0,
+        "mismatched_elements": 0,
+        "normalized_rms": 0.0,
+        "passed": true,
+        "reference_rms": 1.9779551029205322,
+        "rms": 0.0,
+        "rtol": 0.03
+      },
+      {
+        "actual_dtype": "torch.bfloat16",
+        "actual_shape": [
+          1,
+          1,
+          151936
+        ],
+        "atol": 0.03,
+        "elements": 151936,
+        "expected_dtype": "torch.bfloat16",
+        "expected_shape": [
+          1,
+          1,
+          151936
+        ],
+        "finite": true,
+        "max_abs": 0.0,
+        "mismatch_fraction": 0.0,
+        "mismatched_elements": 0,
+        "normalized_rms": 0.0,
+        "passed": true,
+        "reference_rms": 4.0630269050598145,
+        "rms": 0.0,
+        "rtol": 0.03
+      }
+    ],
+    "optimized": 25088,
+    "packed": 25480,
+    "tails": 196,
+    "trace": {
+      "chunk": 128,
+      "operators": {
+        "aten::_scaled_dot_product_efficient_attention": {
+          "calls": 28,
+          "cpu_us": 1388.4349999999877,
+          "device_us": 164152.092,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": false,
+                "calls": 28,
+                "cpu_us": 1388.4349999999877,
+                "device_us": 164152.092,
+                "legacy": false
+              }
+            ],
+            "cuda": []
+          }
+        },
+        "aten::cat": {
+          "calls": 113,
+          "cpu_us": 2380.712999999995,
+          "device_us": 30994.806999999997,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": false,
+                "calls": 113,
+                "cpu_us": 2380.712999999995,
+                "device_us": 30994.806999999997,
+                "legacy": false
+              }
+            ],
+            "cuda": []
+          }
+        },
+        "aten::copy_": {
+          "calls": 292,
+          "cpu_us": 5284.851000000059,
+          "device_us": 35137.163000000044,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": false,
+                "calls": 292,
+                "cpu_us": 5284.851000000059,
+                "device_us": 35137.163000000044,
+                "legacy": false
+              }
+            ],
+            "cuda": []
+          }
+        },
+        "cache.update": {
+          "calls": 28,
+          "cpu_us": 2194.636999999995,
+          "device_us": 30387.001000000015,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": true,
+                "calls": 28,
+                "cpu_us": 2194.636999999995,
+                "device_us": 30387.001000000015,
+                "legacy": false
+              }
+            ],
+            "cuda": [
+              {
+                "annotation": true,
+                "calls": 28,
+                "cpu_us": 0,
+                "device_us": 30419.160000000036,
+                "legacy": false
+              }
+            ]
+          }
+        },
+        "linear.2048x1024": {
+          "calls": 56,
+          "cpu_us": 12651.765000000054,
+          "device_us": 2291.004000000019,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": true,
+                "calls": 56,
+                "cpu_us": 12651.765000000054,
+                "device_us": 0,
+                "legacy": false
+              }
+            ],
+            "cuda": [
+              {
+                "annotation": true,
+                "calls": 56,
+                "cpu_us": 0,
+                "device_us": 2291.004000000019,
+                "legacy": false
+              }
+            ]
+          }
+        },
+        "linear.2048x2048": {
+          "calls": 56,
+          "cpu_us": 12726.803999999971,
+          "device_us": 3105.5549999999866,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": true,
+                "calls": 56,
+                "cpu_us": 12726.803999999971,
+                "device_us": 0,
+                "legacy": false
+              }
+            ],
+            "cuda": [
+              {
+                "annotation": true,
+                "calls": 56,
+                "cpu_us": 0,
+                "device_us": 3105.5549999999866,
+                "legacy": false
+              }
+            ]
+          }
+        },
+        "linear.2048x6144": {
+          "calls": 56,
+          "cpu_us": 12575.832000000013,
+          "device_us": 6982.503000000017,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": true,
+                "calls": 56,
+                "cpu_us": 12575.832000000013,
+                "device_us": 0,
+                "legacy": false
+              }
+            ],
+            "cuda": [
+              {
+                "annotation": true,
+                "calls": 56,
+                "cpu_us": 0,
+                "device_us": 6982.503000000017,
+                "legacy": false
+              }
+            ]
+          }
+        },
+        "linear.6144x2048": {
+          "calls": 28,
+          "cpu_us": 6217.356000000021,
+          "device_us": 4355.890000000012,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": true,
+                "calls": 28,
+                "cpu_us": 6217.356000000021,
+                "device_us": 0,
+                "legacy": false
+              }
+            ],
+            "cuda": [
+              {
+                "annotation": true,
+                "calls": 28,
+                "cpu_us": 0,
+                "device_us": 4355.890000000012,
+                "legacy": false
+              }
+            ]
+          }
+        },
+        "mask.causal": {
+          "calls": 1,
+          "cpu_us": 1503.556,
+          "device_us": 432.63799999999947,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": true,
+                "calls": 1,
+                "cpu_us": 1503.556,
+                "device_us": 432.63799999999947,
+                "legacy": false
+              }
+            ],
+            "cuda": [
+              {
+                "annotation": true,
+                "calls": 1,
+                "cpu_us": 0,
+                "device_us": 4.60799999999972,
+                "legacy": false
+              }
+            ]
+          }
+        },
+        "mask.sdpa": {
+          "calls": 1,
+          "cpu_us": 623.8219999999997,
+          "device_us": 428.02999999999975,
+          "rows": {
+            "cpu": [
+              {
+                "annotation": true,
+                "calls": 1,
+                "cpu_us": 623.8219999999997,
+                "device_us": 428.02999999999975,
+                "legacy": false
+              }
+            ],
+            "cuda": [
+              {
+                "annotation": true,
+                "calls": 1,
+                "cpu_us": 0,
+                "device_us": 712.3820000000001,
+                "legacy": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    "witness": "5c0d52ad8037ccd98a2d3d7f5cdc38b607767554b23fafe4b69b6bf9ae20ad19"
+  },
+  "elapsed": 60.08954321593046,
+  "stage": "gate"
+}
