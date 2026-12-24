@@ -1,6 +1,6 @@
 # Native packed W8 speed study
 
-**24 December 2026 · CPU initialization and next-session handoff**
+**24 December 2026 · [Native prefill pilot and manual validation](pilot_20261224.md)**
 
 [EXP-022](../video_inference_optimization/review_20261224.md) measured 251.85 seconds for unpruned packed W8A16 versus 186.82 for released BF16 per ten requests. The prefill gap was 59.85 seconds. The methods ran separately and all natural outputs lasted two tokens. Start with a matched measurement before selecting a kernel change.
 
@@ -49,7 +49,7 @@ The shared `pipeline.run_suite(...)` accepts the worker from `video_trial.load(f
 
 The default applies to new experiments using this interface. Frozen reproduction commands, EXP-022 replay, image evaluation and existing scored launchers retain their original settings. The scored path needs its own versioned gate, telemetry and resume checks.
 
-## Next session
+## Original design handoff
 
 Start with the [current plan](../../../../plans/todo_plan.md), the [EXP-022 review](../video_inference_optimization/review_20261224.md), [packed loader](../../evaluation/protocols/qat_w8_runtime.py) and kernel. Review an isolated, same-device BF16/W8 pilot on matched short and long clips with both arm orders after warmup. Separate natural EOS throughput and fixed-length decoding. Measure prefill, packed linear calls, attention, cache updates, TTFT, request latency and memory. Keep profiling outside timing windows. Agree on the implementation, budget and stop conditions before a user-operated GPU run. Choose one speed change only after locating the bottleneck, then compare it against the same W8 weights.
 
