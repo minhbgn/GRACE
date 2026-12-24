@@ -1,6 +1,6 @@
 # Native packed W8 speed study
 
-**EXP-024 · [Group-128 integer prefill and masked tails](exp024/pilot_20261224.md)** · Locally tested. User-run A100 validation pending.
+**EXP-024 · [Group-128 integer prefill and masked tails](exp024/pilot_20261224.md)** · [A100 result](../../reports/packed_w8_speed/exp024_20261224T142121Z_20261224T150313_388233Z/summary.md) · All 11 stages verified. Group-128 A8 failed the projection speed screen. The masked W8A16 tail arm reached 96.16% of BF16 throughput.
 
 **24 December 2026 · [Native prefill pilot and manual validation](pilot_20261224.md)**
 
