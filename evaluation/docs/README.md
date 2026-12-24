@@ -14,7 +14,11 @@ role; benchmark code and datasets retain their existing locations.
 | [provenance/](../provenance/) | Immutable upstream sources and pre-layout source snapshot |
 | Benchmark directories and `video_benchmarks/` | Existing per-suite code and local assets |
 
-## Current experiment commands
+## New video experiments
+
+Use the [shared video pipeline](../protocols/video_pipeline.py) and [defaults](../protocols/video_defaults.json). The [packed W8 handoff](../../experiments/packed_w8_speed/README.md) shows how to initialize, override and restore a run.
+
+## Earlier experiment commands
 
 The current W8/static FastV image/video implementation packet is
 [documented here](README_postquant_static.md):

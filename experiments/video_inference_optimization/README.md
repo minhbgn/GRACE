@@ -1,6 +1,8 @@
 # Video inference optimization
 
-**23 December 2026 · Unscored GPU validation**
+**24 December 2026 · [EXP-022 result and decision](review_20261224.md)**
+
+All 13 stages verified. Carry B+C2+D into the next unscored W8 comparison. The frozen scoring queue remains unchanged. See the [new default, overrides and packed W8 initialization](../packed_w8_speed/README.md).
 
 **Current experiment · [EXP-022 adaptive A–D validation](adaptive_20261223.md)** uses a single GPU launch and one verified review bundle. The independent sweep commands below belong to EXP-020 and EXP-021.
 
