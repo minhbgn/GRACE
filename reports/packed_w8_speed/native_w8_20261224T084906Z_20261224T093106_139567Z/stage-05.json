@@ -1,0 +1,646 @@
+{
+  "data": {
+    "dense_ms": [
+      0.05677440166473389,
+      0.05676159858703613,
+      0.056775999069213864,
+      0.056734400987625125,
+      0.0567471981048584,
+      0.056752002239227294,
+      0.05673120021820068
+    ],
+    "packed_ms": [
+      0.8010704040527343,
+      0.8028047561645508,
+      0.8040191650390625,
+      0.8039567947387696,
+      0.6752863883972168,
+      0.6452608108520508,
+      0.6467520236968994
+    ],
+    "shape": "2048x2048",
+    "trials": [
+      {
+        "bf16_mma": true,
+        "config": [
+          64,
+          64,
+          32,
+          4,
+          4,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.10077600479125977,
+          0.10057120323181153,
+          0.10056159496307374,
+          0.10033600330352783,
+          0.10053600072860717,
+          0.10039999485015869,
+          0.1007200002670288
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 28672,
+        "synthetic": {
+          "cancellation": {
+            "actual_dtype": "torch.bfloat16",
+            "actual_shape": [
+              512,
+              2048
+            ],
+            "atol": 0.02,
+            "elements": 1048576,
+            "expected_dtype": "torch.bfloat16",
+            "expected_shape": [
+              512,
+              2048
+            ],
+            "finite": true,
+            "max_abs": 0.0,
+            "mismatch_fraction": 0.0,
+            "mismatched_elements": 0,
+            "normalized_rms": 0.0,
+            "passed": true,
+            "reference_rms": 0.0,
+            "rms": 0.0,
+            "rtol": 0.02
+          },
+          "random": {
+            "actual_dtype": "torch.bfloat16",
+            "actual_shape": [
+              512,
+              2048
+            ],
+            "atol": 0.02,
+            "elements": 1048576,
+            "expected_dtype": "torch.bfloat16",
+            "expected_shape": [
+              512,
+              2048
+            ],
+            "finite": true,
+            "max_abs": 0.5,
+            "mismatch_fraction": 0.0,
+            "mismatched_elements": 0,
+            "normalized_rms": 5.0404643857947136e-05,
+            "passed": true,
+            "reference_rms": 26.12801170349121,
+            "rms": 0.0013169731246307492,
+            "rtol": 0.02
+          },
+          "zero": {
+            "actual_dtype": "torch.bfloat16",
+            "actual_shape": [
+              512,
+              2048
+            ],
+            "atol": 0.02,
+            "elements": 1048576,
+            "expected_dtype": "torch.bfloat16",
+            "expected_shape": [
+              512,
+              2048
+            ],
+            "finite": true,
+            "max_abs": 0.0,
+            "mismatch_fraction": 0.0,
+            "mismatched_elements": 0,
+            "normalized_rms": 0.0,
+            "passed": true,
+            "reference_rms": 0.0,
+            "rms": 0.0,
+            "rtol": 0.02
+          }
+        }
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          64,
+          128,
+          32,
+          4,
+          4,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.13555999994277954,
+          0.13663840293884277,
+          0.13546559810638428,
+          0.1357103943824768,
+          0.13566880226135253,
+          0.13574719429016113,
+          0.13563519716262817
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 40960
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          128,
+          64,
+          32,
+          4,
+          4,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.10364480018615722,
+          0.10390080213546753,
+          0.10342719554901122,
+          0.1040608048439026,
+          0.10366719961166382,
+          0.10376640558242797,
+          0.10352959632873535
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 45056
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          128,
+          128,
+          32,
+          4,
+          8,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.14742720127105713,
+          0.14739840030670165,
+          0.14816479682922362,
+          0.14733760356903075,
+          0.14723520278930663,
+          0.14743679761886597,
+          0.1473039984703064
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 57344
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          64,
+          64,
+          64,
+          4,
+          4,
+          3
+        ],
+        "control_exact": true,
+        "ms": [
+          0.16091359853744508,
+          0.16481120586395265,
+          0.16558079719543456,
+          0.16630879640579224,
+          0.16567519903182984,
+          0.16440320014953613,
+          0.16450560092926025
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 57344
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          64,
+          128,
+          64,
+          4,
+          4,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.16369919776916503,
+          0.16332319974899293,
+          0.1632815957069397,
+          0.16337599754333496,
+          0.16324000358581542,
+          0.1632159948348999,
+          0.16352640390396117
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 49152
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          128,
+          64,
+          64,
+          4,
+          4,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.11715680360794067,
+          0.11771680116653442,
+          0.11731359958648682,
+          0.11707520484924316,
+          0.11723999977111817,
+          0.11704479455947876,
+          0.1176416039466858
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 49152
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          128,
+          128,
+          64,
+          4,
+          8,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.14773919582366943,
+          0.14788800477981567,
+          0.14772800207138062,
+          0.14771840572357178,
+          0.14790719747543335,
+          0.14803040027618408,
+          0.14768160581588746
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 65536
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          64,
+          64,
+          128,
+          4,
+          4,
+          3
+        ],
+        "control_exact": true,
+        "ms": [
+          0.1519152045249939,
+          0.1518847942352295,
+          0.15215359926223754,
+          0.15202399492263793,
+          0.15156480073928832,
+          0.15181440114974976,
+          0.15153599977493287
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 65536
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          64,
+          128,
+          128,
+          4,
+          4,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.14687199592590333,
+          0.14797120094299315,
+          0.14759039878845215,
+          0.14653600454330445,
+          0.1473088026046753,
+          0.14739199876785278,
+          0.1466528058052063
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 65536
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          128,
+          64,
+          128,
+          4,
+          4,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.12187680006027221,
+          0.12159839868545533,
+          0.12148640155792237,
+          0.12231680154800414,
+          0.1216431975364685,
+          0.12149440050125122,
+          0.12142399549484253
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 57344
+      },
+      {
+        "bf16_mma": true,
+        "config": [
+          128,
+          128,
+          128,
+          4,
+          8,
+          2
+        ],
+        "control_exact": true,
+        "ms": [
+          0.16672799587249756,
+          0.16633119583129882,
+          0.1664720058441162,
+          0.16657439470291138,
+          0.1663391947746277,
+          0.1665824055671692,
+          0.16660799980163574
+        ],
+        "oracle": {
+          "actual_dtype": "torch.bfloat16",
+          "actual_shape": [
+            512,
+            2048
+          ],
+          "atol": 0.03,
+          "elements": 1048576,
+          "expected_dtype": "torch.bfloat16",
+          "expected_shape": [
+            512,
+            2048
+          ],
+          "finite": true,
+          "max_abs": 0.03125,
+          "mismatch_fraction": 0.0,
+          "mismatched_elements": 0,
+          "normalized_rms": 0.00010854119929897006,
+          "passed": true,
+          "reference_rms": 1.4958617687225342,
+          "rms": 0.00016236263036262244,
+          "rtol": 0.03
+        },
+        "shared_bytes": 81920
+      }
+    ],
+    "winner": [
+      64,
+      64,
+      32,
+      4,
+      4,
+      2
+    ]
+  },
+  "elapsed": 7.172128513455391,
+  "stage": "tune"
+}

@@ -1,0 +1,35 @@
+{
+  "data": {
+    "estimates": {
+      "tempcompass-0": {
+        "estimated_linear_excess": 0.1822016920000002,
+        "estimated_packed_linear_seconds": 0.19846672200000004,
+        "fraction": 0.9397554583442922,
+        "gap": 0.1938820257782936,
+        "linear_us": {
+          "bf16": 7877.199999999909,
+          "dense_qat": 8132.514999999921,
+          "packed": 99233.36100000002
+        },
+        "model_break_even": null,
+        "model_gap": 0.2540292739868164
+      },
+      "videomme-14": {
+        "estimated_linear_excess": 11.677227903999967,
+        "estimated_packed_linear_seconds": 12.698787967999971,
+        "fraction": 1.016751655883503,
+        "gap": 11.484837852418423,
+        "linear_us": {
+          "bf16": 7904.344999999987,
+          "dense_qat": 7980.938000000024,
+          "packed": 99209.28099999977
+        },
+        "model_break_even": 10.680879415782341,
+        "model_gap": 11.509860776364803
+      }
+    },
+    "proceed": true
+  },
+  "elapsed": 0.024923473596572876,
+  "stage": "attribution"
+}

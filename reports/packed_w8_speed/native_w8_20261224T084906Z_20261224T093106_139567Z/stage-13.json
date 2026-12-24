@@ -1,0 +1,337 @@
+{
+  "data": {
+    "arm": "fast",
+    "inputs": [
+      {
+        "case": "tempcompass-0",
+        "identity": "090021f150e08b499458c21b77ced6bbe9044ee4752c3db52fc8198e5b5aac8c",
+        "seconds": 0.1405639797449112
+      },
+      {
+        "case": "tempcompass-1",
+        "identity": "b1b52dbc68a56cfada7acc3cd5a68059767f8052688e578988546822d1a3e674",
+        "seconds": 0.12317092716693878
+      },
+      {
+        "case": "tempcompass-4",
+        "identity": "c0368ed043a93c9179fb36334043d4a9a1c4dfeb9fdf5b85d47cb7336f63f5ca",
+        "seconds": 0.12523428350687027
+      },
+      {
+        "case": "tempcompass-10",
+        "identity": "88bba3192430271f16f33d035a11630f91b1ae0f3ec79c09c5c9e88171328398",
+        "seconds": 0.160591721534729
+      },
+      {
+        "case": "tempcompass-13",
+        "identity": "6e22f0fe3686746c6f9114eacf9d167f93f7f2b826ed74130ed75992218394fb",
+        "seconds": 0.14372023195028305
+      },
+      {
+        "case": "tempcompass-15",
+        "identity": "ed4767326deebf5e4a5b9e39af07e872ff560bb5738d9cf3c9292582f20b3c2f",
+        "seconds": 0.14384620636701584
+      },
+      {
+        "case": "videomme-14",
+        "identity": "5c0d52ad8037ccd98a2d3d7f5cdc38b607767554b23fafe4b69b6bf9ae20ad19",
+        "seconds": 7.583874128758907
+      },
+      {
+        "case": "videomme-23",
+        "identity": "253d81e7dece22cd1823dfd9dee8a129e3db38f876cd4dcb63a6095dcddcbb08",
+        "seconds": 8.014944426715374
+      },
+      {
+        "case": "videomme-39",
+        "identity": "c803dd7b16e27ac457a21c6e0576c3bd6b8b2d8cb93a09fb73c4c1584107f200",
+        "seconds": 8.859550960361958
+      },
+      {
+        "case": "videommmu_comprehension-172",
+        "identity": "6768daf33ef7b0004db58b4079c76fb84350fdd65f93c80974d70b6f8d06bd9a",
+        "seconds": 31.39368285983801
+      }
+    ],
+    "number": 2,
+    "windows": [
+      {
+        "arm": "fast",
+        "fixed": null,
+        "rows": [
+          {
+            "case": "tempcompass-0",
+            "cpu": 0.1214636042714119,
+            "decode": 0.045604996383190155,
+            "fast": 392,
+            "identity": "3d6cea2449f0f0e024fb7a6b3e08405a427fdf255a875ee1b22db31d1cf287bf",
+            "kv_bytes": 141639680,
+            "model": 0.4321676269173622,
+            "packed": 784,
+            "peak": 3075451904,
+            "prefill": 0.19425693154335022,
+            "prompt": 1234,
+            "request": 0.5552085191011429,
+            "reserved": 3172990976,
+            "staging": 0.0008830130100250244,
+            "steps": 2,
+            "ttft": 0.5090092569589615,
+            "vision": 0.19114907830953598,
+            "wait": 0.12138458341360092
+          },
+          {
+            "case": "tempcompass-1",
+            "cpu": 0.15498299896717072,
+            "decode": 0.0452195405960083,
+            "fast": 392,
+            "identity": "ab1f6255a1b18d6230a0d1edb3b25a0d62c7022bb8b339b3aa7ba309e3fb152d",
+            "kv_bytes": 141524992,
+            "model": 0.3961610794067383,
+            "packed": 784,
+            "peak": 3075304448,
+            "prefill": 0.1585850939154625,
+            "prompt": 1233,
+            "request": 0.39720985293388367,
+            "reserved": 3172990976,
+            "staging": 0.0008598640561103821,
+            "steps": 2,
+            "ttft": 0.3514776676893234,
+            "vision": 0.19121990352869034,
+            "wait": 7.584691047668457e-06
+          },
+          {
+            "case": "tempcompass-4",
+            "cpu": 0.1462775468826294,
+            "decode": 0.04532228410243988,
+            "fast": 392,
+            "identity": "9a96da52d692e8109ffae4cc2d4990fae0e141a18076ce1195c926800fa828a7",
+            "kv_bytes": 141869056,
+            "model": 0.4034527614712715,
+            "packed": 784,
+            "peak": 3075746816,
+            "prefill": 0.15968885272741318,
+            "prompt": 1236,
+            "request": 0.40441518276929855,
+            "reserved": 3172990976,
+            "staging": 0.0008548051118850708,
+            "steps": 2,
+            "ttft": 0.3585805594921112,
+            "vision": 0.1973215416073799,
+            "wait": 7.964670658111572e-06
+          },
+          {
+            "case": "tempcompass-10",
+            "cpu": 0.14721111208200455,
+            "decode": 0.04520167410373688,
+            "fast": 392,
+            "identity": "3a610cf0d2c3dbbe9b764971525a11f84e893ead3afe0168a7596dcad718f8c7",
+            "kv_bytes": 156319744,
+            "model": 0.42221033573150635,
+            "packed": 784,
+            "peak": 3096029184,
+            "prefill": 0.1828005686402321,
+            "prompt": 1362,
+            "request": 0.4232139140367508,
+            "reserved": 3172990976,
+            "staging": 0.0008544847369194031,
+            "steps": 2,
+            "ttft": 0.3774794563651085,
+            "vision": 0.1930454894900322,
+            "wait": 7.420778274536133e-06
+          },
+          {
+            "case": "tempcompass-13",
+            "cpu": 0.14200929552316666,
+            "decode": 0.044930435717105865,
+            "fast": 392,
+            "identity": "123bc8561af31d7564421492830a7213bbc19562216f142702ace4ffb2ad4fe2",
+            "kv_bytes": 156663808,
+            "model": 0.4212522879242897,
+            "packed": 784,
+            "peak": 3096474624,
+            "prefill": 0.18187551945447922,
+            "prompt": 1365,
+            "request": 0.42225533723831177,
+            "reserved": 3172990976,
+            "staging": 0.0008513033390045166,
+            "steps": 2,
+            "ttft": 0.3767789229750633,
+            "vision": 0.1933237984776497,
+            "wait": 7.703900337219238e-06
+          },
+          {
+            "case": "tempcompass-15",
+            "cpu": 0.13722725212574005,
+            "decode": 0.04517450928688049,
+            "fast": 392,
+            "identity": "a393d4511c379496b99b22b1a68088e57bb768ba256019788c3005be5084e212",
+            "kv_bytes": 155516928,
+            "model": 0.40866510570049286,
+            "packed": 784,
+            "peak": 3094985216,
+            "prefill": 0.18186111748218536,
+            "prompt": 1355,
+            "request": 0.4094255417585373,
+            "reserved": 3172990976,
+            "staging": 0.0008387118577957153,
+            "steps": 2,
+            "ttft": 0.36373063921928406,
+            "vision": 0.1805109605193138,
+            "wait": 8.068978786468506e-06
+          }
+        ],
+        "seconds": 2.6133033484220505
+      },
+      {
+        "arm": "fast",
+        "fixed": null,
+        "rows": [
+          {
+            "case": "videomme-14",
+            "cpu": 7.410752132534981,
+            "decode": 0.0497453436255455,
+            "fast": 25088,
+            "identity": "45a5953ad807761c35089b519ac89e5acd3e57ed02384467d8f70b2addd77b4e",
+            "kv_bytes": 7523991552,
+            "model": 23.07060817629099,
+            "packed": 25480,
+            "peak": 12157837824,
+            "prefill": 19.044899836182594,
+            "prompt": 65603,
+            "request": 30.48403838276863,
+            "reserved": 14248050688,
+            "staging": 0.0069946348667144775,
+            "steps": 2,
+            "ttft": 30.43347477912903,
+            "vision": 3.9679296910762787,
+            "wait": 7.410791277885437
+          },
+          {
+            "case": "videomme-23",
+            "cpu": 7.724172800779343,
+            "decode": 0.05053547024726868,
+            "fast": 25676,
+            "identity": "5c42d0e80ae4c0b2bfe195c82f4bb914aa4284b6c61d0829ce83cb3cb863e2ba",
+            "kv_bytes": 7724466176,
+            "model": 23.68972309678793,
+            "packed": 26068,
+            "peak": 12378174464,
+            "prefill": 19.828392177820206,
+            "prompt": 67351,
+            "request": 23.73965346813202,
+            "reserved": 14248050688,
+            "staging": 0.006843402981758118,
+            "steps": 2,
+            "ttft": 23.68849339336157,
+            "vision": 3.803306020796299,
+            "wait": 3.2782554626464844e-05
+          },
+          {
+            "case": "videomme-39",
+            "cpu": 8.752189040184021,
+            "decode": 0.0508992001414299,
+            "fast": 25872,
+            "identity": "ef5597f28cf312fbb2a61355514c6cd2d2d54efe81f1e01789cd7bbc94266643",
+            "kv_bytes": 7790755840,
+            "model": 24.141890175640583,
+            "packed": 26264,
+            "peak": 12470625280,
+            "prefill": 20.058777332305908,
+            "prompt": 67929,
+            "request": 24.190685912966728,
+            "reserved": 14248050688,
+            "staging": 0.0068087950348854065,
+            "steps": 2,
+            "ttft": 24.138796992599964,
+            "vision": 4.024637952446938,
+            "wait": 2.063065767288208e-05
+          }
+        ],
+        "seconds": 78.46712766587734
+      },
+      {
+        "arm": "fast",
+        "fixed": null,
+        "rows": [
+          {
+            "case": "videommmu_comprehension-172",
+            "cpu": 30.61135895550251,
+            "decode": 0.07905349135398865,
+            "fast": 49588,
+            "identity": "160e058bfaaa89c10b25798b562ae44ceb1a5f43e8b9f24825b6d7ff2d1e332b",
+            "kv_bytes": 14904049664,
+            "model": 89.07698704302311,
+            "packed": 49980,
+            "peak": 21118640640,
+            "prefill": 66.44875884056091,
+            "prompt": 129952,
+            "request": 119.69525768607855,
+            "reserved": 24756879360,
+            "staging": 0.016726545989513397,
+            "steps": 2,
+            "ttft": 119.61510664969683,
+            "vision": 22.53143333643675,
+            "wait": 30.611497566103935
+          }
+        ],
+        "seconds": 119.80738903582096
+      },
+      {
+        "arm": "fast",
+        "fixed": 32,
+        "rows": [
+          {
+            "case": "tempcompass-0",
+            "cpu": 0.14381269365549088,
+            "decode": 1.4091337844729424,
+            "fast": 392,
+            "identity": "4f29994584f77871ee2bcbe69b12673120e325220a15dec147d673c872108bc9",
+            "kv_bytes": 145080320,
+            "model": 1.7822512984275818,
+            "packed": 6664,
+            "peak": 3075451904,
+            "prefill": 0.16727203875780106,
+            "prompt": 1234,
+            "request": 1.928113467991352,
+            "reserved": 3172990976,
+            "staging": 0.0009284764528274536,
+            "steps": 32,
+            "ttft": 0.5176186934113503,
+            "vision": 0.20419009029865265,
+            "wait": 0.14365902543067932
+          }
+        ],
+        "seconds": 1.9285810962319374
+      },
+      {
+        "arm": "fast",
+        "fixed": 32,
+        "rows": [
+          {
+            "case": "videomme-14",
+            "cpu": 7.4531389102339745,
+            "decode": 1.5371027290821075,
+            "fast": 25088,
+            "identity": "92b57cb880a06a55b97c5a0cdfcdbf3e7fa340cccdc82d025704a5e46ccdd484",
+            "kv_bytes": 7527432192,
+            "model": 24.222819045186043,
+            "packed": 31360,
+            "peak": 12157837824,
+            "prefill": 18.953586645424366,
+            "prompt": 65603,
+            "request": 31.67926624417305,
+            "reserved": 14248050688,
+            "staging": 0.006637923419475555,
+            "steps": 32,
+            "ttft": 30.140885800123215,
+            "vision": 3.724496617913246,
+            "wait": 7.453148640692234
+          }
+        ],
+        "seconds": 31.728401735424995
+      }
+    ]
+  },
+  "elapsed": 324.2555042952299,
+  "stage": "round"
+}
