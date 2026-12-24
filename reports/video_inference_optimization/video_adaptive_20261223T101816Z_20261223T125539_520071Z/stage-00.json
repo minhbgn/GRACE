@@ -1,0 +1,57 @@
+{
+  "decision": {
+    "carry": "A",
+    "questions_per_gpu_hour": {},
+    "tests": []
+  },
+  "elapsed": 8.448897667229176,
+  "evidence": {
+    "checks": [
+      {
+        "case": "tempcompass-21",
+        "rows": [
+          {
+            "config": "A",
+            "decode_seconds": 0.04120086878538132,
+            "events": [],
+            "final_kv_bytes": 396361728,
+            "first_logits_seconds": 1.7777615040540695,
+            "identity": "99c5b41c77d16963d808ca9da2762a2cc2e60d7b240a8087dd9d6e1b0cf9985e",
+            "input_visual_tokens": 3240,
+            "model_seconds": 1.7653819471597672,
+            "output_text_tokens": 2,
+            "packed_calls": 0,
+            "peak_allocated": 4707442176,
+            "peak_reserved": 4827643904,
+            "prefill_seconds": 0.3279237449169159,
+            "selector_seconds": 0.0,
+            "staging_seconds": 0.0,
+            "staging_seconds_before_decoder": 0.10268322378396988,
+            "vision_and_embedding_seconds": 1.2932722941040993
+          }
+        ]
+      }
+    ],
+    "inputs": {
+      "A": [
+        {
+          "case": "tempcompass-21",
+          "identity": "d692bb802904ac11bb0e8eb76ad629986aa8575a062cc1a9add3df784c5b40b3",
+          "seconds": 0.9024302884936333
+        }
+      ]
+    },
+    "rounds": []
+  },
+  "job": {
+    "blocks": [
+      "profile"
+    ],
+    "configs": [
+      "A"
+    ],
+    "method": "baseline",
+    "orders": [],
+    "stage": "A"
+  }
+}
