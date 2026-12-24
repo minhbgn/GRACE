@@ -1,5 +1,7 @@
 # Native packed W8 speed study
 
+**EXP-024 · [Group-128 integer prefill and masked tails](exp024/pilot_20261224.md)** · Locally tested. User-run A100 validation pending.
+
 **24 December 2026 · [Native prefill pilot and manual validation](pilot_20261224.md)**
 
 [EXP-022](../video_inference_optimization/review_20261224.md) measured 251.85 seconds for unpruned packed W8A16 versus 186.82 for released BF16 per ten requests. The prefill gap was 59.85 seconds. The methods ran separately and all natural outputs lasted two tokens. Start with a matched measurement before selecting a kernel change.
