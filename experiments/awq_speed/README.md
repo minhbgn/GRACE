@@ -41,17 +41,26 @@ The release pin comes from the [previous Hub inventory](../constrained_32k_b128_
 
 ```bash
 cd /raid/bgnminh/Distillation/reproduction/GRACE
-python -B -c 'from huggingface_hub import snapshot_download
+HF_HUB_OFFLINE=0 python -B -c 'from huggingface_hub import snapshot_download
 from experiments.awq_speed.study import REPO, REV
-print(snapshot_download(REPO, revision=REV, allow_patterns=["*.json","*.safetensors","*.txt","*.jinja","*.model"]))'
+print(snapshot_download(REPO, revision=REV))'
 ```
+
+Stage the whole pinned snapshot, including `.gitattributes` and `README.md`. An earlier filter omitted both files and blocked offline validation. For a previously reported digest mismatch, verify the cache against the Hub on the approved network before retrying. Stop if verification reports mismatched files.
+
+```bash
+HF_HUB_OFFLINE=0 hf cache verify ForeverBlue/Qwen3-VL-2B-GRACE-W4G128-AWQ \
+  --revision 2a4cde13a84962f0fe17861057a86746652524e0
+```
+
+The offline check hashes the actual weight bytes. For symlinked snapshots it compares the hash to the repository blob name in the first link. The [shared Hub cache](https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/utils/_shared_blobs.py) can add a second link to a file named by its Xet hash. The previous check followed both links and could reject valid weights. The updated worker changes both plan digests below.
 
 Preview and check the assets with CUDA hidden. The [previous W4 environment](../qat_int4_token_reduction_576_seed42/reports/history/documents/experiment_README.md) lacked the optional extension. The fused check requires importable `awq_ext` with its GEMM entry point. Only actual kernel launches validate CUDA compatibility. Do not change the pinned Torch environment in place.
 
 ```bash
 module=experiments.awq_speed.run
 backend=fused
-digest=cd41b6d40f83c482e58d03fa095463df794b8db09a45e63caadf35f85a6bd6bb
+digest=391a5c21d9f5cdc1f90b0af041e1c0b8bfc3e2504026c7ebe9ce22689153e573
 python -B -m "$module" check --backend "$backend"
 ```
 
@@ -59,7 +68,7 @@ If the extension is missing, the **optional Triton-only comparison** runs all th
 
 ```bash
 backend=triton
-digest=8f4b769ca85ad3a15322d7318bfc3a9cffe6d6be6d21ca6ee39d5fa5b0a2a25c
+digest=7e3622395ea52e692158e62f72db871830865e15d8f5c572271ca3e77c097fa0
 python -B -m "$module" check --backend "$backend"
 ```
 
@@ -100,3 +109,7 @@ python -B -m experiments.awq_speed.run plan --backend triton
 ```
 
 15 tests passed on Python 3.12, Torch 2.14.1+cpu and Triton 3.7.1. The official converter, local loader and cache reload produced identical weights, scales and zero points on a synthetic two-group layer covering all 16 codes. The interpreted Triton kernel matched the reference exactly at all three row counts on a synthetic 256×64 projection. The CPU tests also cover fallback rejection, ordered requests, replay, tampering and incomplete attempts. No released weights, GPU kernels or real throughput were tested locally.
+
+After the cache fix, both plan previews and all 16 CPU tests passed. The added test checks direct and shared blob storage and rejects modified weight bytes.
+
+On 25 December the user ran `hf cache verify` with huggingface_hub 1.33.0 on the server. All 10 files at the pinned revision matched the Hub checksums. The updated offline asset check remains pending.

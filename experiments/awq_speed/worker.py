@@ -25,6 +25,15 @@ sys.path.insert(0, str(p.ROOT/'qwen-vl-finetune'))
 from qwenvl.quantize import awq_linear as awq
 
 
+def verify_lfs_blob(weights, sha256):
+    # The snapshot points to the repo's blobs/<LFS SHA-256>. That entry may
+    # itself point to a shared Xet blob whose filename uses a different hash.
+    if weights.is_symlink():
+        expected = weights.readlink().name
+        require(expected == sha256,
+                f'HF LFS digest mismatch: snapshot target {expected}, file SHA-256 {sha256}')
+
+
 def assets(backend_name):
     from huggingface_hub import snapshot_download
     exp = EvaluationExperiment(study.LOCAL)
@@ -58,9 +67,7 @@ def assets(backend_name):
     receipt = dict(extension=ext, local=hashes(local, ['config.json', 'qat_quantized_weights.bin',
                    'model.safetensors', 'launch_recipe.json', 'run_summary.json']),
                    release=hashes(release, ['model.safetensors', 'awq_quantized_modules.json', 'config.json']))
-    blob = (release/'model.safetensors').resolve().name
-    if len(blob) == 64:
-        require(blob == receipt['release']['model.safetensors'], 'HF LFS digest mismatch')
+    verify_lfs_blob(release/'model.safetensors', receipt['release']['model.safetensors'])
     return local, release, receipt
 
 

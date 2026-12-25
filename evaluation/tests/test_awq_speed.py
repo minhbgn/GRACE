@@ -20,6 +20,30 @@ H = 'a'*64
 LIMIT = 36*t.GIB
 
 
+class ReleaseCache(unittest.TestCase):
+    def test_snapshot_checks_lfs_hash_with_and_without_shared_xet_store(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root/'repo'/'snapshots'/s.REV/'model.safetensors'
+            snapshot.parent.mkdir(parents=True)
+            shared = root/'blobs'/'aa'/H
+            shared.parent.mkdir(parents=True)
+            shared.write_bytes(b'packed weights')
+            digest = p.audit.sha(shared)
+            blob = root/'repo'/'blobs'/digest
+            blob.parent.mkdir()
+            blob.write_bytes(shared.read_bytes())
+            snapshot.symlink_to(Path('../../blobs')/digest)
+            worker.verify_lfs_blob(snapshot, p.audit.sha(snapshot))
+            blob.unlink()
+            blob.symlink_to(Path('../../blobs/aa')/H)
+            self.assertEqual(snapshot.resolve(), shared)
+            worker.verify_lfs_blob(snapshot, p.audit.sha(snapshot))
+            shared.write_bytes(b'altered weights')
+            with self.assertRaisesRegex(ValueError, 'HF LFS digest mismatch'):
+                worker.verify_lfs_blob(snapshot, p.audit.sha(snapshot))
+
+
 class Packing(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('TRITON_INTERPRET') == '1', 'Requires the optional CPU interpreter')
     def test_interpreted_triton_reads_author_words(self):
