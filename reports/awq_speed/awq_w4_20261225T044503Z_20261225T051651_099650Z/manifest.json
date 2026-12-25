@@ -1,0 +1,752 @@
+{
+  "decision": {
+    "action": "continue_EXP025",
+    "comparisons": {
+      "cuda_vs_triton": {
+        "pairs": [
+          {
+            "fixed32": 2.6381437974920092,
+            "natural": 2.7422390340292115,
+            "same_lengths": true,
+            "saved_gib": 0.0
+          },
+          {
+            "fixed32": 2.638217700460671,
+            "natural": 2.7324423994304654,
+            "same_lengths": true,
+            "saved_gib": 0.0
+          }
+        ],
+        "target": false,
+        "verdict": "at_least_parity"
+      },
+      "local_triton": {
+        "pairs": [
+          {
+            "fixed32": 0.33418162870921964,
+            "natural": 0.3261734009243168,
+            "same_lengths": true,
+            "saved_gib": 1.943115234375
+          },
+          {
+            "fixed32": 0.3281655954721622,
+            "natural": 0.3227221690515446,
+            "same_lengths": true,
+            "saved_gib": 1.943115234375
+          }
+        ],
+        "target": false,
+        "verdict": "slower"
+      },
+      "release_cuda": {
+        "pairs": [
+          {
+            "fixed32": 0.8799027743897823,
+            "natural": 0.8931801395570721,
+            "same_lengths": true,
+            "saved_gib": 1.943115234375
+          },
+          {
+            "fixed32": 0.8672101339096163,
+            "natural": 0.8810079815421867,
+            "same_lengths": true,
+            "saved_gib": 1.943115234375
+          }
+        ],
+        "target": false,
+        "verdict": "slower"
+      },
+      "release_triton": {
+        "pairs": [
+          {
+            "fixed32": 0.3335310134444813,
+            "natural": 0.32571199245337473,
+            "same_lengths": true,
+            "saved_gib": 1.943115234375
+          },
+          {
+            "fixed32": 0.32871060404082236,
+            "natural": 0.32242508816501275,
+            "same_lengths": true,
+            "saved_gib": 1.943115234375
+          }
+        ],
+        "target": false,
+        "verdict": "slower"
+      }
+    },
+    "repeatable": {
+      "bf16": true,
+      "local_triton": true,
+      "release_cuda": true,
+      "release_triton": true
+    },
+    "rounds": [
+      {
+        "bf16": {
+          "fixed32": {
+            "decode": 6.313634365797043,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 29.14328259974718,
+            "peak_gib": 12.594353199005127,
+            "prefill": 18.092923685908318,
+            "requests_s": 0.1915440781518124,
+            "seconds": 36.5451131016016,
+            "vision": 4.72340539842844
+          },
+          "micro": {},
+          "natural": {
+            "decode": 0.21243512630462646,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 23.033246897161007,
+            "peak_gib": 12.594353199005127,
+            "prefill": 18.093134358525276,
+            "requests_s": 0.23119386391836225,
+            "seconds": 30.277620181441307,
+            "vision": 4.711611069738865
+          }
+        },
+        "local_triton": {
+          "fixed32": {
+            "decode": 17.20930602401495,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 102.05472061783075,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.45978932082653,
+            "requests_s": 0.06401051200637872,
+            "seconds": 109.35703809559345,
+            "vision": 4.36919254809618
+          },
+          "micro": {
+            "1": 86.05614051818847,
+            "512": 459.6924331665039,
+            "67": 107.9959550857544
+          },
+          "natural": {
+            "decode": 0.5558896139264107,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 85.44853392988443,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.47995192557573,
+            "requests_s": 0.07540928886708591,
+            "seconds": 92.82676053792238,
+            "vision": 4.399278484284878
+          }
+        },
+        "release_cuda": {
+          "fixed32": {
+            "decode": 7.831934042274952,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 34.29584427922964,
+            "peak_gib": 10.651237964630127,
+            "prefill": 22.12939116358757,
+            "requests_s": 0.168540165783713,
+            "seconds": 41.53312634676695,
+            "vision": 4.317397259175777
+          },
+          "micro": {
+            "1": 13.078732752799988,
+            "512": 70.19909133911133,
+            "67": 19.215974521636962
+          },
+          "natural": {
+            "decode": 0.25595124065876007,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 26.697525180876255,
+            "peak_gib": 10.651237964630127,
+            "prefill": 22.120187371969223,
+            "requests_s": 0.20649776763934152,
+            "seconds": 33.89867154508829,
+            "vision": 4.3083255514502525
+          }
+        },
+        "release_triton": {
+          "fixed32": {
+            "decode": 17.214290350675583,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 102.06481216102839,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.51628705114126,
+            "requests_s": 0.06388589050526292,
+            "seconds": 109.57035966217518,
+            "vision": 4.318688079714775
+          },
+          "micro": {
+            "1": 86.04467163085937,
+            "512": 475.70575561523435,
+            "67": 112.72970294952393
+          },
+          "natural": {
+            "decode": 0.5557176321744919,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 85.48066820949316,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.54435438662767,
+            "requests_s": 0.07530261405984415,
+            "seconds": 92.95826031267643,
+            "vision": 4.367406629025936
+          }
+        }
+      },
+      {
+        "bf16": {
+          "fixed32": {
+            "decode": 6.284854978322983,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 28.712871178984642,
+            "peak_gib": 12.594353199005127,
+            "prefill": 18.086465775966644,
+            "requests_s": 0.19477149733706128,
+            "seconds": 35.939550168812275,
+            "vision": 4.327998034656048
+          },
+          "micro": {},
+          "natural": {
+            "decode": 0.20350950956344604,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 22.58429167419672,
+            "peak_gib": 12.594353199005127,
+            "prefill": 18.096232317388058,
+            "requests_s": 0.23423710374232276,
+            "seconds": 29.884249284863472,
+            "vision": 4.271685928106308
+          }
+        },
+        "local_triton": {
+          "fixed32": {
+            "decode": 17.20369254797697,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 102.06679782271385,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.5211466923356,
+            "requests_s": 0.06391730440462137,
+            "seconds": 109.51650832593441,
+            "vision": 4.328103274106979
+          },
+          "micro": {
+            "1": 86.05040740966797,
+            "512": 443.4397300720215,
+            "67": 115.54959392547607
+          },
+          "natural": {
+            "decode": 0.5557848960161209,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 85.39891216903925,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.53214013576508,
+            "requests_s": 0.07559350619207407,
+            "seconds": 92.600546695292,
+            "vision": 4.297503136098385
+          }
+        },
+        "release_cuda": {
+          "fixed32": {
+            "decode": 7.824959352612495,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 34.2414478212595,
+            "peak_gib": 10.651237964630127,
+            "prefill": 22.108885496854782,
+            "requests_s": 0.16890781628744939,
+            "seconds": 41.44272392988205,
+            "vision": 4.292319431900978
+          },
+          "micro": {
+            "1": 12.440780735015867,
+            "512": 66.87743988037109,
+            "67": 18.305638265609744
+          },
+          "natural": {
+            "decode": 0.2542317882180214,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 26.68233822286129,
+            "peak_gib": 10.651237964630127,
+            "prefill": 22.104138992726803,
+            "requests_s": 0.20636475797031156,
+            "seconds": 33.92052048444748,
+            "vision": 4.311020083725452
+          }
+        },
+        "release_triton": {
+          "fixed32": {
+            "decode": 17.198433980345726,
+            "lengths": [
+              32,
+              32,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "model": 102.10145351290703,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.50720668584108,
+            "requests_s": 0.06402345653960083,
+            "seconds": 109.33492782711983,
+            "vision": 4.379623807966709
+          },
+          "micro": {
+            "1": 85.98159275054931,
+            "512": 443.42394866943357,
+            "67": 115.50371837615967
+          },
+          "natural": {
+            "decode": 0.555859312415123,
+            "lengths": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "model": 85.43572080880404,
+            "peak_gib": 10.651237964630127,
+            "prefill": 80.53695484250784,
+            "requests_s": 0.07552391882563565,
+            "seconds": 92.68586838245392,
+            "vision": 4.329820036888123
+          }
+        }
+      }
+    ],
+    "same_weight_trace_matches": [
+      13,
+      13
+    ]
+  },
+  "device": {
+    "assets": {
+      "extension": {
+        "sha256": "50fa46820cecdc16a92dce6dc841c204bea8a8a00f57ae65dba87cea13f9c9ec",
+        "version": "0.0.9"
+      },
+      "local": {
+        "config.json": "f1e1d2fd1a0813dcf499c25947698338926a63598714b80f6361115e17b3e817",
+        "launch_recipe.json": "eaf49096a03edc9130981ec3b7a5c0b62626c36f5fa09cfadfc85bf11383f609",
+        "model.safetensors": "e2269a6087109dd31bc3f3d1f542463711d090c94ee8006927a1bf582ae31173",
+        "qat_quantized_weights.bin": "3383915972b9685a2cc51d900684de09144475f6b13a2c34244ffb8bfc1e0379",
+        "run_summary.json": "1787937c8d44a5b09f2c6d2717391a5804c03d8007b224d860ad6545a8c096b7"
+      },
+      "release": {
+        "awq_quantized_modules.json": "805cc885e67363f81bb7e3d0e83f3ec68c87112160f37c3cf6b2bc7654ee729d",
+        "config.json": "9d1a2088e8fa59c08b9ba42805accfe11fe4785ad04fc7b5618e987d45d50db3",
+        "model.safetensors": "ce8b8f01dc35ee8bf519c62a54841a9c85832d094f7c3717d63f394eb456421f"
+      }
+    },
+    "environment": {
+      "capability": [
+        8,
+        0
+      ],
+      "cuda": "12.1",
+      "cudnn": 90100,
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "python": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+      "torch": "2.5.1+cu121",
+      "transformers": "5.9.0",
+      "triton": "3.1.0"
+    },
+    "gpu_uuid_hash": "6c582b749a491d125d7768b90a375f42f18ffdd94dfb2e0c4cbed70b0dc66770",
+    "identities": {
+      "bf16": "3d341d5101ba3f2a726cc0d0034ff024114152369f8d4f1f2092b5a41adade97",
+      "gate": "c9b3a5c6fc6d8ee73945128c0f062be3b42f39f224c7117cfede934f49b6b4db",
+      "policy": "b5980709e28048da7861d465ed1bcef9f802f292fb1963302e3014a74bdb8e0c",
+      "preflight": "fe7a095f35575c3f95083395f731865972ce05e1fd153db55b421f2a60ff40c3",
+      "videos": "62b5783eace4a23a9321cf9c708deb738bc3ff9fc13a04a01bd2740e1df77e6a",
+      "w8": "93503a9518e253c28a02aa9677f78db82cbbeff655909e0934b94d0991f1be8e"
+    },
+    "limit": 38068951449,
+    "packages": {
+      "Pillow": "12.3.0",
+      "accelerate": "1.13.0",
+      "datasets": "4.8.5",
+      "decord": "0.6.0",
+      "evaluate": "0.4.6",
+      "filelock": "4.2.4",
+      "huggingface-hub": "1.33.0",
+      "lmms-eval": "0.7.1",
+      "numpy": "2.4.6",
+      "qwen-vl-utils": "0.0.14",
+      "requests": "2.34.2",
+      "torch": "2.5.1+cu121",
+      "transformers": "5.9.0"
+    },
+    "total": 42298834944
+  },
+  "exit": {
+    "compute_samples": 3260,
+    "device_peak_sampled": 16114515968,
+    "elapsed": 1905.331487223506,
+    "host_peak": 13738602496,
+    "status": 0
+  },
+  "failure": null,
+  "files": {
+    "stage-00.json": {
+      "bytes": 8833,
+      "sha256": "9c812d73630d2e7f211754aa25b70ccf3d0533d9bdbf08e3d682f8cd59997e45"
+    },
+    "stage-01.json": {
+      "bytes": 13043,
+      "sha256": "8997993caa93b0bfbce4b4c398d1775033ef33388722c407c0fadb719c2577ec"
+    },
+    "stage-02.json": {
+      "bytes": 13051,
+      "sha256": "1d6836aa0e9cb4b10e79a9b3ceb017a36d0c36be3019840cc1c05c30f143e4c2"
+    },
+    "stage-03.json": {
+      "bytes": 13132,
+      "sha256": "f4f1c2d08f3f1bedaba3dc893719c8635484d8b1ae71b0183d7012376d900b05"
+    },
+    "stage-04.json": {
+      "bytes": 13136,
+      "sha256": "86bc8824384640f5bb3c5da8d9639b2aa92854a56d836a3e1160386432c7e31b"
+    },
+    "stage-05.json": {
+      "bytes": 13043,
+      "sha256": "9c02fbfc0573dbd6c6b93e7d83d2898d58f39252ae13b6a12d0f4cd5ab7805e9"
+    },
+    "stage-06.json": {
+      "bytes": 13043,
+      "sha256": "deede42c99290c7ed29ef2b9838e1aacba52efb50ccd323b4c27d0da1c2f8e92"
+    },
+    "stage-07.json": {
+      "bytes": 8840,
+      "sha256": "7b05067767400f77d2935224ef44ecca0dd49fe9ac9ee9667d7236ff28310564"
+    }
+  },
+  "plan": {
+    "backend": "fused",
+    "blocks": [
+      [
+        "tempcompass-0",
+        "tempcompass-1",
+        "tempcompass-4",
+        "tempcompass-10",
+        "tempcompass-13",
+        "tempcompass-15"
+      ],
+      [
+        "videomme-14"
+      ]
+    ],
+    "contract": "grace_awq_w4_video_v1",
+    "controls": {
+      "attention": "sdpa",
+      "batch": 1,
+      "fps": 2,
+      "max_visual_per_group": 576,
+      "output_cap": 256,
+      "precision": "bf16",
+      "seed": 42
+    },
+    "exp022": "78ecd0e2cab7d07fae52f9336cd7aa565b112577c8245317d51166b892185871",
+    "identities": {
+      "bf16": "3d341d5101ba3f2a726cc0d0034ff024114152369f8d4f1f2092b5a41adade97",
+      "gate": "c9b3a5c6fc6d8ee73945128c0f062be3b42f39f224c7117cfede934f49b6b4db",
+      "w8": "93503a9518e253c28a02aa9677f78db82cbbeff655909e0934b94d0991f1be8e"
+    },
+    "local": {
+      "bits": 4,
+      "expected_steps": 256,
+      "kind": "trained",
+      "method": "qat",
+      "path": "experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/w4g128/runs/qat",
+      "runtime": "strict_triton_packed_int4_w4a16"
+    },
+    "max_relative_l2": 0.02,
+    "minutes_cap": 90,
+    "modes": [
+      "natural",
+      "fixed32"
+    ],
+    "pipeline": {
+      "adapter_sha256": "7953c645f1c5fe01c55fe01bcec8d35c0750cc75e5f61686fdb5c601f5fb3fe3",
+      "contract": "grace_video_pipeline_v1",
+      "execution": {
+        "ahead": true,
+        "append_kv": false,
+        "boundary_device": false,
+        "chunk": 512,
+        "features_device": true,
+        "groups": 1,
+        "indexed": 1,
+        "pooled_device": false,
+        "readers": 2,
+        "resize": 1,
+        "reuse_mask": false,
+        "threads": 2
+      },
+      "preset": "B+C2+D",
+      "runtime_sha256": "4fdaaf15d2d1a8cf6b0145415ef668fdb2dfb83f8fdd024641690922086472e5"
+    },
+    "release": {
+      "repo": "ForeverBlue/Qwen3-VL-2B-GRACE-W4G128-AWQ",
+      "revision": "2a4cde13a84962f0fe17861057a86746652524e0"
+    },
+    "retention": 1.0,
+    "rounds": [
+      [
+        "bf16",
+        "local_triton",
+        "release_triton",
+        "release_cuda"
+      ],
+      [
+        "release_cuda",
+        "release_triton",
+        "local_triton",
+        "bf16"
+      ]
+    ],
+    "scoring": false,
+    "shape_rows": [
+      1,
+      67,
+      512
+    ],
+    "sources": {
+      "evaluation/AI2D/eval_ai2d.py": "f402f2ca7ae44ed6c4057b741311df89adee2378bd07784b893e82ad98dbe27d",
+      "evaluation/HallusionBench/eval_hallusion.py": "f732896ca1aaacd548c13bcb67f9c791ea3289b70b09ea1b0658679751c6db31",
+      "evaluation/MMBench/eval_mmbench.py": "55a83d412c3746e06bbd84a4a2c00aa9213fc1d1ac118785c84014bf5097f66b",
+      "evaluation/MMStar/eval_mmstar.py": "12b3a5932b3a58ce48b438e5caaa6c51fd9a720b136c64b34030887bb1d7d9bb",
+      "evaluation/SEEDBench/eval_seedbench.py": "ea7875e4b0e48c9c6ac7d01b2ec54176aa6b3674b9f546fa441340fd2c1b1946",
+      "evaluation/ScienceQA/eval_scienceqa.py": "bd015aa10686e170cca141e69b7b74dc4268ac6ef00e65afd3a9913765533a1c",
+      "evaluation/audits/export_postquant_images.py": "e9297ec14f06c7d382486d646789e3e4b5b06945207b98ad09deaeb435427bd3",
+      "evaluation/audits/export_postquant_static.py": "6d4e21771a23a6396e5c5b75797ff1887eade154a60072cd37e1512dba514d6a",
+      "evaluation/audits/export_run_audit.py": "b935baf171d9c3609983d4f04021f2438619b8e455d5e30ec62300c86ddc1c79",
+      "evaluation/audits/export_video_trial.py": "620f6067977480bd1b93b7662f9dc18f8252d9eae076b7735e0827079b952cd8",
+      "evaluation/audits/joint_sensitivity.py": "dc9b93f17f9e8d6f62f2cfe77178ec231fa6cb08a2dd1fa9653cd82582721dfd",
+      "evaluation/audits/rescore_saved_protocols.py": "6659fc218865751e374a775c16b7ea2227fa32733a570b49507e9550781dcc44",
+      "evaluation/audits/summarize_constrained_evals.py": "76501a9e24b3663ec0cee1459bcd5b6b7f974e8b67694a71c7a209a992b683cf",
+      "evaluation/mmmu/eval_mmmu.py": "a6102b462da9b1b1525e996618f40860e689687b991b1f4e6001b4fdd7250754",
+      "evaluation/paths.py": "1a649c7641be013f04ff7924526345d677dd2ac9b399693a2d076ffe7dbfa5f2",
+      "evaluation/protocols/artifact_layout.py": "dd7b855ce7fd964eba2e5c715ba0e9ba3322565a66c6f8b629208e6264df4fd3",
+      "evaluation/protocols/dynamic_fastv_runtime.py": "c5bd9cc1285bbc6adae7d4de1fcf70fac58539aafd2d09f572f8594d00b0fe42",
+      "evaluation/protocols/evaluation_progress.py": "e8be7bc06a6f3491708c3e5c4b2b35ac5de2035c8d1d37dce9a86f8781e8c0fe",
+      "evaluation/protocols/fastv_runtime.py": "15e3276bf4501f03ffcba95b471c90d1d6e658f9c6f1e01c959e4723a9cebf17",
+      "evaluation/protocols/feature_reduction_contract.py": "7265c580bac81546c8910bb8298b7c922612b02d7d472d0bdc3ec49120e29802",
+      "evaluation/protocols/feature_reduction_runtime.py": "47607547b939ab67994386abcea8e4ed96370fa2e12d2711c3e130110857282f",
+      "evaluation/protocols/feature_selectors.py": "9099d7af11579ee8e32e320b38f0bbd89216be7d5521ab728ca9011db8f8da89",
+      "evaluation/protocols/gpu_job_queue.py": "de3fe780d738b0b43ce221e3fc6814504daefb4a8812bb38c6cde114f92636b5",
+      "evaluation/protocols/gpu_reservation.py": "45f589b89bae951ada9686046bc30cd9075d07c0e6483c2692d72499bfd30de8",
+      "evaluation/protocols/image_pilot.py": "fc1931141dbda4ed8afac7b5ffaaab32c0645304f822f746cdedaa71929fd278",
+      "evaluation/protocols/int4_gemm.py": "03ccf59666d649496063a7bce11eb817d10ab09ef156fbc64f1376a40f7feb86",
+      "evaluation/protocols/int8_gemm.py": "60b423043c48d8f52148e87a9d8602357014db7f710bfb29120f16e2019d62f1",
+      "evaluation/protocols/joint_recovery.py": "96666fc99ef913ab036e478bd5f11a154bbb4b3caa9a90ee649d99d6caf5f505",
+      "evaluation/protocols/local_scoring.py": "c689131501db5cb65fb76358b10a93d2666e3e15e77be1f40d65e652f4ec9907",
+      "evaluation/protocols/matched_protocol.py": "b6ba63cef8c7a1f879761170b4eabba77f0e47a6f087bc54cd1e2e42aa6ff970",
+      "evaluation/protocols/postquant_images.py": "ae8d8fac4bafefabca3c7ada3345c56075450c83802aa4f05a4ef630747b6de3",
+      "evaluation/protocols/postquant_static.py": "9c9f2058d213395cc885ed9210024ae724ac16698e9d54ba298f78302443d144",
+      "evaluation/protocols/postquant_video_worker.py": "6dd725f60dc0e203c9deacc1fe78f5889d100c5fbfc3b4ca98e21ae57f84c336",
+      "evaluation/protocols/postquant_videos.py": "0cba5d19a43487cae9a694b334d44f8f710aecdf1e4ba633684250473ff583c4",
+      "evaluation/protocols/qat_w8_runtime.py": "fd9e7f620b9744fc71c58d434fcdb86d31bd5cc820ffd988ef8efe91ec406079",
+      "evaluation/protocols/retention_images.py": "19b91bf6c4b451b4120e1837df5b04eaff8bd2101f153e74282e2da770e46c4f",
+      "evaluation/protocols/token_reduction_runtime.py": "e7c710526c5ed22cf8d8c97aaa28d3dc44933ca5e1b4ede6cda844a08d9c6d17",
+      "evaluation/protocols/video_defaults.json": "a932e931bcbb46eaea847e8a86863b31296f419593a566171fd06c6f145403cf",
+      "evaluation/protocols/video_fastv_contract.py": "56dd19f3def5443e2bc4a82d59e7577605ac3c23e26961511e03d1a4faa1c9e0",
+      "evaluation/protocols/video_fastv_runtime.py": "a1fdcd1edbbfbef35082739d7b4857cb5a93faf6a7f72ac14cc7b8fed4e848ee",
+      "evaluation/protocols/video_memory_runtime.py": "fed0d9f94bd3cd4f5538d47321d5c3a63a83726c9852919e7b670aabda9da3c9",
+      "evaluation/protocols/video_pipeline.py": "7953c645f1c5fe01c55fe01bcec8d35c0750cc75e5f61686fdb5c601f5fb3fe3",
+      "evaluation/protocols/video_population.py": "e3273075073e97766904f37999280765fe4f2efa466b4b03fc5b4efc21922661",
+      "evaluation/protocols/video_protocol.py": "1ee9a308a23a72c159c2be1ebc6bd386e1bb8bc699bf4a1e660ff50636a05816",
+      "evaluation/protocols/video_reducers.py": "a704f89edfb1abf6af15dca94eb5f46a1063d5571f0a2269c1563988f779b8af",
+      "evaluation/protocols/video_representative.py": "1e7c672640253afa8a3024287abcece5a6f5bce1fe0673d0cca99be8787402c1",
+      "evaluation/protocols/video_trial.py": "e77647b0ecf6bf8a66be85ca737da8d85fde4159ef75339e27fe619c6de87bd9",
+      "evaluation/protocols/video_trial_inputs.py": "a720ce171a22a05ba53581022e19ea900ceadc330dd9c847029905ee77898d1f",
+      "evaluation/protocols/video_trial_profile.py": "add673a4e131e3c9ef7fe34cd04c8671beccf203b7cbc7032a734c58b45fbef0",
+      "evaluation/protocols/video_trial_runtime.py": "e82e2796c3df805754d806648bd8f4a820909a92504a20ad92b6b2c996a0d4a5",
+      "evaluation/protocols/w8_gate_contract.py": "3689177f6955077f08d761dd5b83f51f40eaf63bb0b0ecaa76cc9e1b7d3d4c2d",
+      "evaluation/protocols/w8_parity_diagnostics.py": "ce206212f3f5077b0113079ffe00b177b8e4053579c95711617df9b0d8d4abba",
+      "evaluation/provenance/feature_reduction/references.json": "93dc2c0fd1deaa78b155e8fc50d48d2d0fa9946b7d4e819322946cf0e400ef9b",
+      "evaluation/provenance/feature_reduction/selector_fixtures.json": "99c928b640c5401adbfccca21e9934f1999b2223f0b0553e1d9a5a90a1c29074",
+      "evaluation/provenance/output_layout_20261125/paths.json": "85b390593917cbfaae1f0568ddd6c92a7e0f1c2504d73a8070256976121697c4",
+      "evaluation/provenance/output_layout_20261125/sources.json": "1328b0e765c2c1698261f085d300bd6307427c3b2625b167cf985a4375b149c5",
+      "evaluation/runners/run_constrained_matrix_evals.py": "7432cff605f0230062cbef8e46f0d232ee69e5e10d9d1e98373fd08906b678cb",
+      "evaluation/runners/run_lmms_matrix.py": "216ff8136924e8d88bf3506d3b13afb78cba29db89a8b0614bf7a00d72121c78",
+      "evaluation/runners/run_local_development.py": "b13ea6e32c0fa0aa3100ae7a601d2e9d86edf98c783487cc98987252b1aeea4f",
+      "evaluation/runners/run_postquant_images.py": "2d848ecf1bf6ddfd2fb0474c7d23dbda2943f78bda7af3416945ebbb866de1b9",
+      "evaluation/runners/run_token_reduction_matrix.py": "901f5f96a254b75a75bcfba0451f7d25b93530d42b01a55f40f26496ed2f0bf6",
+      "evaluation/runners/run_video_trial.py": "be85420034a981f86805aa109f43c9c4434438470a1eeda10ff55a0110e5bef2",
+      "evaluation/tests/check_fastv_w8.py": "037e494b275b6221c6daa4ffc5f1baae5c3a1cccfe8e9a585fecaa1d393eb416",
+      "evaluation/tests/check_feature_reduction.py": "be2a6e88f6aad0352e155c57b50e0819f9e35170454706496a60c17c40e39a02",
+      "evaluation/tests/check_int4_kernel.py": "8ab0f0f9c8feb30036b5d08f1a7915d3610b4726d995bdabe83af1dd79689905",
+      "evaluation/tests/check_video_fastv_w8.py": "ff388029b3ff0e2e3d75544581ac3f15635fe8be788810a8ca416e52ec04cd3a",
+      "evaluation/tests/check_video_reducers.py": "40d7aa4f8c2ca3b9cfeadb0631c5b29cd29a608bd797e743247fcec42c79199e",
+      "evaluation/tests/check_video_trial.py": "f758fe2112a1a75b2ed662eea415c8192a7044f7f407004072b24b66f840c365",
+      "evaluation/tests/dynamic_fastv_checks.py": "b7bbc3fc4861989b7ad4407e0bc21b10ea3acf8611dfc31c372f66684ceba65c",
+      "evaluation/tests/feature_reduction_checks.py": "1a68292af68c66ae729b1aedc3e535b06d89313e737fbae07523ca9e2c550e6d",
+      "evaluation/tests/video_fastv_checks.py": "d06389e4491817d7c4d881e5f528ad80684390deab2926b984c876180365f392",
+      "evaluation/workers/postquant_images.py": "e1155db9b4b93756deee012bd5ce9d1b3432fd9e67ec98ae38c24a5969c12187",
+      "evaluation/workers/postquant_videos.py": "ddba2506b14c1a169b13ddb674b6d7611489c2816466acd545b50253f6ec3762",
+      "evaluation/workers/video_runtime.py": "aebd3e3fede2aa8bb36aa20898e5d2db54932e4020e27b5dd40164a2fa106b68",
+      "experiments/awq_speed/__init__.py": "eab7bb5b4519bb52d176a04d0fead8bca77867521cdba19daf153b911d2e83c4",
+      "experiments/awq_speed/evidence.py": "4243b65ec358e7db7215df1d144c8dc4f60e73a449baa3fff30d2023e4ba8cb1",
+      "experiments/awq_speed/run.py": "10709190ec9effb23bdac1658a48e02025780e89a5876fabbf93538307f4e841",
+      "experiments/awq_speed/study.py": "c9462774cb18f6e46a32da8a9edd6bbbe784e84a4e107c1f59e6f3ed7def28b6",
+      "experiments/awq_speed/worker.py": "644edeebd9af8d9bb76bcb4c6b75f2adc7bb39854f105fbd1e442b638cdb8320",
+      "experiments/packed_w8_speed/backend.py": "4d81b41c75254a8f0be6df153796ec1872fba725105b427ff394d694a298dec2",
+      "experiments/packed_w8_speed/diagnostics.py": "15e932af435d02e71450d3a39e523571bc9a4236987bc313a3458f0dee9756c9",
+      "experiments/packed_w8_speed/evidence.py": "43d24ccd0f07bc62091f0c817a2fd5f121ce91bdcbe025dd5c7efe0907f28691",
+      "experiments/packed_w8_speed/initialize.py": "9966cd1f494fab23921d332504cd05b86ca22fb88b2765f3e1dacbebc2f22fb0",
+      "experiments/packed_w8_speed/kernel.py": "9b0ee74aa088bee35879e28f8175f18dd1cf5622e181b1650e5b6fe676aad317",
+      "experiments/packed_w8_speed/run.py": "f69afeaa8223aae8e9d4b8d7744c559fef6439067f324179a0c48c9776141cb9",
+      "experiments/packed_w8_speed/study.py": "0f36665a448d046db222176aeca032f4756a09441da6a87852faa389292a8bb1",
+      "experiments/packed_w8_speed/worker.py": "0a9479d34e8d07cf3bf5e903fb835a51b1661ea91dd9d7cdf28d9d5ff69220d3",
+      "experiments/qat_int4_token_reduction_576_seed42/experiment.json": "3cab5d76b7e82a35b24bc98c654fa33637b47f3c228b8a3a75a555e053a325aa",
+      "experiments/qat_w8a16_fastv_576_seed42/experiment.json": "c3b46c77087718e202d397ff6181a63ddcf9f794f6c37f2de864f8b403a34069",
+      "experiments/qat_w8a16_fastv_576_seed42/feature_reduction.json": "6131ff504975d85e93d6d7146139fe4bfec7f129c1aa6eb0fe6ac838951f92cf",
+      "experiments/video_inference_optimization/adaptive.py": "098ec34d475a209ffde3c2b6d18b65928ebeaae53fec419cd6c3a2446cffd26a",
+      "experiments/video_inference_optimization/adaptive_audit.py": "f7bc343fdb67fc1cf93ae309bda1661b6c63060b233066b613713b00c148803b",
+      "experiments/video_inference_optimization/adaptive_worker.py": "2b264acb158d1f862bce78343bd661e136782af00bc14ea9e87d1a701665f460",
+      "experiments/video_inference_optimization/parallel_workers.py": "e8ae2431e619dedd604ede51eaccc1ba2958e1290a5314aaaa6b2c35ea37bf33",
+      "experiments/video_inference_optimization/run_adaptive.py": "a1afdca41769141fac81513c70845895d2c87f0c2179d13c02032b9fcf6aa0ab",
+      "experiments/video_inference_optimization/run_validation.py": "94456e26ac494dc8ff081b2452be4cac8ad0ff768049cbb01046c0aabab00c81",
+      "qwen-vl-finetune/qwenvl/quantize/__init__.py": "8656a52acf8c2cd14c681bd098336a539ebbe676fdd436788786f84dd41c21b9",
+      "qwen-vl-finetune/qwenvl/quantize/awq_linear.py": "444e1ad8bdcafbc17afc763ecd908ef7a8ca51eb884eb87a7d75666dbc53e02a",
+      "qwen-vl-finetune/qwenvl/quantize/qat_to_awq.py": "e97d97a89d5768ebee8944d5229623a34ea904969f4eb2b53d699f0e19415a79",
+      "qwen-vl-finetune/scripts/constrained_experiment.py": "6d51c8d847b86ed384f17fe27d89f3f86ad257a739f19cffd0672ba3740d37ab",
+      "qwen-vl-finetune/scripts/deploy_awq_qwen.py": "d57b9ca365d949ee0b3682a2b3580f690039468a2a09408fcb0176a95e5ae864"
+    },
+    "target": 1.02,
+    "w4": {
+      "activations": "fp16",
+      "group": 128,
+      "modules": 196,
+      "scales": "fp16",
+      "zero": 8
+    }
+  },
+  "run": {
+    "checkouts": {
+      "Distillation": {
+        "dirty": false,
+        "source_commit": "9d0e9b588fb5515f5bd64b28b0abb2b44305fdb7"
+      },
+      "GRACE": {
+        "dirty": false,
+        "source_commit": "16d7badc806e9307cb7aaa4f231245657db9de7c"
+      },
+      "LLMC": {
+        "dirty": false,
+        "source_commit": "b765ab119b8001699ab9cb78c6914ea139488833"
+      }
+    },
+    "gpu": 2,
+    "minutes": 90
+  }
+}
