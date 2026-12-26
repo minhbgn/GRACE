@@ -1,6 +1,6 @@
 # EXP-023B and EXP-024B · Does the GRACE deployment path beat BF16?
 
-**25 December 2026 · Prepared and tested locally on CPU. A100 measurements pending.** One manual run produces one report. These are independent follow-ups to [EXP-023](../packed_w8_speed/review_20261224.md) and [EXP-024](../../reports/packed_w8_speed/exp024_20261224T142121Z_20261224T150313_388233Z/summary.md). Existing evidence stays unchanged.
+**25 December 2026 · [A100 results and local review](review_20261225.md).** All eight stages verified. The fused release saved 1.94 GiB and trailed BF16 throughput by 11.29% on natural generation. Continue to EXP-025 design review. These are independent follow-ups to [EXP-023](../packed_w8_speed/review_20261224.md) and [EXP-024](../../reports/packed_w8_speed/exp024_20261224T142121Z_20261224T150313_388233Z/summary.md). Existing evidence stays unchanged.
 
 ## What the upstream comparison established
 
@@ -112,4 +112,4 @@ python -B -m experiments.awq_speed.run plan --backend triton
 
 After the cache fix, both plan previews and all 16 CPU tests passed. The added test checks direct and shared blob storage and rejects modified weight bytes.
 
-On 25 December the user ran `hf cache verify` with huggingface_hub 1.33.0 on the server. All 10 files at the pinned revision matched the Hub checksums. The updated offline asset check remains pending.
+On 25 December the user ran `hf cache verify` with huggingface_hub 1.33.0 on the server. All 10 files at the pinned revision matched the Hub checksums. The user subsequently reported a successful offline asset check before the completed fused run.
