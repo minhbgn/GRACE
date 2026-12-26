@@ -1,0 +1,35 @@
+{
+  "data": {
+    "case": "tempcompass-0",
+    "cubins": [
+      "05349ab71e2a0539db2dc438cdbf3a4f03b17c1737ede6fbe362708714f3da1f",
+      "1ba7584bdf1242129d3f766bb6130db3a4769e01191f3e13f69e1c4b2c98695c",
+      "47e1dcc525ee9e3e716e94c42a6fb2aa502c9d7d385df9743efecc16ac50ea0c",
+      "5322dd6bce64055d86abeefc777a3bd88aa7deec635dfcedeaf460c6d3e4b0f6"
+    ],
+    "dispatch": {
+      "decode": 196,
+      "encode_decode": 112,
+      "encode_full": 224,
+      "encode_tail": 112,
+      "full": 392,
+      "tail": 196
+    },
+    "exact": true,
+    "inputs": [
+      {
+        "case": "tempcompass-0",
+        "identity": "090021f150e08b499458c21b77ced6bbe9044ee4752c3db52fc8198e5b5aac8c",
+        "seconds": 0.14965419471263885
+      }
+    ],
+    "logit_max": [
+      0.0,
+      0.0
+    ],
+    "reference": "fp64",
+    "trace": "3d6cea2449f0f0e024fb7a6b3e08405a427fdf255a875ee1b22db31d1cf287bf"
+  },
+  "elapsed": 2.024309553205967,
+  "stage": "gate"
+}
